@@ -56,7 +56,9 @@ def _fmt(value: Any) -> str:
     return "N/A" if value is None else f"{float(value):.4f}"
 
 
-def build_toxicity_pdf_report(model_bundle: dict[str, Any]) -> bytes:
+def build_toxicity_pdf_report(
+    model_bundle: dict[str, Any], *, application_version: str = "0.9.6"
+) -> bytes:
     """Build a review-oriented PDF for a trained model bundle."""
     normal, bold = _fonts()
     base = getSampleStyleSheet()
@@ -78,7 +80,7 @@ def build_toxicity_pdf_report(model_bundle: dict[str, Any]) -> bytes:
     )
     story = [
         _p("MoleculeTrace — Toxicity Model Evaluation", styles["title"]),
-        _p(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  |  Application version: 0.9.2", styles["subtitle"]),
+        _p(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  |  Application version: {application_version}", styles["subtitle"]),
         HRFlowable(width="100%", thickness=1.2, color=TEAL, spaceAfter=3 * mm),
     ]
 
@@ -304,7 +306,9 @@ def build_toxicity_pdf_report(model_bundle: dict[str, Any]) -> bytes:
     return buffer.getvalue()
 
 
-def build_external_validation_pdf_report(result: dict[str, Any]) -> bytes:
+def build_external_validation_pdf_report(
+    result: dict[str, Any], *, application_version: str = "0.9.6"
+) -> bytes:
     """Build a review-oriented PDF for an independent external-validation run."""
     normal, bold = _fonts()
     base = getSampleStyleSheet()
@@ -326,7 +330,7 @@ def build_external_validation_pdf_report(result: dict[str, Any]) -> bytes:
     )
     story = [
         _p("MoleculeTrace — Independent External Validation", styles["title"]),
-        _p(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  |  Application version: 0.9.2", styles["subtitle"]),
+        _p(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  |  Application version: {application_version}", styles["subtitle"]),
         HRFlowable(width="100%", thickness=1.2, color=TEAL, spaceAfter=3 * mm),
         _p("Endpoint and provenance", styles["h1"]),
     ]
