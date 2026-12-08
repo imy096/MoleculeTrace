@@ -13,17 +13,17 @@ class MoleculeTraceStreamlitSmokeTests(unittest.TestCase):
         self.assertEqual(len(app.exception), 0, "Initial Workspace render raised an exception.")
 
         routes = [
-            ("Workspace", "mt_sidebar_nav_v095_workspace"),
-            ("Molecular Analysis", "mt_sidebar_nav_v095_molecular_analysis"),
-            ("Document Intelligence", "mt_sidebar_nav_v095_document_intelligence"),
-            ("Toxicity Prediction", "mt_sidebar_nav_v095_toxicity_prediction"),
-            ("Model Evaluation", "mt_sidebar_nav_v095_model_evaluation"),
-            ("Datasets", "mt_sidebar_nav_v095_datasets"),
-            ("Reports & Export", "mt_sidebar_nav_v095_reports_export"),
-            ("About & Methods", "mt_sidebar_nav_v095_about_methods"),
+            ("Workspace", "mt_sidebar_nav_v095_workspace", "A practical workbench for molecular research"),
+            ("Molecular Analysis", "mt_sidebar_nav_v095_molecular_analysis", "Analyze a molecule"),
+            ("Document Intelligence", "mt_sidebar_nav_v095_document_intelligence", "Scientific document intelligence"),
+            ("Toxicity Prediction", "mt_sidebar_nav_v095_toxicity_prediction", "Screen compounds with a trained endpoint model"),
+            ("Model Evaluation", "mt_sidebar_nav_v095_model_evaluation", "Assess model performance"),
+            ("Datasets", "mt_sidebar_nav_v095_datasets", "Prepare a labelled research dataset"),
+            ("Reports & Export", "mt_sidebar_nav_v095_reports_export", "Reports and export centre"),
+            ("About & Methods", "mt_sidebar_nav_v095_about_methods", "About MoleculeTrace"),
         ]
 
-        for destination, button_key in routes:
+        for destination, button_key, expected_heading in routes:
             with self.subTest(destination=destination):
                 button = next(
                     (item for item in app.button if item.key == button_key),
@@ -40,6 +40,11 @@ class MoleculeTraceStreamlitSmokeTests(unittest.TestCase):
                     len(app.exception),
                     0,
                     f"The {destination} workspace raised a Streamlit exception.",
+                )
+                self.assertIn(
+                    expected_heading,
+                    [element.value for element in app.subheader],
+                    f"The {destination} button did not render its own workspace content.",
                 )
 
     def test_reports_page_builds_document_exports_from_current_session_data(self):
