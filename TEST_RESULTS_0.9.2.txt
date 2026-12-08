@@ -1,0 +1,36 @@
+
+..[17:39:59] SMILES Parse Error: syntax error while parsing: not-a-smiles
+[17:39:59] SMILES Parse Error: check for mistakes around position 3:
+[17:39:59] not-a-smiles
+[17:39:59] ~~^
+[17:39:59] SMILES Parse Error: Failed parsing SMILES 'not-a-smiles' for input: 'not-a-smiles'
+.[17:39:59] SMILES Parse Error: syntax error while parsing: not-a-smiles
+[17:39:59] SMILES Parse Error: check for mistakes around position 3:
+[17:39:59] not-a-smiles
+[17:39:59] ~~^
+[17:39:59] SMILES Parse Error: Failed parsing SMILES 'not-a-smiles' for input: 'not-a-smiles'
+.[17:39:59] SMILES Parse Error: syntax error while parsing: invalid-smiles
+[17:39:59] SMILES Parse Error: check for mistakes around position 1:
+[17:39:59] invalid-smiles
+[17:39:59] ^
+[17:39:59] SMILES Parse Error: Failed parsing SMILES 'invalid-smiles' for input: 'invalid-smiles'
+.................................................................................................................[17:40:00] SMILES Parse Error: syntax error while parsing: not-a-smiles
+[17:40:00] SMILES Parse Error: check for mistakes around position 3:
+[17:40:00] not-a-smiles
+[17:40:00] ~~^
+[17:40:00] SMILES Parse Error: Failed parsing SMILES 'not-a-smiles' for input: 'not-a-smiles'
+...[17:40:15] SMILES Parse Error: syntax error while parsing: invalid-smiles
+[17:40:15] SMILES Parse Error: check for mistakes around position 1:
+[17:40:15] invalid-smiles
+[17:40:15] ^
+[17:40:15] SMILES Parse Error: Failed parsing SMILES 'invalid-smiles' for input: 'invalid-smiles'
+..[17:40:20] SMARTS Parse Error: syntax error while parsing: [
+[17:40:20] SMARTS Parse Error: check for mistakes around position 1:
+[17:40:20] [
+[17:40:20] ^
+[17:40:20] SMARTS Parse Error: Failed parsing SMARTS '[' for input: '['
+.......
+----------------------------------------------------------------------
+Ran 129 tests in 21.535s
+
+OK

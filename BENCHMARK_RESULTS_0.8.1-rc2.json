@@ -1,0 +1,92 @@
+{
+  "product": "MoleculeTrace",
+  "application_version": "0.8.1-rc2",
+  "extraction_engine_version": "0.6.3",
+  "benchmark_name": "Blind main-article re-evaluation",
+  "source_document": {
+    "title": "Synthesis of sulfinamides via photocatalytic alkylation or arylation of sulfinylamine",
+    "doi": "10.1039/d3ob01782f",
+    "document_type": "main research article, not supplementary information",
+    "pdf_pages": 5,
+    "characters_extracted_in_rc1_export": 23681,
+    "text_segments_in_rc1_export": 5,
+    "ocr_segments_in_rc1_export": 0,
+    "source_pdf_included_in_release": false
+  },
+  "validation_basis": "Reconstructed from the page-level layout_blocks and bounding boxes preserved in the user's MoleculeTrace 0.8.1-rc1 JSON session export; not freshly reprocessed from original PDF bytes.",
+  "rc1_observed": {
+    "candidate_procedures": 2,
+    "page_3_candidate": "false positive from substrate-scope/mechanistic discussion",
+    "page_4_candidate": "mixed mechanism, conclusions and Experimental section",
+    "recognized_chemical_mentions": 0,
+    "two_column_text_order": "interleaved"
+  },
+  "rc2_re_evaluation": {
+    "candidate_procedures": 1,
+    "candidate_heading": "Experimental",
+    "source_page": 4,
+    "detection_method": "heading_contextual",
+    "candidate_signal_score": 98,
+    "candidate_signal_semantics": "heuristic ranking signal only; not an accuracy probability",
+    "procedure_text_characters": 647,
+    "stops_before_conflicts_of_interest": true,
+    "two_column_pages_reconstructed": [
+      2,
+      3,
+      4
+    ],
+    "recognized_chemical_mentions": [
+      {
+        "mention": "potassium trifluoro(organo)borates",
+        "canonical_name": "potassium trifluoro(organo)borates (source-defined reagent class)",
+        "role": "organoborate reagent (source-defined class; role requires review)"
+      },
+      {
+        "mention": "N-thionylaniline",
+        "canonical_name": "N-thionylaniline (source-defined sulfinylamine)",
+        "role": "sulfinylamine reactant (source-defined name)"
+      },
+      {
+        "mention": "Mes-Acr+",
+        "canonical_name": "Mes-Acr+ (source-defined photocatalyst abbreviation)",
+        "role": "photocatalyst (source-defined abbreviation)"
+      },
+      {
+        "mention": "1,2-dichloroethane",
+        "canonical_name": "1,2-dichloroethane",
+        "role": "solvent (source-defined chemical name)"
+      },
+      {
+        "mention": "petrol ether",
+        "canonical_name": "petroleum ether (source term: petrol ether)",
+        "role": "chromatography eluent component (contextual)"
+      },
+      {
+        "mention": "EtOAc",
+        "canonical_name": "ethyl acetate",
+        "role": "chromatography eluent component (contextual)"
+      }
+    ],
+    "detected_fields": {
+      "temperature_or_heating": 1,
+      "duration": 1,
+      "light_conditions": 3,
+      "quantities": 7,
+      "atmosphere": 1,
+      "gas_handling": 1,
+      "chemical_mentions": 6,
+      "solvent_mentions": 3,
+      "purification": 2,
+      "equipment": 2,
+      "workup": 1
+    },
+    "not_detected_fields": [
+      "characterization (not expected in detail in the main article)",
+      "reaction monitoring (not stated in the Experimental paragraph)",
+      "pressure (no pressure value in the Experimental paragraph)"
+    ]
+  },
+  "accuracy_percentage": null,
+  "accuracy_note": "No manually annotated gold-standard dataset was established for this article. No accuracy percentage is claimed.",
+  "windows_acceptance": "pending"
+}

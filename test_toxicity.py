@@ -1,0 +1,203 @@
+import unittest
+import fitz
+
+from engine.chemistry.toxicity import (
+    alert_template_csv,
+    csv_headers,
+    dataset_template_csv,
+    evaluate_external_dataset,
+    external_validation_csv,
+    evaluate_smarts_alerts,
+    parse_alert_csv,
+    parse_csv_bytes,
+    predict_batch,
+    predict_smiles,
+    prepare_binary_dataset,
+    prepared_dataset_csv,
+    toxicity_evidence_csv,
+    toxicity_evidence_from_segments,
+    train_toxicity_model,
+)
+from engine.reports.toxicity_pdf_report import build_external_validation_pdf_report, build_toxicity_pdf_report
+
+
+SMILES = [
+    "CCO", "CCCO", "CCCCO", "CC(C)O", "CCN", "CCCN", "CCCCN",
+    "CC(=O)O", "CCC(=O)O", "CCCC(=O)O", "c1ccccc1", "Cc1ccccc1",
+    "Oc1ccccc1", "Nc1ccccc1", "Clc1ccccc1", "Brc1ccccc1", "CC(=O)N",
+    "CCC(=O)N", "CCOC", "CCCOC", "CCS", "CCCS", "CC#N", "CCC#N",
+    "C1CCCCC1", "C1CCCC1", "C1CCOCC1", "c1ccncc1", "c1ccoc1",
+    "c1ccsc1", "CC(=O)OCC", "CC(C)C", "CC(C)CC", "CCCCCC",
+    "CC(C)CO", "CC(C)CN", "CC(C)C(=O)O", "CC(C)C(=O)N",
+    "O=C1CCCCC1", "O=C1CCOCC1", "NCCO", "NCCN", "OCCO", "OCCCO",
+    "COC", "COCC", "CCCl", "CCBr", "CCF", "C=CC", "C#CC",
+]
+
+
+def make_rows():
+    # Synthetic labels are used only to exercise software paths; they are not
+    # a toxicology dataset and must never be presented as scientific evidence.
+    return [{"smiles": smiles, "endpoint": str(index % 2)} for index, smiles in enumerate(SMILES)]
+
+
+class ToxicityResearchTests(unittest.TestCase):
+    def test_csv_templates_and_parser(self):
+        with self.assertRaises(ValueError):
+            parse_csv_bytes(dataset_template_csv())
+        self.assertEqual(parse_alert_csv(alert_template_csv()), [])
+        data = b"smiles,label,unused\nCCO,1,large-column-value\nCCN,0,other\n"
+        self.assertEqual(csv_headers(data), ["smiles", "label", "unused"])
+        headers, rows = parse_csv_bytes(data, selected_columns={"smiles", "label"})
+        self.assertEqual(headers, ["smiles", "label", "unused"])
+        self.assertEqual(set(rows[0]), {"smiles", "label"})
+
+    def test_dataset_cleaning_and_conflicting_duplicates(self):
+        rows = make_rows()
+        rows.extend([
+            {"smiles": "OCC", "endpoint": "1"},  # same structure as CCO, conflicting label
+            {"smiles": "not-a-smiles", "endpoint": "0"},
+            {"smiles": "CCO", "endpoint": "0"},  # same-label duplicate or conflict depending on first row
+        ])
+        prepared = prepare_binary_dataset(rows, "smiles", "endpoint", "1", "0")
+        self.assertGreater(prepared["counts"]["valid_unique_compounds"], 30)
+        self.assertGreaterEqual(prepared["counts"].get("invalid_smiles", 0), 1)
+        self.assertIn("positive_label", prepared)
+        self.assertTrue(prepared_dataset_csv(prepared).startswith(b"\xef\xbb\xbf"))
+
+    def test_model_training_prediction_and_scaffold_separation(self):
+        prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
+        bundle = train_toxicity_model(
+            prepared,
+            endpoint_name="Synthetic software-test endpoint",
+            endpoint_definition="Synthetic labels for unit tests only",
+            data_source="Unit-test fixture; not experimental data",
+            split_strategy="scaffold",
+            model_type="Random Forest",
+        )
+        self.assertIn("balanced_accuracy", bundle["metrics"])
+        self.assertIn("roc_auc", bundle["metrics"])
+        self.assertFalse(set(bundle["train_scaffolds"]) & set(bundle["test_scaffolds"]))
+        self.assertFalse(set(bundle["train_scaffolds"]) & set(bundle["calibration_scaffolds"]))
+        self.assertFalse(set(bundle["calibration_scaffolds"]) & set(bundle["test_scaffolds"]))
+        self.assertIn("empirical_coverage", bundle["conformal_metrics"])
+        self.assertTrue(all(0.0 <= value <= 1.0 for value in bundle["conformal_thresholds"].values()))
+        self.assertTrue(0.0 <= bundle["conformal_metrics"]["empirical_coverage"] <= 1.0)
+        pdf_bytes = build_toxicity_pdf_report(bundle)
+        self.assertTrue(pdf_bytes.startswith(b"%PDF"))
+        pdf_text = "\n".join(page.get_text() for page in fitz.open(stream=pdf_bytes, filetype="pdf"))
+        self.assertIn("Toxicity Model Evaluation", pdf_text)
+        self.assertIn("Held-out test metrics", pdf_text)
+        self.assertIn("Split-conformal prediction diagnostics", pdf_text)
+        result = predict_smiles(bundle, "CCO")
+        self.assertTrue(result["valid"])
+        self.assertIn("nearest_training_similarity", result)
+        self.assertIn("conformal_prediction_set_labels", result)
+        self.assertGreaterEqual(result["conformal_set_size"], 0)
+        self.assertLessEqual(result["conformal_set_size"], 2)
+        batch = predict_batch(bundle, ["CCO", "invalid-smiles"])
+        self.assertTrue(batch[0]["valid"])
+        self.assertFalse(batch[1]["valid"])
+
+    def test_random_split_and_small_class_failure(self):
+        prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
+        bundle = train_toxicity_model(
+            prepared, endpoint_name="test", split_strategy="random_stratified"
+        )
+        self.assertEqual(bundle["split_strategy"], "random_stratified")
+        with self.assertRaises(ValueError):
+            prepare_binary_dataset(
+                [{"smiles": "CCO", "endpoint": "1"}] * 4,
+                "smiles", "endpoint", "1", "0"
+            )
+
+    def test_independent_external_validation_excludes_development_overlap(self):
+        prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
+        bundle = train_toxicity_model(
+            prepared,
+            endpoint_name="Synthetic software-test endpoint",
+            endpoint_definition="Synthetic labels for unit tests only",
+            data_source="Unit-test fixture; not experimental data",
+            split_strategy="random_stratified",
+            model_type="Random Forest",
+        )
+        external_smiles = [
+            "CCOC(=O)N", "CCOC(=O)CC", "CCOC(=O)CCC", "CCOC(=O)C=C",
+            "CCOC(=O)c1ccccc1", "CC(=O)Nc1ccccc1", "CCN(C)C", "CCNCC",
+            "CC(C)COC", "CC(C)CCO", "CC1CCNCC1", "O=C1NCCO1",
+            "c1ccc2[nH]ccc2c1", "c1ccc2occc2c1", "c1ccc2sccc2c1",
+            "CCN(CC)CC", "COC(=O)CC", "COC(=O)CCC", "COC(=O)C=C",
+            "O=C(O)CCCl",
+        ]
+        external_rows = [
+            {"smiles": smiles, "label": "positive" if index % 2 else "negative"}
+            for index, smiles in enumerate(external_smiles)
+        ]
+        external_rows.append({"smiles": "OCC", "label": "negative"})
+        result = evaluate_external_dataset(
+            bundle,
+            external_rows,
+            "smiles",
+            "label",
+            "positive",
+            "negative",
+            data_source="Independent synthetic software-test fixture",
+        )
+        self.assertEqual(result["counts"]["overlap_with_development_compounds"], 1)
+        self.assertEqual(result["counts"]["external_unique_compounds"], len(external_smiles))
+        self.assertEqual(result["metrics"]["n"], len(external_smiles))
+        self.assertEqual(len(result["results"]), len(external_smiles))
+        self.assertIn("roc_auc", result["metrics"])
+        self.assertIn("empirical_coverage", result["conformal_metrics"])
+        self.assertIn("fraction_below_threshold", result["similarity_summary"])
+        self.assertTrue(external_validation_csv(result).startswith(b"\xef\xbb\xbf"))
+        external_pdf = build_external_validation_pdf_report(result)
+        self.assertTrue(external_pdf.startswith(b"%PDF"))
+        external_pdf_text = "\n".join(
+            page.get_text() for page in fitz.open(stream=external_pdf, filetype="pdf")
+        )
+        self.assertIn("External held-out metrics", external_pdf_text)
+        self.assertIn("External held-out metrics", external_pdf_text)
+
+    def test_external_validation_rejects_only_one_remaining_class(self):
+        prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
+        bundle = train_toxicity_model(
+            prepared, endpoint_name="Synthetic software-test endpoint",
+            split_strategy="random_stratified",
+        )
+        with self.assertRaisesRegex(ValueError, "at least one positive and one negative"):
+            evaluate_external_dataset(
+                bundle,
+                [{"smiles": "CCOC(=O)N", "label": "positive"}],
+                "smiles", "label", "positive", "negative",
+            )
+
+    def test_source_attributed_smarts_alerts(self):
+        rows = [{
+            "alert_name": "Alcohol group",
+            "smarts": "[OX2H]",
+            "source": "User supplied alert source",
+            "notes": "Example pattern only",
+        }]
+        results = evaluate_smarts_alerts("CCO", rows)
+        self.assertEqual(results[0]["status"], "matched")
+        self.assertEqual(results[0]["source"], "User supplied alert source")
+        invalid = evaluate_smarts_alerts("CCO", [{"alert_name": "bad", "smarts": "[", "source": "x"}])
+        self.assertEqual(invalid[0]["status"], "invalid SMARTS")
+
+    def test_toxicity_evidence_keeps_quote_and_page(self):
+        evidence = toxicity_evidence_from_segments([{
+            "page": 4,
+            "text": "The compound showed IC50 = 2.5 µM in the cell assay. Cytotoxicity was assessed separately. The NOAEL was 50 mg/kg/day.",
+        }])
+        endpoint = next(item for item in evidence if item["evidence_type"] == "endpoint_mention")
+        self.assertEqual(endpoint["endpoint"], "IC50")
+        self.assertIn("2.5 µM", endpoint["candidate_value_and_unit"])
+        self.assertEqual(endpoint["source_location"], "Page 4")
+        self.assertIn("IC50", endpoint["quote"])
+        noael = next(item for item in evidence if item.get("endpoint") == "NOAEL")
+        self.assertIn("50 mg/kg/day", noael["candidate_value_and_unit"])
+        self.assertTrue(toxicity_evidence_csv(evidence).startswith(b"\xef\xbb\xbf"))
+
+
+if __name__ == "__main__":
+    unittest.main()
