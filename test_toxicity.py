@@ -86,6 +86,8 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertTrue(pdf_bytes.startswith(b"%PDF"))
         pdf_text = "\n".join(page.get_text() for page in fitz.open(stream=pdf_bytes, filetype="pdf"))
         self.assertIn("Application version: 0.9.6", pdf_text)
+        self.assertIn("MoleculeTrace 0.9.6 | Research-support report", pdf_text)
+        self.assertNotIn("MoleculeTrace 0.9.2", pdf_text)
         self.assertIn("Toxicity Model Evaluation", pdf_text)
         self.assertIn("Held-out test metrics", pdf_text)
         self.assertIn("Split-conformal prediction diagnostics", pdf_text)
@@ -157,6 +159,8 @@ class ToxicityResearchTests(unittest.TestCase):
             page.get_text() for page in fitz.open(stream=external_pdf, filetype="pdf")
         )
         self.assertIn("Application version: 0.9.6", external_pdf_text)
+        self.assertIn("MoleculeTrace 0.9.6 | External validation", external_pdf_text)
+        self.assertNotIn("MoleculeTrace 0.9.2", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
 
