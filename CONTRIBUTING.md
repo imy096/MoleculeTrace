@@ -18,7 +18,20 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m unittest discover -s . -p "test_*.py" -v
+python scripts/article_benchmark.py
+python scripts/article_stress_benchmark.py
 ~~~
+
+The two article benchmarks download public PDFs and therefore require internet access. They write aggregate diagnostics only; they do not retain the downloaded papers or full extracted text. The article benchmark is a non-chemistry negative control, while the stress benchmark focuses on PDF layout, OCR, source references, repeatability, and report export. Neither measures chemistry-procedure recall or validates toxicity predictions.
+
+To reproduce a particular sample, set the seed before running either script:
+
+~~~powershell
+$env:MOLECULETRACE_BENCHMARK_SEED = "20261209"
+python scripts/article_stress_benchmark.py
+~~~
+
+The GitHub Actions workflows use the run ID as the sample seed on each run. The seed is included in the generated report so a sample can be reproduced later.
 
 On Windows, the repository also provides `INSTALL_MOLECULETRACE.cmd`, `RUN_MOLECULETRACE.cmd`, and `RUN_TESTS.cmd`.
 
