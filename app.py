@@ -1627,6 +1627,10 @@ elif active_view == "Reports & Export":
         "Download the outputs created during this browser session. Document reports remain linked to the uploaded source, "
         "while model reports retain the endpoint and evaluation settings used to produce them."
     )
+    st.info(
+        "Document reports contain rule-based candidates and source-linked evidence. Verify every quotation and interpretation "
+        "against the original file before sharing or citing the report."
+    )
     document_report = st.session_state.get("moleculetrace_document_report_v096")
     model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
     prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
@@ -1639,6 +1643,15 @@ elif active_view == "Reports & Export":
         has_output = True
         st.markdown("### Document intelligence")
         st.caption(f"Source document: {document_report['file_name']}")
+        pending_review_count = sum(
+            procedure.get("review_status", "pending_human_review") != "verified_against_source"
+            for procedure in document_report["candidate_procedures"]
+        )
+        if pending_review_count:
+            st.warning(
+                f"{pending_review_count} candidate procedure(s) are not marked as verified against the original source. "
+                "Their review status will remain visible in the exported report."
+            )
         summary = document_report["document_summary"]
         summary_columns = st.columns(4)
         summary_columns[0].metric("Extracted segments", summary.get("segments", 0))
@@ -2765,10 +2778,11 @@ elif active_view == "About & Methods":
     st.divider()
     st.markdown("### Scientific interpretation")
     st.info(
-        "MoleculeTrace reports calculated descriptors, extraction candidates, and model outputs. "
-        "These are not interchangeable with experimental observations. A valid SMILES string does not establish identity "
-        "in every chemical context. An extracted procedure must be checked against its source. A toxicity prediction is "
-        "specific to the endpoint and data used to train the model."
+        "MoleculeTrace reports calculated descriptors, extraction candidates, and model outputs. Document extraction uses "
+        "deterministic, rule-based patterns. It proposes candidates and source-linked matches, but it does not independently "
+        "verify the scientific meaning of each claim. These outputs are not interchangeable with experimental observations. "
+        "A valid SMILES string does not establish identity in every chemical context. An extracted procedure must be checked "
+        "against its source. A toxicity prediction is specific to the endpoint and data used to train the model."
     )
 
     st.markdown("### Known boundaries")
