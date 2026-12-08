@@ -20,6 +20,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 # Running a script from scripts/ puts that folder, not the repository root,
@@ -148,20 +149,42 @@ def choose_sample():
 
 
 def download_pdf(url):
-    request = Request(
-        url,
-        headers={
-            "User-Agent": "MoleculeTrace-OpenAccess-Benchmark/1.0",
-            "Accept": "application/pdf,application/octet-stream;q=0.9,*/*;q=0.5",
-        },
-    )
-    with urlopen(request, timeout=90) as response:
-        data = response.read(MAX_PDF_BYTES + 1)
-    if len(data) > MAX_PDF_BYTES:
-        raise ValueError("PDF exceeds the 45 MB benchmark limit")
-    if not data.startswith(b"%PDF-"):
-        raise ValueError("Publisher endpoint did not return a PDF")
-    return data
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    if "pmc.ncbi.nlm.nih.gov" in url:
+        headers["Referer"] = "https://pmc.ncbi.nlm.nih.gov/"
+    elif "link.springer.com" in url:
+        headers["Referer"] = "https://link.springer.com/"
+    elif "mdpi.com" in url:
+        headers["Referer"] = url.rsplit("/pdf", 1)[0]
+
+    request = Request(url, headers=headers)
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=90) as response:
+                data = response.read(MAX_PDF_BYTES + 1)
+            if len(data) > MAX_PDF_BYTES:
+                raise ValueError("PDF exceeds the 45 MB benchmark limit")
+            if not data.startswith(b"%PDF-"):
+                raise ValueError("Publisher endpoint did not return a PDF")
+            return data
+        except HTTPError as exc:
+            last_error = exc
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                raise
+        except URLError as exc:
+            last_error = exc
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"PDF download failed after retries: {last_error}")
 
 
 def normalize_space(value):
