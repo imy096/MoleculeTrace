@@ -11,6 +11,24 @@ from typing import Any
 
 SESSION_SCHEMA_VERSION = "1.1"
 
+MODEL_DEPENDENT_RESULT_KEYS = (
+    "moleculetrace_toxicity_last_prediction_v090",
+    "moleculetrace_toxicity_batch_results_v090",
+    "moleculetrace_external_validation_result_v091",
+    "moleculetrace_external_validation_digest_v091",
+)
+
+
+def clear_model_dependent_session_results(session_state: Any) -> None:
+    """Remove predictions and external-validation outputs after a model is replaced.
+
+    The fitted model and curated dataset are deliberately retained. Results from
+    an older estimator must never be presented beside a newly trained estimator.
+    """
+    for key in MODEL_DEPENDENT_RESULT_KEYS:
+        session_state.pop(key, None)
+
+
 
 def restore_session_export(data: bytes) -> dict[str, Any] | None:
     """Return a valid MoleculeTrace session payload, otherwise ``None``."""
