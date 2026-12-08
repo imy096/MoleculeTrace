@@ -9,6 +9,13 @@ on:
       - ".github/workflows/article-stress-benchmark.yml"
       - "engine/extraction/**"
       - "engine/reports/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/article_stress_benchmark.py"
+      - ".github/workflows/article-stress-benchmark.yml"
+      - "engine/extraction/**"
+      - "engine/reports/**"
 
 permissions:
   contents: read
@@ -21,6 +28,8 @@ jobs:
   document-stress:
     name: PDF layout OCR repeatability and report export
     runs-on: ubuntu-latest
+    env:
+      MOLECULETRACE_BENCHMARK_SEED: ${{ github.run_id }}
     timeout-minutes: 50
     steps:
       - name: Check out repository
