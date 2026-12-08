@@ -68,6 +68,12 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn('moleculetrace_document_report_v096', APP)
         self.assertIn('elif active_view == "Document Intelligence":', APP)
 
+
+    def test_model_retraining_invalidates_old_results_and_report_versions_are_dynamic(self):
+        self.assertIn("clear_model_dependent_session_results(st.session_state)", APP)
+        self.assertIn("build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)", APP)
+        self.assertIn("build_external_validation_pdf_report(external_result, application_version=APP_VERSION)", APP)
+
     def test_active_state_is_subtle(self):
         self.assertIn("background: #f8eadb !important;", APP)
         self.assertIn('type="primary" if active_nav in active_labels else "secondary"', APP)
