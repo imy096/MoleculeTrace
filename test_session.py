@@ -1,10 +1,34 @@
 import json
 import unittest
 
-from engine.session import SESSION_SCHEMA_VERSION, restore_session_export
+from engine.session import (
+    SESSION_SCHEMA_VERSION,
+    clear_model_dependent_session_results,
+    restore_session_export,
+)
 
 
 class MoleculeTraceSessionTests(unittest.TestCase):
+
+    def test_retraining_clears_predictions_and_external_validation_but_keeps_model(self):
+        current_model = object()
+        current_dataset = {"rows": 12}
+        state = {
+            "moleculetrace_toxicity_model_v090": current_model,
+            "moleculetrace_toxicity_prepared_v090": current_dataset,
+            "moleculetrace_toxicity_last_prediction_v090": {"valid": True},
+            "moleculetrace_toxicity_batch_results_v090": [{"valid": True}],
+            "moleculetrace_external_validation_result_v091": {"metrics": {"accuracy": 0.9}},
+            "moleculetrace_external_validation_digest_v091": "old-dataset-digest",
+        }
+        clear_model_dependent_session_results(state)
+        self.assertIs(state["moleculetrace_toxicity_model_v090"], current_model)
+        self.assertIs(state["moleculetrace_toxicity_prepared_v090"], current_dataset)
+        self.assertNotIn("moleculetrace_toxicity_last_prediction_v090", state)
+        self.assertNotIn("moleculetrace_toxicity_batch_results_v090", state)
+        self.assertNotIn("moleculetrace_external_validation_result_v091", state)
+        self.assertNotIn("moleculetrace_external_validation_digest_v091", state)
+
     def test_current_session_export_restores_procedures_and_manual_edits(self):
         payload = {
             "prototype_version": "0.8.0",
