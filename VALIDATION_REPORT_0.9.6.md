@@ -1,39 +1,49 @@
 # MoleculeTrace 0.9.6 — Validation Report
 
-## 1. UI refinement
+## 1. Workspace and navigation changes
 
-The overall watercolor-and-ink layout, illustrated navigation and scientific workspaces are retained. The header is simplified to match the page:
-
-- Replaced heavily rounded, decorated buttons with flat paper-like navigation tabs.
-- Removed decorative pseudo-elements, extra dots, gradients, large shadows and hover lift.
-- Reduced corner radius to 4–6 px and used fine warm-paper borders.
-- Matched button text to the page's Aptos/Segoe UI body font with regular-medium weight and normal letter spacing.
-- Kept a subtle cream active state and a restrained orange underline/accent.
-- Kept the Menu/Hide sidebar control, using the same understated visual language.
-- Updated the static HTML preview to match the new button style.
+- The sidebar now routes to eight distinct workspaces: Workspace, Molecular Analysis, Document Intelligence, Toxicity Prediction, Model Evaluation, Datasets, Reports & Export, and About & Methods.
+- The former shared toxicity page is separated into dataset preparation, prediction, and model evaluation tasks.
+- Document and model exports are collected in a dedicated Reports & Export workspace.
+- The About page explains the workbench, its workflow, scientific interpretation, and known boundaries in a concise structure.
+- The README and toxicity workflow guide now use the current workspace names.
 
 ## 2. Software validation
 
-- Automated regression suite: **144 tests passed, 0 failures, 0 errors**.
-- Python AST syntax validation: **40 Python files passed**.
-- Navigation smoke test: **8 of 8 destinations passed** with a lightweight Streamlit stub.
-- Header shortcut callback checks: **4 of 4 passed**.
-- Sidebar open → closed → open callback: **passed**.
-- Static HTML preview parsing: **passed**.
-- `.streamlit/secrets.toml` is now ignored by `.gitignore`.
+Latest GitHub Actions run: [157-test regression suite](https://github.com/imy096/MoleculeTrace/actions/runs/48175333674).
 
-## 3. Runtime limitation
+- Automated regression suite: **157 tests passed, 0 failures, 0 errors**.
+- Python compilation of app.py and engine: **passed**.
+- Dependency consistency check (pip check): **passed**.
+- Streamlit AppTest: **all eight sidebar workspaces rendered without exceptions**.
+- Reports integration smoke test: **document PDF, CSV, and JSON download generation completed without a Streamlit exception**.
+- Model retraining invalidation test: **passed**. Predictions and external-validation results from a previous model are cleared when a new model is installed.
+- Toxicity and external-validation PDF tests: **current application version metadata verified**.
+- Existing chemistry, document-loader, extraction, session, PDF, toxicity, and visual-asset regression tests: **passed**.
 
-Streamlit is not installed in the available build environment. A live Streamlit server and actual browser rendering could not be run here. The stubbed navigation tests are not a substitute for target-Windows acceptance.
+The latest validation commit is [5d218d5](https://github.com/imy096/MoleculeTrace/commit/5d218d554f5dcf504e65a1152a922bd52ba495ec).
 
-## 4. Online deployment status
+## 3. What these tests establish
 
-This release is **not production-ready for public online use**. The supplied `.streamlit/config.toml` binds to `127.0.0.1`; the application has no login/identity flow or role-based authorization; it has no persistent database or per-user research storage; model state is held in Streamlit session state; and no public rate limiting, monitoring, backup or abuse-control setup is included.
+The tests establish that the covered software paths execute, expected data structures are produced, source locations and quotations are retained in the tested fixtures, and report files can be generated from controlled inputs.
 
-On a hosted deployment, uploaded documents are processed by the hosting server, not only on the researcher's own computer. A privacy notice and data-retention design are required before inviting external users.
+They do **not** establish that every real-world scientific document will be extracted correctly, that every generated candidate is scientifically relevant, or that a toxicity model has predictive validity for an arbitrary endpoint.
 
-See `DEPLOYMENT_READINESS_0.9.6.md` for the complete gap analysis and launch sequence.
+Document procedure extraction is deterministic and rule-based. It can miss relevant content or identify false candidates, especially in complex tables, figures, reaction schemes, scans, and unusual layouts. Candidate scores are ranking heuristics, not accuracy probabilities. Every candidate and extracted value requires comparison with the original source.
 
-## 5. Scientific boundary
+Toxicity modelling depends on the researcher's endpoint definition, assay consistency, labels, dataset size, chemical diversity, split design, and independent validation. The synthetic labels used in software tests are not toxicology evidence. No universal or pre-trained toxicity model is included.
 
-This is a visual/navigation refinement. It does not validate the scientific accuracy of document extraction, toxicity prediction, QSAR applicability or regulatory suitability. Researcher-supplied endpoint-specific data and expert review remain necessary.
+## 4. Runtime, deployment, and privacy boundaries
+
+- The user confirmed that the updated workspaces are visible in the live Streamlit application.
+- AppTest exercises Streamlit page execution in-process. It is not a substitute for a complete browser acceptance test on the hosted service or target Windows installation.
+- Actual hosted file uploads across all formats, OCR quality on diverse scans, two-session isolation, large-file memory use, and sustained concurrent use still require operational testing.
+- The hosted application is anonymous and has no researcher login, persistent project database, per-user authorization, durable backups, or application-level rate limiting.
+- Uploaded files are processed on the hosting server. Do not upload confidential, unpublished, personal, regulated, or access-restricted material to the public service.
+- Use the local Windows installation for sensitive material, or an institutionally managed deployment with appropriate security and retention controls.
+
+## 5. Release assessment
+
+MoleculeTrace is suitable for **controlled, non-sensitive research demonstrations and supervised testing**.
+
+It is not yet a validated regulatory QSAR system, a safety-assessment service, or a production-grade confidential research platform. Scientific outputs must remain labelled as candidate evidence or endpoint-specific model results and must be reviewed by qualified researchers before use in decisions or publications.
