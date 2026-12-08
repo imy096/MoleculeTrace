@@ -56,6 +56,15 @@ def _fmt(value: Any) -> str:
     return "N/A" if value is None else f"{float(value):.4f}"
 
 
+def _display_sha256(value: Any) -> str:
+    digest = str(value or "").strip().lower()
+    if not digest:
+        return "Not recorded"
+    if len(digest) == 64 and all(char in "0123456789abcdef" for char in digest):
+        return " ".join(digest[index:index + 8] for index in range(0, 64, 8))
+    return digest
+
+
 def build_toxicity_pdf_report(
     model_bundle: dict[str, Any], *, application_version: str = "0.9.6"
 ) -> bytes:
@@ -89,6 +98,8 @@ def build_toxicity_pdf_report(
         ["Endpoint", model_bundle.get("endpoint_name", "Unspecified endpoint")],
         ["Endpoint definition", model_bundle.get("endpoint_definition") or "Not supplied"],
         ["Dataset source", model_bundle.get("data_source") or "Not supplied"],
+        ["Source CSV SHA-256", _display_sha256(model_bundle.get("source_file_sha256"))],
+        ["Curated unique structure/label SHA-256", _display_sha256(model_bundle.get("curated_dataset_sha256"))],
         ["Positive label", model_bundle.get("positive_label")],
         ["Negative label", model_bundle.get("negative_label")],
         ["CSV columns", f"SMILES: {model_bundle.get('smiles_column')}; label: {model_bundle.get('label_column')}"],
@@ -338,6 +349,9 @@ def build_external_validation_pdf_report(
         ["Endpoint", result.get("endpoint_name")],
         ["Endpoint definition", result.get("endpoint_definition") or "Not supplied"],
         ["External dataset source", result.get("data_source") or "Not supplied"],
+        ["External CSV SHA-256", _display_sha256(result.get("external_source_file_sha256"))],
+        ["Development source CSV SHA-256", _display_sha256(result.get("development_source_file_sha256"))],
+        ["Development curated dataset SHA-256", _display_sha256(result.get("development_curated_dataset_sha256"))],
         ["External positive / negative labels", f"{result.get('positive_label')} / {result.get('negative_label')}"],
         ["Model split used during development", result.get("split_strategy")],
         ["Positive-class decision threshold", result.get("classification_threshold")],
