@@ -7,6 +7,7 @@ toxicity model. Predictions are research hypotheses, not safety determinations.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import math
 import re
@@ -211,6 +212,11 @@ def prepare_binary_dataset(
         counts["duplicate_same_label_rows"] += max(0, len(duplicates) - 1)
 
     clean.sort(key=lambda item: item["row_number"])
+    curated_identity = "\n".join(
+        f"{item['canonical_smiles']}\t{item['label']}"
+        for item in sorted(clean, key=lambda item: item["canonical_smiles"])
+    )
+    curated_dataset_sha256 = hashlib.sha256(curated_identity.encode("utf-8")).hexdigest()
     counts["input_rows"] = len(rows)
     counts["valid_unique_compounds"] = len(clean)
     counts["positive_compounds"] = sum(item["label"] == 1 for item in clean)
@@ -236,6 +242,7 @@ def prepare_binary_dataset(
         "negative_label": str(negative_label).strip(),
         "smiles_column": smiles_column,
         "label_column": label_column,
+        "curated_dataset_sha256": curated_dataset_sha256,
     }
 
 
@@ -471,6 +478,7 @@ def train_toxicity_model(
     endpoint_name: str,
     endpoint_definition: str = "",
     data_source: str = "",
+    source_file_sha256: str = "",
     split_strategy: str = "scaffold",
     model_type: str = "Random Forest",
     test_size: float = 0.25,
@@ -481,6 +489,9 @@ def train_toxicity_model(
     """Train, calibrate and test an endpoint-specific model from curated user data."""
     if not 0.01 <= float(conformal_alpha) <= 0.5:
         raise ValueError("Conformal alpha must be between 0.01 and 0.50.")
+    source_file_sha256 = str(source_file_sha256 or "").strip().lower()
+    if source_file_sha256 and not re.fullmatch(r"[0-9a-f]{64}", source_file_sha256):
+        raise ValueError("Source CSV SHA-256 must be a 64-character hexadecimal digest.")
     records = prepared["records"]
     y = np.asarray([item["label"] for item in records], dtype=np.int8)
     groups = np.asarray([item["scaffold"] for item in records], dtype=object)
@@ -571,6 +582,8 @@ def train_toxicity_model(
         "endpoint_name": endpoint_name.strip() or "Unspecified endpoint",
         "endpoint_definition": endpoint_definition.strip(),
         "data_source": data_source.strip(),
+        "source_file_sha256": source_file_sha256,
+        "curated_dataset_sha256": prepared.get("curated_dataset_sha256"),
         "positive_label": prepared.get("positive_label") or "Positive endpoint",
         "negative_label": prepared.get("negative_label") or "Negative endpoint",
         "smiles_column": prepared.get("smiles_column"),
@@ -636,6 +649,7 @@ def evaluate_external_dataset(
     negative_label: str,
     *,
     data_source: str = "",
+    source_file_sha256: str = "",
     classification_threshold: float = 0.5,
     similarity_threshold: float = 0.5,
 ) -> dict[str, Any]:
@@ -659,6 +673,9 @@ def evaluate_external_dataset(
         raise ValueError("Classification threshold must be between 0 and 1.")
     if not 0.0 <= float(similarity_threshold) <= 1.0:
         raise ValueError("Similarity threshold must be between 0 and 1.")
+    source_file_sha256 = str(source_file_sha256 or "").strip().lower()
+    if source_file_sha256 and not re.fullmatch(r"[0-9a-f]{64}", source_file_sha256):
+        raise ValueError("External source CSV SHA-256 must be a 64-character hexadecimal digest.")
 
     development_smiles = set(model_bundle.get("development_smiles") or [])
     if not development_smiles:
@@ -818,6 +835,9 @@ def evaluate_external_dataset(
         "endpoint_name": model_bundle.get("endpoint_name"),
         "endpoint_definition": model_bundle.get("endpoint_definition"),
         "data_source": str(data_source or "").strip(),
+        "external_source_file_sha256": source_file_sha256,
+        "development_source_file_sha256": model_bundle.get("source_file_sha256"),
+        "development_curated_dataset_sha256": model_bundle.get("curated_dataset_sha256"),
         "positive_label": str(positive_label).strip(),
         "negative_label": str(negative_label).strip(),
         "classification_threshold": float(classification_threshold),
