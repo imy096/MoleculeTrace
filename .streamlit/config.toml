@@ -2,7 +2,7 @@
 headless = true
 maxUploadSize = 50
 maxMessageSize = 50
-maxCacheDataSize = 128
+maxCacheDataSize = "128mb"
 enableCORS = true
 enableXsrfProtection = true
 
