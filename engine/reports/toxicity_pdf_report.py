@@ -298,7 +298,7 @@ def build_toxicity_pdf_report(
         canvas.line(15 * mm, 11 * mm, A4[0] - 15 * mm, 11 * mm)
         canvas.setFont(normal, 7)
         canvas.setFillColor(MID)
-        canvas.drawString(15 * mm, 7 * mm, "MoleculeTrace 0.9.2 | Research-support report — verify all results")
+        canvas.drawString(15 * mm, 7 * mm, f"MoleculeTrace {application_version} | Research-support report — verify all results")
         canvas.drawRightString(A4[0] - 15 * mm, 7 * mm, f"Page {document.page}")
         canvas.restoreState()
 
@@ -501,7 +501,7 @@ def build_external_validation_pdf_report(
         canvas.line(13 * mm, 11 * mm, A4[0] - 13 * mm, 11 * mm)
         canvas.setFont(normal, 7)
         canvas.setFillColor(MID)
-        canvas.drawString(13 * mm, 7 * mm, "MoleculeTrace 0.9.2 | External validation — verify provenance and endpoint")
+        canvas.drawString(13 * mm, 7 * mm, f"MoleculeTrace {application_version} | External validation — verify provenance and endpoint")
         canvas.drawRightString(A4[0] - 13 * mm, 7 * mm, f"Page {document.page}")
         canvas.restoreState()
 
