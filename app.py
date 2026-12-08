@@ -1933,7 +1933,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     if h.casefold() in {"label", "endpoint", "endpoint_label", "activity", "active", "toxicity", "toxicity_label", "class", "outcome", "y", "ames", "ames_label", "mutagenicity"}
                 ]
                 default_label_column = label_candidates[0] if label_candidates else dataset_headers[-1]
-                dataset_digest = hashlib.sha256(toxicity_dataset_upload.getvalue()).hexdigest()[:10]
+                dataset_file_sha256 = hashlib.sha256(dataset_bytes).hexdigest()
+                dataset_digest = dataset_file_sha256[:10]
                 label_column = st.selectbox(
                     "Endpoint label column (choose the experimental class field)",
                     dataset_headers,
@@ -2038,6 +2039,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     endpoint_name=endpoint_name or "Unspecified endpoint",
                                     endpoint_definition=endpoint_definition,
                                     data_source=data_source,
+                                    source_file_sha256=dataset_file_sha256,
                                     split_strategy=(
                                         "scaffold" if split_strategy_label.startswith("Bemis") else "random_stratified"
                                     ),
@@ -2250,6 +2252,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                 key: model_bundle[key]
                 for key in [
                     "model_type", "endpoint_name", "endpoint_definition", "data_source",
+                    "source_file_sha256", "curated_dataset_sha256",
                     "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
                     "split_strategy", "test_size_requested", "calibration_size_requested", "calibration_size",
                     "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
@@ -2434,7 +2437,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             if external_upload is not None:
                 try:
                     external_bytes = external_upload.getvalue()
-                    external_digest = hashlib.sha256(external_bytes).hexdigest()[:10]
+                    external_file_sha256 = hashlib.sha256(external_bytes).hexdigest()
+                    external_digest = external_file_sha256[:10]
                     if st.session_state.get("moleculetrace_external_validation_digest_v091") != external_digest:
                         st.session_state.pop("moleculetrace_external_validation_result_v091", None)
                         st.session_state["moleculetrace_external_validation_digest_v091"] = external_digest
@@ -2556,6 +2560,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                         external_positive_label,
                                         external_negative_label,
                                         data_source=external_source,
+                                        source_file_sha256=external_file_sha256,
                                         classification_threshold=external_classification_threshold,
                                         similarity_threshold=external_similarity_threshold,
                                     )
