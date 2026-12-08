@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import random
 import re
 import sys
@@ -31,7 +32,7 @@ from engine.extraction.document_loader import get_ocr_status, load_document
 from engine.extraction.procedure_extractor import ENGINE_VERSION, extract_procedures
 from engine.reports.pdf_report import build_evidence_csv, build_pdf_report
 
-SEED = 20261209
+SEED = int(os.environ.get("MOLECULETRACE_BENCHMARK_SEED", "20261209"))
 MAX_PDF_BYTES = 45 * 1024 * 1024
 MIN_SUCCESSFUL_ARTICLES = 10
 OCR_ARTICLE_COUNT = 3
