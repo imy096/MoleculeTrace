@@ -17,7 +17,7 @@ MoleculeTrace is a research-support workbench for chemists, cheminformaticians, 
 
 The application is built with Python, Streamlit, and RDKit. It can run locally on Windows or be hosted as a public web application. The intended public model is deliberately simple: **researchers do not need to create accounts**. Each visitor works in an independent Streamlit session.
 
-> **Important deployment status:** The repository is prepared for Streamlit Community Cloud, but the live public URL is created only after the repository owner completes the one-time deployment described in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md). The deployment badge above opens the deployment flow; it does not mean the app is already live.
+> **Live hosted application:** [Open MoleculeTrace](https://imy096-moleculetrace-app-yj7fez.streamlit.app/). The repository owner can use the deployment badge above to manage the Streamlit Community Cloud deployment. The hosted service is an anonymous, session-based research demonstration. Do not upload confidential, unpublished, personal, regulated, or access-restricted material.
 
 ## What MoleculeTrace does
 
