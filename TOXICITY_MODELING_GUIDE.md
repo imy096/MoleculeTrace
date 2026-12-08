@@ -94,6 +94,20 @@ The fitted estimator remains in the active Streamlit session. The evaluation JSO
 
 MoleculeTrace is a research-support application, not a regulatory QSAR assessment, safety determination or risk assessment. It does not calculate a universally applicable toxicity score. Predictive validity depends on data quality, endpoint definition, assay consistency, chemical standardization, split design, applicability domain and independent validation. Conformal coverage is not guaranteed under distribution shift. Expert toxicology and cheminformatics review is required.
 
+## 10. OECD (Q)SAR validation boundary
+
+The OECD validation principles describe five areas that should be documented when a (Q)SAR is considered for regulatory use: a defined endpoint, an unambiguous algorithm, a defined applicability domain, suitable measures of fit/robustness/predictivity, and a mechanistic interpretation where possible. See the [OECD (Q)SAR Assessment Framework, Second Edition (2024)](https://www.oecd.org/content/dam/oecd/en/publications/reports/2024/11/q-sar-assessment-framework-guidance-for-the-regulatory-assessment-of-quantitative-structure-activity-relationship-models-and-predictions-second-edition_cc89955e/bbdac345-en.pdf).
+
+| OECD area | Current MoleculeTrace support | Remaining limitation |
+|---|---|---|
+| Defined endpoint | Researcher-entered endpoint name, assay definition, source, label mapping and endpoint-specific curation | Researchers must verify assay comparability, endpoint semantics and experimental data quality |
+| Unambiguous algorithm | Model family, features, parameters, split strategy, random seed and dataset fingerprints | Reproduction still requires retaining the original datasets and software environment |
+| Applicability domain | Nearest-training-compound similarity and a visible screening threshold | This is a screening aid, not a validated applicability-domain method |
+| Fit, robustness and predictivity | Held-out metrics, dummy baseline, calibration diagnostics and external-evaluation workflow | Exact-structure exclusion does not prove independent studies, assays, publications or scaffolds |
+| Mechanistic interpretation | Global permutation-feature analysis | Feature importance is not a mechanistic explanation or causal attribution |
+
+**MoleculeTrace is not OECD-validated or regulatory-qualified.** This mapping describes current support and remaining gaps; it is not a compliance assessment. High internal metrics alone do not establish suitability for regulatory decisions.
+
 ## Research background
 
 - [Volkamer Lab — Machine learning methods](https://volkamerlab.org/research/machine-learning/)
