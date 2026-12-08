@@ -41,9 +41,9 @@ The intended hosted release is a **public anonymous research tool**. Researchers
 
 ## Acceptance checks still required
 
-The repository changes prepare the app for deployment, but they do not prove that a live hosted instance works. The owner must complete the one-time Streamlit Community Cloud deployment and run the smoke-test checklist in `DEPLOYMENT_GUIDE.md`.
+The owner confirmed on 2026-12-08 that the updated workspaces are visible in the live Streamlit application. The latest GitHub Actions run also completed successfully with 157 tests, including Streamlit AppTest coverage for all eight sidebar workspaces and a Reports & Export integration smoke test.
 
-The GitHub Actions workflow must also complete successfully after the deployment-preparation commit. The target-host build, actual browser behaviour, OCR installation, PDF/CSV/JSON exports, two-session isolation, and memory use during model training must be verified on the hosted service.
+These checks confirm the tested code paths and an active hosted interface. They do not replace the remaining hosted-service acceptance checks: representative file uploads in a real browser, OCR quality on diverse scans, two-session isolation, memory use during model training, and sustained concurrent use. Follow the smoke-test checklist in `DEPLOYMENT_GUIDE.md`.
 
 ## Scientific and operational limits
 
@@ -58,7 +58,7 @@ The GitHub Actions workflow must also complete successfully after the deployment
 
 **Repository preparation:** completed when the GitHub commit containing these changes is visible.
 
-**Live public deployment:** pending the repository owner's one-time Streamlit Community Cloud authorization and deployment.
+**Live public deployment:** active and owner-confirmed on 2026-12-08. Continued hosted-service acceptance testing is still required.
 
 **Public research demonstration:** suitable for controlled non-sensitive testing after the live smoke tests and GitHub Actions pass.
 
