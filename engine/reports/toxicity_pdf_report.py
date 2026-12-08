@@ -99,7 +99,7 @@ def build_toxicity_pdf_report(
         ["Endpoint definition", model_bundle.get("endpoint_definition") or "Not supplied"],
         ["Dataset source", model_bundle.get("data_source") or "Not supplied"],
         ["Source CSV SHA-256", _display_sha256(model_bundle.get("source_file_sha256"))],
-        ["Curated unique structure/label SHA-256", _display_sha256(model_bundle.get("curated_dataset_sha256"))],
+        ["Curated data SHA-256", _display_sha256(model_bundle.get("curated_dataset_sha256"))],
         ["Positive label", model_bundle.get("positive_label")],
         ["Negative label", model_bundle.get("negative_label")],
         ["CSV columns", f"SMILES: {model_bundle.get('smiles_column')}; label: {model_bundle.get('label_column')}"],
