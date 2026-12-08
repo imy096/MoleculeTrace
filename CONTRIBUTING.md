@@ -18,6 +18,8 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m unittest discover -s . -p "test_*.py" -v
+python -m pip install pip-audit
+python -m pip_audit -r requirements.txt
 python scripts/article_benchmark.py
 python scripts/article_stress_benchmark.py
 ~~~
