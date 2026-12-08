@@ -62,6 +62,18 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertGreater(prepared["counts"]["valid_unique_compounds"], 30)
         self.assertGreaterEqual(prepared["counts"].get("invalid_smiles", 0), 1)
         self.assertIn("positive_label", prepared)
+        self.assertEqual(len(prepared["curated_dataset_sha256"]), 64)
+        base_rows = make_rows()
+        reordered = prepare_binary_dataset(list(reversed(base_rows)), "smiles", "endpoint", "1", "0")
+        relabelled = prepare_binary_dataset(
+            [{"smiles": row["smiles"], "endpoint": "0" if row["endpoint"] == "1" else "1"} for row in base_rows],
+            "smiles", "endpoint", "1", "0",
+        )
+        self.assertEqual(
+            prepare_binary_dataset(base_rows, "smiles", "endpoint", "1", "0")["curated_dataset_sha256"],
+            reordered["curated_dataset_sha256"],
+        )
+        self.assertNotEqual(reordered["curated_dataset_sha256"], relabelled["curated_dataset_sha256"])
         self.assertTrue(prepared_dataset_csv(prepared).startswith(b"\xef\xbb\xbf"))
 
     def test_model_training_prediction_and_scaffold_separation(self):
@@ -71,11 +83,14 @@ class ToxicityResearchTests(unittest.TestCase):
             endpoint_name="Synthetic software-test endpoint",
             endpoint_definition="Synthetic labels for unit tests only",
             data_source="Unit-test fixture; not experimental data",
+            source_file_sha256="a" * 64,
             split_strategy="scaffold",
             model_type="Random Forest",
         )
         self.assertIn("balanced_accuracy", bundle["metrics"])
         self.assertIn("roc_auc", bundle["metrics"])
+        self.assertEqual(bundle["source_file_sha256"], "a" * 64)
+        self.assertEqual(len(bundle["curated_dataset_sha256"]), 64)
         self.assertFalse(set(bundle["train_scaffolds"]) & set(bundle["test_scaffolds"]))
         self.assertFalse(set(bundle["train_scaffolds"]) & set(bundle["calibration_scaffolds"]))
         self.assertFalse(set(bundle["calibration_scaffolds"]) & set(bundle["test_scaffolds"]))
@@ -87,6 +102,9 @@ class ToxicityResearchTests(unittest.TestCase):
         pdf_text = "\n".join(page.get_text() for page in fitz.open(stream=pdf_bytes, filetype="pdf"))
         self.assertIn("Application version: 0.9.6", pdf_text)
         self.assertIn("MoleculeTrace 0.9.6 | Research-support report", pdf_text)
+        self.assertIn("Source CSV SHA-256", pdf_text)
+        self.assertIn("Curated unique structure/label SHA-256", pdf_text)
+        self.assertIn(" ".join(["a" * 8] * 8), pdf_text)
         self.assertNotIn("MoleculeTrace 0.9.2", pdf_text)
         self.assertIn("Toxicity Model Evaluation", pdf_text)
         self.assertIn("Held-out test metrics", pdf_text)
@@ -120,6 +138,7 @@ class ToxicityResearchTests(unittest.TestCase):
             endpoint_name="Synthetic software-test endpoint",
             endpoint_definition="Synthetic labels for unit tests only",
             data_source="Unit-test fixture; not experimental data",
+            source_file_sha256="a" * 64,
             split_strategy="random_stratified",
             model_type="Random Forest",
         )
@@ -144,8 +163,12 @@ class ToxicityResearchTests(unittest.TestCase):
             "positive",
             "negative",
             data_source="Independent synthetic software-test fixture",
+            source_file_sha256="b" * 64,
         )
         self.assertEqual(result["counts"]["overlap_with_development_compounds"], 1)
+        self.assertEqual(result["external_source_file_sha256"], "b" * 64)
+        self.assertEqual(result["development_source_file_sha256"], "a" * 64)
+        self.assertEqual(result["development_curated_dataset_sha256"], bundle["curated_dataset_sha256"])
         self.assertEqual(result["counts"]["external_unique_compounds"], len(external_smiles))
         self.assertEqual(result["metrics"]["n"], len(external_smiles))
         self.assertEqual(len(result["results"]), len(external_smiles))
@@ -160,6 +183,10 @@ class ToxicityResearchTests(unittest.TestCase):
         )
         self.assertIn("Application version: 0.9.6", external_pdf_text)
         self.assertIn("MoleculeTrace 0.9.6 | External validation", external_pdf_text)
+        self.assertIn("External CSV SHA-256", external_pdf_text)
+        self.assertIn("Development source CSV SHA-256", external_pdf_text)
+        self.assertIn(" ".join(["a" * 8] * 8), external_pdf_text)
+        self.assertIn(" ".join(["b" * 8] * 8), external_pdf_text)
         self.assertNotIn("MoleculeTrace 0.9.2", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
