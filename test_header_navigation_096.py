@@ -1,4 +1,5 @@
 from pathlib import Path
+import ast
 import unittest
 
 ROOT = Path(__file__).resolve().parent
@@ -38,6 +39,34 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertNotIn("st-key-mt-topnav-analyze button::before", APP)
         self.assertNotIn("st-key-mt-topnav-analyze button::after", APP)
         self.assertNotIn("transform: translateY(-2px)", APP)
+
+
+    def test_sidebar_routes_are_distinct(self):
+        module = ast.parse(APP)
+        nav_assignment = next(
+            node for node in module.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "NAV_ITEMS" for target in node.targets)
+        )
+        nav_items = ast.literal_eval(nav_assignment.value)
+        labels = [item[0] for item in nav_items]
+        destinations = [item[1] for item in nav_items]
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertEqual(len(destinations), len(set(destinations)))
+        self.assertIn(("Workspace", "Workspace", "workspace.png"), nav_items)
+        self.assertIn(("Reports & Export", "Reports & Export", "reports_export.png"), nav_items)
+
+    def test_about_page_is_structured_and_avoids_semicolon_copy(self):
+        self.assertIn("### The workbench", APP)
+        self.assertIn("### A typical research session", APP)
+        self.assertIn("### Known boundaries", APP)
+        about_page = APP.split('elif active_view == "About & Methods":', 1)[1]
+        self.assertNotIn(";", about_page)
+
+    def test_reports_page_is_separate_from_document_intelligence(self):
+        self.assertIn('elif active_view == "Reports & Export":', APP)
+        self.assertIn('moleculetrace_document_report_v096', APP)
+        self.assertIn('elif active_view == "Document Intelligence":', APP)
 
     def test_active_state_is_subtle(self):
         self.assertIn("background: #f8eadb !important;", APP)
