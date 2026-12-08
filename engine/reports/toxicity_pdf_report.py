@@ -351,7 +351,7 @@ def build_external_validation_pdf_report(
         ["External dataset source", result.get("data_source") or "Not supplied"],
         ["External CSV SHA-256", _display_sha256(result.get("external_source_file_sha256"))],
         ["Development source CSV SHA-256", _display_sha256(result.get("development_source_file_sha256"))],
-        ["Development curated dataset SHA-256", _display_sha256(result.get("development_curated_dataset_sha256"))],
+        ["Development data SHA-256", _display_sha256(result.get("development_curated_dataset_sha256"))],
         ["External positive / negative labels", f"{result.get('positive_label')} / {result.get('negative_label')}"],
         ["Model split used during development", result.get("split_strategy")],
         ["Positive-class decision threshold", result.get("classification_threshold")],
