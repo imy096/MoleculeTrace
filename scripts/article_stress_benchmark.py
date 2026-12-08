@@ -157,8 +157,8 @@ STRATUM_ALLOCATION = {
     "Nature Portfolio": 1,
 }
 
-TABLE_RE = re.compile(r"(?im)^\s*(?:table|tab\.)\s+(?:\d+|[ivxlcdm]+)\b")
-FIGURE_RE = re.compile(r"(?im)^\s*(?:figure|fig\.)\s+(?:\d+|[ivxlcdm]+)\b")
+TABLE_RE = re.compile(r"(?im)^\s*(?:table|tab)\.?\s+(?:\d+|[ivxlcdm]+)\b")
+FIGURE_RE = re.compile(r"(?im)^\s*(?:figure|fig)\.?\s+(?:\d+|[ivxlcdm]+)\b")
 
 
 def choose_sample():
