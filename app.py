@@ -73,7 +73,7 @@ def _cached_ocr_status():
     return get_ocr_status("eng")
 
 
-@st.cache_data(show_spinner=False, max_entries=4)
+@st.cache_data(show_spinner=False, max_entries=2, ttl=1800, scope="session")
 def _process_uploaded_document(data: bytes, filename: str, ocr_languages: str, ocr_dpi: int):
     """Load and extract once per file/settings; restore review edits from session JSON."""
     segments = load_document(
@@ -709,7 +709,7 @@ with st.sidebar:
     active_nav = st.session_state.get("mt_active_nav_v096", "Workspace")
     active_view = NAV_MAP.get(active_nav, "Molecular Analyzer")
     st.markdown(
-        f"""<div class="mt-sidebar-foot"><div>LOCAL RESEARCH SESSION</div><div>Version {APP_VERSION} · RDKit engine</div><div class="mt-ready-state">● Ready for analysis</div></div>""",
+        f"""<div class="mt-sidebar-foot"><div>SESSION-ISOLATED WORKSPACE</div><div>Version {APP_VERSION} · RDKit engine</div><div class="mt-ready-state">● Ready for analysis</div></div>""",
         unsafe_allow_html=True,
     )
 
@@ -988,6 +988,11 @@ elif active_view == "Document Intelligence":
     st.caption(
         "Supported: PDF, DOCX, TXT, Markdown, HTML, XML, RTF, CSV, TSV, XLSX, PPTX, JSON, "
         "ODT, ODS, ODP, ZIP archives, and PNG/JPG/TIFF/BMP/WEBP images. OCR uses the optional Tesseract engine."
+    )
+    st.caption(
+        "Public web privacy: uploaded documents are processed on the hosting server. "
+        "Results are held in your current browser session, not in a permanent researcher account or project database. "
+        "Do not upload confidential, unpublished, or personal data."
     )
 
     ocr_status = _cached_ocr_status()
@@ -1606,6 +1611,10 @@ elif active_view == "Toxicity Research":
         "This is a research workflow, not a validated toxicology or regulatory assessment tool. "
         "MoleculeTrace does not ship with a trained toxicity model or fabricated labels. "
         "You must provide endpoint-specific experimental data and verify its provenance."
+    )
+    st.caption(
+        "Public web privacy: uploaded datasets are processed on the hosting server and remain in the current session. "
+        "Download reports before leaving. Do not upload confidential or unpublished datasets."
     )
 
     template_col1, template_col2 = st.columns(2)
@@ -2428,6 +2437,7 @@ elif active_view == "About & Methods":
         - Exact canonical structures are excluded from external validation when they overlap with the model development dataset; scaffold, assay, study and source independence still require researcher verification.
         - Scaffold holdout performance is internal validation only; independent external validation and expert review remain necessary.
         - Scanned-page OCR requires a separate Tesseract installation and language data.
+         - In the public hosted version, uploaded files are processed on the hosting server; session results are not a permanent research archive.
         - Chemical alias recognition is dictionary-based, not a universal chemical NER model.
         - Reaction schemes, structures embedded as images, and complex scientific tables
           are not yet fully interpreted.

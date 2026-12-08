@@ -1,0 +1,49 @@
+name: MoleculeTrace regression tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moleculetrace-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Python 3.12 regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install OCR system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-spa
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile application modules
+        run: python -m compileall -q app.py engine
+
+      - name: Run regression tests
+        run: python -m unittest discover -s . -p "test_*.py" -v
+
+      - name: Check dependency consistency
+        run: python -m pip check

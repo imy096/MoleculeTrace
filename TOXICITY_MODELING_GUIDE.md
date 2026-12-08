@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Toxicity Research workspace is a local, endpoint-specific QSAR development workflow. It trains a binary classifier only from experimental labels supplied by the researcher. It does not include a pre-trained toxicity model or fabricated training data.
+The Toxicity Research workspace is an endpoint-specific QSAR development workflow that can run locally or in the anonymous hosted application. It trains a binary classifier only from experimental labels supplied by the researcher. It does not include a pre-trained toxicity model or fabricated training data. In the hosted version, uploaded datasets are processed on the hosting server and remain in the active session; do not upload confidential or unpublished datasets.
 
 ## 1. Prepare an endpoint-consistent dataset
 

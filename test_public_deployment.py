@@ -1,0 +1,40 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parent
+APP = (ROOT / "app.py").read_text(encoding="utf-8")
+CONFIG = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+REQUIREMENTS = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+PACKAGES = (ROOT / "packages.txt").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+class PublicDeploymentConfigurationTests(unittest.TestCase):
+    def test_uploaded_document_cache_is_session_scoped(self):
+        self.assertIn(
+            '@st.cache_data(show_spinner=False, max_entries=2, ttl=1800, scope="session")',
+            APP,
+        )
+
+    def test_cloud_config_does_not_force_localhost_binding(self):
+        self.assertNotIn('address = "127.0.0.1"', CONFIG)
+        self.assertIn("headless = true", CONFIG)
+
+    def test_public_upload_limit_is_bounded(self):
+        self.assertIn("maxUploadSize = 50", CONFIG)
+        self.assertIn("maxMessageSize = 50", CONFIG)
+
+    def test_linux_ocr_dependencies_are_declared(self):
+        self.assertIn("tesseract-ocr", PACKAGES)
+        self.assertIn("tesseract-ocr-eng", PACKAGES)
+
+    def test_numpy_is_declared_as_a_direct_dependency(self):
+        self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
+
+    def test_readme_explains_anonymous_use_and_hosted_privacy(self):
+        self.assertIn("researchers do not need to create accounts", README)
+        self.assertIn("processed by the hosting server", README)
+
+
+if __name__ == "__main__":
+    unittest.main()

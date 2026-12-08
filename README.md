@@ -1,131 +1,210 @@
+<p align="center">
+  <img src="assets/moleculetrace-github-banner.svg" alt="MoleculeTrace — Molecular Evidence Workbench" width="100%">
+</p>
+
+<p align="center"><strong>Evidence-driven molecular analysis, scientific document intelligence, and endpoint-specific toxicity research.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/imy096/MoleculeTrace/actions/workflows/tests.yml"><img src="https://github.com/imy096/MoleculeTrace/actions/workflows/tests.yml/badge.svg" alt="Regression tests"></a>
+  <a href="https://share.streamlit.io/deploy?repository=imy096/MoleculeTrace&branch=main&mainModule=app.py"><img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Deploy on Streamlit Community Cloud"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
+</p>
+
 # MoleculeTrace 0.9.6
 
-**Molecular Evidence Workbench · Cheminformatics · Toxicity Research**  
-Application version: `0.9.6`  
-Procedure extraction engine: `0.6.5`
+MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
-MoleculeTrace is a local Windows research-support application for source-linked scientific document extraction, SMILES analysis with RDKit, endpoint-specific binary molecular modelling from researcher-supplied experimental data, and structured evidence exports.
+The application is built with Python, Streamlit, and RDKit. It can run locally on Windows or be hosted as a public web application. The intended public model is deliberately simple: **researchers do not need to create accounts**. Each visitor works in an independent Streamlit session.
 
-> **Scientific boundary:** MoleculeTrace does not establish chemical identity beyond its configured recognition, reaction safety, toxicity risk, regulatory classification, experimental success, yield validity or reproducibility. Candidate extraction and model outputs require human review against the original evidence.
+> **Important deployment status:** The repository is prepared for Streamlit Community Cloud, but the live public URL is created only after the repository owner completes the one-time deployment described in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md). The deployment badge above opens the deployment flow; it does not mean the app is already live.
 
-## 1. Windows installation
+## What MoleculeTrace does
 
-The 0.9.6 interface refines the hand-drawn watercolor-and-ink identity with eight custom illustrated navigation icons, clearer editorial typography, stronger text contrast, and a cleaner application header with Streamlit's Deploy toolbar hidden. The pinned laboratory note and laptop screen now show the RDKit-generated aspirin structure (acetylsalicylic acid, C9H8O4) in comic-mode ink linework; the chemistry is generated from the canonical aspirin SMILES rather than hand-drawn as an approximate decorative formula. The banner contains no human characters. Existing chemistry, document-extraction and toxicity-model workflows are retained.
+### 1. Molecular Analyzer
 
-The 0.9.6 header refinement keeps the Menu/Hide sidebar control and simplifies the four main header actions into quiet paper-like tabs. The controls use the same Aptos/Segoe UI body typography, regular-medium text weight, fine warm-paper borders and a subtle active state. Decorative dots, gradients, heavy shadows and hover lift have been removed. The molecular, document and toxicity workflows remain unchanged.
+Enter a SMILES string to validate and canonicalize the structure with RDKit, calculate molecular descriptors, and generate a two-dimensional depiction.
 
-Requirements:
-- Windows 10/11, 64-bit.
-- Python 3.11–3.15, 64-bit.
-- Internet access for the first dependency installation.
-- scikit-learn `>=1.8,<2.0` is installed automatically; the resolver selects a Python-compatible release.
+Available descriptors include molecular formula, molecular weight, calculated LogP, topological polar surface area (TPSA), hydrogen-bond donors and acceptors, rotatable bonds, ring counts, aromatic rings, Fraction Csp3, formal charge, and QED drug-likeness.
 
-Steps:
+A valid SMILES string or a favourable descriptor profile is **not** evidence that a compound is safe, effective, active, or suitable for a particular use.
 
-1. Extract the release ZIP into a normal folder, for example `C:\MoleculeTrace_0.9.6`.
-2. Double-click `INSTALL_MOLECULETRACE.cmd` and wait for dependency installation, Python compilation and the regression suite.
-3. Double-click `RUN_MOLECULETRACE.cmd`.
-4. The browser opens at `http://localhost:8501`. Keep the command window open; press `CTRL+C` there to stop the app.
+### 2. Scientific Document Intelligence
 
-The release ZIP intentionally excludes the old `.venv`. The installer creates a fresh environment and installs all requirements. See `START_HERE.txt` and `ROLLBACK_GUIDE.md` for the short installation and recovery instructions.
+Upload scientific documents and inspect extracted text with source locations where the format supports them. The application identifies candidate experimental procedures, chemical mentions, quantities, conditions, work-up and purification details, and candidate toxicity-endpoint mentions.
 
-Open `MOLECULETRACE_ILLUSTRATED_PREVIEW.html` for a static browser preview of the new layout; it is a design preview, not the live application.
+Supported formats include PDF, DOCX, TXT, Markdown, HTML/HTM, XML, RTF, CSV/TSV, XLSX, PPTX, JSON, ODT/ODS/ODP, common image formats, and bounded ZIP archives containing supported files.
 
-## 2. Main workspaces
+The review workflow supports source quotations, page/slide/sheet/row or segment locations where available, editable candidate text, reviewer notes, and human review status. Scanned or image-only pages need Tesseract OCR and installed language data. Native selectable-text PDF extraction does not require OCR.
 
-### Molecular Analyzer
+Exports include structured JSON sessions, CSV evidence registers, and PDF reports.
 
-- Validate and canonicalize SMILES using RDKit.
-- Calculate molecular formula, molecular weight, calculated LogP, TPSA, hydrogen-bond donors/acceptors, rotatable bonds, ring counts, aromatic rings, Fraction Csp3, formal charge and QED drug-likeness.
-- Generate a 2D molecular depiction and downloadable results.
+### 3. Toxicity Research
 
-### Document Intelligence
+MoleculeTrace provides an **endpoint-specific binary classification workflow**. It does not include a pre-trained universal toxicity model or fabricated experimental labels. Researchers supply a labelled experimental CSV and define the endpoint, assay context, positive/negative labels, and source.
 
-Supported inputs include PDF, DOCX, TXT/Markdown, HTML/HTM, XML, RTF, CSV/TSV, XLSX, PPTX, JSON, PNG/JPG/JPEG/TIFF/BMP/WEBP, ODT/ODS/ODP and bounded ZIP archives containing supported files.
+The current workflow includes:
 
-- Extract document text with page, slide, sheet, row or segment locations where available.
-- Inspect ingestion diagnostics, OCR status and reading-order warnings.
-- Review candidate experimental procedures, chemical mentions, quantities, irradiation, atmosphere/gas-handling sequence, purification and work-up.
-- Review source quotations, edit candidate text, add reviewer notes and set human review status.
-- Extract candidate toxicity endpoint mentions such as IC50, EC50, LC50, LD50, CC50, GI50, NOAEL, LOAEL and BMDL with the exact sentence and available source location.
-- Export PDF reports, CSV evidence registers and JSON sessions.
-
-The toxicity literature finder is regex-based candidate screening. It does not resolve compound identity, assay semantics, unit conversion or biological interpretation. Scanned pages require Tesseract OCR and the appropriate language data. Complex tables, chemical drawings, spectra, plots, handwriting and malformed documents may need manual review.
-
-### Toxicity Research
-
-This is the principal research workflow in 0.9.6. It is designed around a KnowTox-inspired combination of molecular machine learning, source-attributed structural alerts, nearest-neighbour read-across and conformal prediction. It is not a reproduction of KnowTox or its trained models.
-
-**Dataset curation**
-- Upload a UTF-8 CSV containing one SMILES column and one binary endpoint-label column.
-- Choose the positive and negative labels and provide endpoint/assay definition and dataset source/DOI.
-- RDKit validates and canonicalizes structures; invalid SMILES are excluded, same-label duplicates are collapsed, conflicting labels for the same canonical structure are excluded, and unmapped labels are not silently converted.
-- Only selected columns are loaded from wide CSV files to reduce memory use.
-
-**Molecular modelling**
-- Morgan radius-2 fingerprints (2048 bits) plus selected RDKit physicochemical descriptors.
+- RDKit SMILES validation and canonicalization, duplicate handling, and exclusion of invalid or conflicting records.
+- Morgan radius-2 fingerprints (2048 bits) and selected RDKit physicochemical descriptors.
 - Random Forest and Extra Trees classifiers.
-- Three disjoint partitions: training, calibration (15% by default) and held-out test.
-- Bemis–Murcko scaffold split (preferred) or random stratified split.
-- Held-out metrics: ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score and confusion matrix, compared with a dummy baseline.
-- Class-conditional split-conformal prediction sets, with empirical held-out coverage, class-conditional coverage and prediction-set size.
-- Global permutation-feature analysis, nearest-training-compound Tanimoto similarity/read-across context, and ensemble-tree disagreement diagnostics.
+- A Bemis–Murcko scaffold split (preferred) or random stratified split.
+- Separate training, calibration, and held-out test partitions.
+- ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score, and confusion-matrix reporting, with a dummy baseline.
+- Class-conditional split-conformal prediction sets and empirical coverage diagnostics.
+- Nearest-training-compound Tanimoto similarity and read-across context.
+- Global permutation-feature analysis and tree-disagreement diagnostics.
 - Single-compound and batch prediction.
-- Independent external validation using a separate labelled dataset; exact canonical structures already used in training, calibration or internal testing are excluded and reported.
-- External metrics, conformal coverage diagnostics, nearest-training similarity summaries and per-compound CSV/JSON exports.
+- Independent external validation using a separate labelled dataset.
+- Researcher-supplied, source-attributed SMARTS structural-alert libraries with matched-atom highlighting.
 
-**Structural alerts**
-- Upload a researcher-supplied SMARTS alert library with `alert_name`, `smarts`, `source` and optional `notes` columns.
-- MoleculeTrace does not ship an unvalidated built-in toxicophore library. A SMARTS match is a screening flag, not proof of toxicity; matched atoms are now highlighted in the 2D depiction for review.
+A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is context, not a validated applicability-domain boundary. Model scores are not calibrated probabilities of harm. Conformal coverage can deteriorate under chemical distribution shift.
 
-**Exports**
-- Curated canonical dataset CSV.
-- Model evaluation PDF and JSON, including endpoint provenance, label mapping, split design, calibration diagnostics, held-out metrics and test predictions.
-- Single/batch prediction CSV.
-- Independent external-validation PDF, JSON and CSV reports, including curation counts, held-out metrics, conformal coverage, similarity summaries and per-compound results.
-- Literature toxicity evidence CSV.
+### 4. Evaluation, evidence, and export
 
-**Public benchmark option**
-The app links to the [curated Ames mutagenicity dataset on Zenodo (CC BY 4.0)](https://zenodo.org/records/18937797). It is a bacterial mutagenicity endpoint, not a universal toxicity label. The record describes canonical SMILES, binary Ames labels and an embedded train/validation/test subset. MoleculeTrace creates the split selected in the app; it does not automatically reproduce the embedded subset. Dataset DOI: `10.5281/zenodo.18937797`; underlying Ames reference: `10.1021/ci300400a`.
+The workbench produces structured reports that retain endpoint provenance, label mapping, split design, calibration diagnostics, held-out metrics, external-validation results, and per-compound evidence where available.
 
-See `TOXICITY_MODELING_GUIDE.md` for the dataset schema, curation rules, conformal prediction, metrics and scientific limitations.
+Available outputs include curated canonical-dataset CSV, single and batch prediction CSV, evaluation PDF and JSON, external-validation PDF/JSON/CSV, literature-toxicity evidence CSV, and document-session JSON.
 
-## 3. Scientific safeguards and limitations
+## Quick start
 
-- No pre-trained toxicity model or fabricated experimental dataset is bundled. Every model is endpoint-specific and trained from the researcher's labelled data.
-- The modelling workflow supports binary classification only. Continuous values such as IC50 must be curated and thresholded using a defensible scientific rationale before use.
-- RDKit canonicalization is not complete salt, tautomer, protonation-state or stereochemical standardization; harmonize the data as required by the endpoint.
-- The positive-class model score is not a calibrated probability of harm. Tree disagreement is not a calibrated uncertainty interval.
-- Conformal coverage is empirical and can deteriorate under chemical distribution shift; scaffold splits can violate the exchangeability assumption.
-- Nearest-neighbour similarity is a screening aid, not a validated applicability-domain boundary. Permutation feature analysis is not causal attribution.
-- Acyclic compounds receive individual scaffold keys because their Bemis–Murcko scaffold is empty; related acyclic analogues may still cross the split.
-- Internal held-out performance does not replace independent external validation.
-- The fitted estimator remains in the active Streamlit session. PDF/JSON exports are evaluation reports, not reloadable model binaries; after restarting the app, upload the dataset and train again.
-- External validation excludes exact canonical compounds already used during model development, but study, assay, source and scaffold independence must still be verified by the researcher.
-- The SMARTS library must be supplied with sources by the researcher; matches do not prove toxicity.
+### Public web application
 
-MoleculeTrace is a research-support application, not a regulatory QSAR assessment, safety determination or risk assessment. Expert toxicology and cheminformatics review is required.
+Once the owner has deployed the repository, the resulting Streamlit URL can be opened by researchers directly. **Visitors do not need GitHub or Streamlit accounts to use a public app.**
 
-## 4. OCR, local processing and privacy
+To deploy the app for the first time, follow [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), or use the [Streamlit deployment page](https://share.streamlit.io/). Select repository `imy096/MoleculeTrace`, branch `main`, main file `app.py`, and Python `3.12` in Advanced settings.
 
-Selectable-text PDFs work without Tesseract. Scanned/image-only pages require Tesseract and the relevant language data. Run `INSTALL_TESSERACT_OCR.cmd` for the Windows installation helper. See the official [Tesseract download notes](https://github.com/tesseract-ocr/tessdoc/blob/main/Downloads.md) and [UB Mannheim installer page](https://github.com/UB-Mannheim/tesseract/wiki).
+No Streamlit secrets are required by the current application.
 
-The supplied Streamlit configuration binds the app to `127.0.0.1`, disables usage-stat collection and sets a 250 MB upload limit. In the local Windows build, documents are processed on the local computer and no external AI API is configured. **This does not mean a hosted version processes files locally on each user's device:** uploaded files are processed by the hosting server. The current release has no application login, role-based authorization or persistent per-user database and is not ready for public online production. See `DEPLOYMENT_READINESS_0.9.6.md` before any hosted deployment.
+### Local Windows installation
 
-## 5. Diagnostics, tests and release evidence
+Local execution is recommended for confidential, unpublished, or otherwise sensitive research material.
 
-- `DIAGNOSTICS.cmd`: Python, dependency, application and OCR information.
-- `RUN_TESTS.cmd`: full regression suite.
-- `INSTALL_MOLECULETRACE.cmd`: dependency installation, Python compilation and regression tests.
-- `TEST_RESULTS_0.9.6.txt`: automated test output, including visual-asset and aspirin-structure checks.
-- `test_visual_assets_096.py`: tests for the eight navigation illustrations, banner asset, aspirin formula, RDKit artwork and toolbar settings.
-- `VALIDATION_REPORT_0.9.6.md`: software validation, environment limitations and target-Windows acceptance checklist.
-- `RELEASE_MANIFEST.json` and `SHA256SUMS.txt`: release inventory and file integrity hashes.
+1. Clone or download this repository.
+2. Use 64-bit Python 3.11–3.15.
+3. Run `INSTALL_MOLECULETRACE.cmd` and wait for dependency installation and regression tests.
+4. Run `RUN_MOLECULETRACE.cmd`.
+5. Open `http://localhost:8501` in your browser.
+6. Optional: run `INSTALL_TESSERACT_OCR.cmd` to enable scanned-page OCR.
 
-## 6. Research background
+The installer creates a local `.venv`. Keep the command window open while using the app. Press Ctrl+C in that window to stop it. See [START_HERE.txt](START_HERE.txt), [README_USER_GUIDE.pdf](README_USER_GUIDE.pdf), and [ROLLBACK_GUIDE.md](ROLLBACK_GUIDE.md).
 
-The research direction is informed by the Volkamer Lab's work on machine-learning toxic-endpoint prediction and the complementary machine-learning, structural-alert and read-across strategy described for [KnowTox](https://volkamerlab.org/projects/knowtox/). KnowTox also discusses conformal prediction for reliability. MoleculeTrace is independent, is not a reproduction of KnowTox and is not affiliated with or endorsed by the Volkamer Lab or Saarland University. Further references: [Volkamer Lab research lines](https://volkamerlab.org/research/), [ECHA QSAR guidance](https://echa.europa.eu/support/registration/how-to-avoid-unnecessary-testing-on-animals/qsar-models) and [OECD QSAR Toolbox](https://www.oecd.org/en/data/tools/oecd-qsar-toolbox.html).
+## How to use the main workflows
 
----
+### Molecular analysis
 
-MoleculeTrace 0.9.6 passed 144 automated regression tests, AST syntax validation across 40 Python files, and stubbed UI navigation smoke checks across all eight sidebar destinations. These are software checks, not scientific validation of extraction accuracy or toxicity predictions. The actual Streamlit server and Windows acceptance must be completed on the target computer before local release acceptance. Public online deployment is not approved; see `DEPLOYMENT_READINESS_0.9.6.md`.
+1. Open **Molecular Analyzer**.
+2. Paste a valid SMILES string or select an example provided in the interface.
+3. Run the analysis.
+4. Review the canonical SMILES, formula, descriptors, and 2D depiction.
+5. Export the result if needed.
+
+### Document intelligence
+
+1. Open **Document Intelligence**.
+2. Upload a supported scientific file.
+3. Check the ingestion diagnostics and OCR status.
+4. Review extracted segments and their source locations.
+5. Inspect candidate procedures and endpoint mentions against the original document.
+6. Correct candidate text, add reviewer notes, and set review status where needed.
+7. Download the JSON session, CSV evidence register, or PDF report.
+
+### Toxicity modelling
+
+1. Open **Toxicity Research**.
+2. Download the labelled-dataset CSV template.
+3. Prepare one endpoint-consistent dataset with a SMILES column and one binary label column.
+4. Upload the dataset and select the correct columns and positive/negative labels.
+5. Record the endpoint definition, assay context, and dataset source/DOI.
+6. Choose the split design and evaluation settings, then train.
+7. Review curation counts, held-out metrics, calibration diagnostics, conformal sets, and model-behaviour summaries.
+8. Use single or batch prediction only with the trained endpoint-specific model.
+9. Where possible, evaluate against a separate, independently sourced labelled dataset.
+10. Download the reports and preserve the original data and provenance.
+
+Do not combine unrelated assays or endpoints simply to increase dataset size. Continuous measurements such as IC50 are not directly supported by the current binary-classification workflow; a scientifically justified threshold is needed before binarization.
+
+### Structural alerts
+
+1. Download the SMARTS alert-library template.
+2. Provide an alert name, SMARTS pattern, and source; notes are optional.
+3. Upload the CSV and inspect each match and highlighted atom set.
+4. Treat every match as a candidate flag that needs expert review.
+
+## Data, privacy, and anonymous sessions
+
+The public deployment is designed to work **without researcher accounts**:
+
+- No researcher registration, login, profile, or subscription is required.
+- The application does not configure a persistent user database or permanent project archive.
+- Document extraction cache is session-scoped. Toxicity models, working results, and review state are held in the active Streamlit session.
+- Session data may disappear when the browser session disconnects, the app restarts, or the hosting service sleeps. Download important results before leaving.
+- In the hosted version, uploaded documents and datasets are sent to and processed by the hosting server. They are not processed exclusively on the visitor's own computer.
+- Do not upload confidential, unpublished, personal, regulated, or access-restricted material to the public hosted version. Use the local Windows installation for sensitive documents.
+
+Session isolation is appropriate for a public research demonstration, but it is not a substitute for a hardened confidential multi-tenant data service. The hosted app has no user identity or per-user authorization layer.
+
+## Scientific scope and limitations
+
+- No pre-trained toxicity model or fabricated experimental dataset is bundled.
+- Toxicity modelling currently supports endpoint-specific binary classification, not continuous endpoint regression.
+- RDKit canonicalization is not complete salt, tautomer, protonation-state, or stereochemical standardization.
+- Model scores are not calibrated probabilities of harm; tree disagreement is not a calibrated uncertainty interval.
+- Conformal coverage is empirical and may deteriorate under chemical distribution shift; scaffold splits can violate exchangeability assumptions.
+- Nearest-neighbour similarity is a screening aid, not a validated applicability-domain boundary.
+- Permutation feature analysis is not causal attribution.
+- Literature toxicity extraction is regex-based candidate screening; it does not resolve compound identity, assay semantics, units, or biological interpretation.
+- Structural-alert libraries are supplied by researchers and should include traceable sources.
+- Document extraction can miss or misinterpret complex tables, reaction schemes, chemical drawings, spectra, plots, handwriting, and malformed files.
+- Page numbers are not available for every format; some formats use slide, sheet, row, paragraph, or segment anchors.
+- Extraction and QSAR outputs are not a safety assessment, regulatory classification, risk assessment, yield prediction, reproducibility determination, or experimental validation. Expert review remains essential.
+
+See [TOXICITY_MODELING_GUIDE.md](TOXICITY_MODELING_GUIDE.md) for dataset preparation, curation, modelling, conformal prediction, interpretation, and validation details.
+
+## Deployment and maintenance
+
+The public web deployment uses Streamlit Community Cloud:
+
+- Python dependencies are declared in [requirements.txt](requirements.txt).
+- Linux OCR packages are declared in [packages.txt](packages.txt).
+- Streamlit server, upload, cache, and theme settings are in [.streamlit/config.toml](.streamlit/config.toml).
+- The app entrypoint is `app.py`.
+- GitHub Actions runs compilation, the unittest regression suite, and dependency checks on pushes and pull requests.
+
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.6.md](DEPLOYMENT_READINESS_0.9.6.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+
+## Research background
+
+The research direction is informed by published work on machine-learning-based toxic-endpoint prediction, structural alerts, read-across, interpretability, and prediction reliability. The combination of endpoint-specific model outputs, researcher-supplied source-attributed alerts, nearest-neighbour evidence, and conformal prediction is conceptually aligned with themes described by the [Volkamer Lab](https://volkamerlab.org/research/) and its [KnowTox project](https://volkamerlab.org/projects/knowtox/).
+
+MoleculeTrace is an independent research-support project. It is **not** a reproduction of KnowTox, does not contain the Volkamer Lab's trained models, and is not affiliated with or endorsed by the Volkamer Lab or Saarland University. Further context: [ECHA QSAR guidance](https://echa.europa.eu/support/registration/how-to-avoid-unnecessary-testing-on-animals/qsar-models) and the [OECD QSAR Toolbox](https://www.oecd.org/en/data/tools/oecd-qsar-toolbox.html).
+
+## Tests and project files
+
+Run the regression suite locally with:
+
+~~~powershell
+python -m unittest discover -s . -p "test_*.py" -v
+~~~
+
+The Windows installer also runs the suite after installation. GitHub Actions repeats the checks on each push and pull request. Passing software tests does not establish scientific validity or guarantee correct extraction for every document.
+
+Useful files:
+
+- `app.py` — Streamlit application.
+- `engine/chemistry/` — RDKit analysis and toxicity modelling.
+- `engine/extraction/` — document ingestion, OCR diagnostics, and procedure extraction.
+- `engine/reports/` — PDF and evidence-register generation.
+- `assets/` — logo, banner, illustrations, and fonts.
+- `tests/` — test fixtures.
+- `CHANGELOG.md` — release history.
+
+## License
+
+No software license has been added yet. Public visibility on GitHub does not by itself grant permission to reuse, modify, or redistribute the source code. The repository owner should select and add a license before accepting external code contributions or advertising the code as open source.
+
+## Support
+
+For reproducible bugs or feature requests, open a GitHub Issue. Do not attach confidential research documents, credentials, or private datasets to public issues.
+
+<p align="center"><strong>MoleculeTrace · Molecular Evidence Workbench</strong></p>

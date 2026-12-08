@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title desc">
+  <title id="title">MoleculeTrace — Molecular Evidence Workbench</title>
+  <desc id="desc">A restrained watercolor-paper and ink identity with a flask and molecular trace mark.</desc>
+  <rect width="1280" height="320" rx="18" fill="#FBF7EF"/>
+  <path d="M22 26 Q640 12 1258 26 M22 294 Q640 308 1258 294" fill="none" stroke="#D9CBB8" stroke-width="2"/>
+  <path d="M28 48 C90 22 160 35 204 65 C238 89 231 136 192 150 C139 169 64 150 31 119 Z" fill="#E7F0EC" opacity=".72"/>
+  <path d="M1030 48 C1102 24 1203 39 1242 92 C1266 124 1235 160 1190 162 C1135 164 1061 143 1032 110 Z" fill="#F4E4D1" opacity=".8"/>
+  <path d="M1062 245 C1110 212 1192 220 1230 255 C1249 275 1214 287 1177 285 C1128 283 1084 278 1062 245 Z" fill="#E5EFED" opacity=".78"/>
+  <g transform="translate(78 74) scale(2.25)">
+    <path d="M23 8 C22 6 24 4 27 4 L43 4 C46 4 47 7 45 9 L42 12 L42 30 L63 58 C67 64 63 70 55 70 L16 70 C8 70 5 64 10 57 L30 30 L30 12 Z" fill="#FFFCF5" stroke="#173B5D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17 53 C26 49 39 56 48 52 C54 49 58 52 62 55 L66 61 C67 65 63 68 57 68 L16 68 C10 68 8 64 12 59 Z" fill="#F2A34B" opacity=".86"/>
+    <path d="M16 53 C27 49 38 56 49 52 C55 50 59 52 62 55" fill="none" stroke="#DF7138" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M49 22 L63 13 L77 21 L88 11 M63 13 L65 3 M77 21 L82 33" fill="none" stroke="#4B9F9A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="49" cy="22" r="4.2" fill="#E8793E" stroke="#173B5D" stroke-width="1.5"/>
+    <circle cx="63" cy="13" r="4.2" fill="#DCECF1" stroke="#173B5D" stroke-width="1.5"/>
+    <circle cx="77" cy="21" r="4.2" fill="#F2B45F" stroke="#173B5D" stroke-width="1.5"/>
+    <circle cx="88" cy="11" r="4.2" fill="#DCECF1" stroke="#173B5D" stroke-width="1.5"/>
+    <circle cx="65" cy="3" r="3.1" fill="#E8793E" stroke="#173B5D" stroke-width="1.3"/>
+    <circle cx="82" cy="33" r="3.1" fill="#4B9F9A" stroke="#173B5D" stroke-width="1.3"/>
+    <path d="M21 18 C24 16 27 16 30 18" fill="none" stroke="#E8793E" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <path d="M355 88 L355 232" stroke="#D9CBB8" stroke-width="2"/>
+  <text x="405" y="153" fill="#173B5D" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="600" letter-spacing="-2">MoleculeTrace</text>
+  <text x="411" y="201" fill="#52717B" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" letter-spacing="4">MOLECULAR EVIDENCE WORKBENCH</text>
+  <text x="411" y="239" fill="#8B7D6B" font-family="Arial, Helvetica, sans-serif" font-size="17" letter-spacing="1.4">CHEMINFORMATICS · DOCUMENT INTELLIGENCE · TOXICITY RESEARCH</text>
+  <g transform="translate(1065 112)" fill="none" stroke="#173B5D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+    <path d="M0 52 L42 28 L84 52 L126 28 M42 28 L42 -2 M84 52 L84 94 M0 52 L0 94"/>
+    <circle cx="0" cy="52" r="8" fill="#E9A15B" stroke="#173B5D"/>
+    <circle cx="42" cy="28" r="8" fill="#D9E9E6" stroke="#173B5D"/>
+    <circle cx="84" cy="52" r="8" fill="#F0C78D" stroke="#173B5D"/>
+    <circle cx="126" cy="28" r="8" fill="#D9E9E6" stroke="#173B5D"/>
+    <circle cx="42" cy="-2" r="6" fill="#E9A15B" stroke="#173B5D"/>
+    <circle cx="84" cy="94" r="6" fill="#D9E9E6" stroke="#173B5D"/>
+    <circle cx="0" cy="94" r="6" fill="#F0C78D" stroke="#173B5D"/>
+  </g>
+</svg>

@@ -1,11 +1,16 @@
 # MoleculeTrace Changelog
 
-## 0.9.6 — Minimal header refinement
-- Replaced decorative, heavily rounded header controls with quiet paper-like navigation tabs.
-- Removed extra pseudo-elements, dots, gradients, heavy shadows and hover lift from the header.
-- Matched button text to the page's Aptos/Segoe UI body typography with regular-medium weight and normal letter spacing.
-- Added a subtle warm-paper active state while preserving the Menu/Hide sidebar toggle.
-- Kept all molecular analysis, document intelligence, toxicity research, evaluation and export workflows unchanged.
+## 0.9.6 — Research workbench and public deployment preparation
+- Preserved the watercolor-and-ink interface, eight illustrated navigation icons, restrained header controls, and sidebar toggle.
+- Prepared Streamlit configuration for hosted execution without forcing a local-only address or port.
+- Reduced the hosted upload limit to 50 MB and bounded the data-cache budget.
+- Changed uploaded-document extraction caching to session scope to avoid shared global caching of researcher documents.
+- Added Linux Tesseract packages and common OCR language data for Community Cloud.
+- Added GitHub Actions regression checks on pushes and pull requests.
+- Added a repository banner logo and expanded the README with project scope, scientific limitations, user instructions, and privacy guidance.
+- Added deployment, security, and contribution documentation.
+- Added deployment-configuration regression tests.
+- No researcher accounts, persistent user database, pre-trained toxicity model, or fabricated experimental dataset were added.
 
 ## 0.9.5 — Sidebar toggle and header shortcuts
 - Added a working Menu/Hide control for the illustrated sidebar.
@@ -25,4 +30,3 @@
 - Added the no-character laboratory banner and flask-and-molecule brand mark.
 - Added research workspace navigation and restyled the application components.
 - Preserved the RDKit, document extraction, toxicity modelling, external validation and report-export workflows.
-

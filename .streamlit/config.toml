@@ -1,9 +1,8 @@
 [server]
-address = "127.0.0.1"
-port = 8501
-headless = false
-maxUploadSize = 250
-maxMessageSize = 250
+headless = true
+maxUploadSize = 50
+maxMessageSize = 50
+maxCacheDataSize = 128
 enableCORS = true
 enableXsrfProtection = true
 
