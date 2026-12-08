@@ -39,7 +39,7 @@ The review workflow supports source quotations, page/slide/sheet/row or segment 
 
 Exports include structured JSON sessions, CSV evidence registers, and PDF reports.
 
-### 3. Toxicity Research
+### 3. Endpoint-specific toxicity research
 
 MoleculeTrace provides an **endpoint-specific binary classification workflow**. It does not include a pre-trained universal toxicity model or fabricated experimental labels. Researchers supply a labelled experimental CSV and define the endpoint, assay context, positive/negative labels, and source.
 
@@ -111,16 +111,16 @@ The installer creates a local `.venv`. Keep the command window open while using 
 
 ### Toxicity modelling
 
-1. Open **Toxicity Research**.
-2. Download the labelled-dataset CSV template.
-3. Prepare one endpoint-consistent dataset with a SMILES column and one binary label column.
-4. Upload the dataset and select the correct columns and positive/negative labels.
-5. Record the endpoint definition, assay context, and dataset source/DOI.
-6. Choose the split design and evaluation settings, then train.
-7. Review curation counts, held-out metrics, calibration diagnostics, conformal sets, and model-behaviour summaries.
-8. Use single or batch prediction only with the trained endpoint-specific model.
-9. Where possible, evaluate against a separate, independently sourced labelled dataset.
-10. Download the reports and preserve the original data and provenance.
+1. Open **Datasets** and download the labelled-dataset CSV template.
+2. Prepare one endpoint-consistent dataset with a SMILES column and one binary label column.
+3. Upload the dataset and select the correct columns and positive/negative labels.
+4. Record the endpoint definition, assay context, and dataset source/DOI.
+5. Choose the split design and evaluation settings, then train the endpoint-specific model.
+6. Open **Model Evaluation** to review curation counts, held-out metrics, calibration diagnostics, conformal sets, and model-behaviour summaries.
+7. Open **Toxicity Prediction** to run single-compound or batch screening with the trained model.
+8. Where possible, evaluate against a separate, independently sourced labelled dataset in **Model Evaluation**.
+9. Open **Reports & Export** to download the evaluation, prediction, and external-validation files.
+10. Preserve the original data, endpoint definition, and source provenance with every report.
 
 Do not combine unrelated assays or endpoints simply to increase dataset size. Continuous measurements such as IC50 are not directly supported by the current binary-classification workflow; a scientifically justified threshold is needed before binarization.
 
