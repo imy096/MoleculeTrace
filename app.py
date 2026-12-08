@@ -2064,7 +2064,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             "and evaluate the model against a separate labelled dataset when one is available."
         )
     model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
-        prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
+    prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
     
 
     if active_view == "Datasets":
