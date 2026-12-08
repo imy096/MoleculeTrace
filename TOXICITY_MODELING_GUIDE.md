@@ -1,8 +1,8 @@
-# MoleculeTrace 0.9.2 — Toxicity Research Workflow Guide
+# MoleculeTrace 0.9.6 — Endpoint-specific toxicity workflow guide
 
 ## Purpose
 
-The Toxicity Research workspace is an endpoint-specific QSAR development workflow that can run locally or in the anonymous hosted application. It trains a binary classifier only from experimental labels supplied by the researcher. It does not include a pre-trained toxicity model or fabricated training data. In the hosted version, uploaded datasets are processed on the hosting server and remain in the active session; do not upload confidential or unpublished datasets.
+The Datasets workspace is used to prepare an endpoint-specific QSAR model from experimental labels supplied by the researcher. Model Evaluation is used to inspect held-out performance and run independent external validation. Toxicity Prediction is used for single-compound and batch screening. MoleculeTrace does not include a pre-trained universal toxicity model or fabricated training data. In the hosted version, uploaded datasets are processed on the hosting server and remain in the active session. Do not upload confidential or unpublished datasets.
 
 ## 1. Prepare an endpoint-consistent dataset
 
@@ -29,7 +29,7 @@ The application validates SMILES, canonicalizes structures, removes invalid rows
 
 The Molecular Analyzer also reports QED (a heuristic drug-likeness score), rotatable bonds, ring counts, aromatic rings, Fraction Csp3 and formal charge. QED is not an efficacy or safety prediction.
 
-## 2. Train and evaluate
+## 2. Train and evaluate in Datasets and Model Evaluation
 
 The current workflow supports binary classification using:
 
@@ -43,11 +43,11 @@ The held-out test metrics include ROC-AUC, average precision, balanced accuracy,
 
 MoleculeTrace also reserves a separate calibration partition (15% by default) and builds class-conditional split-conformal prediction sets. For a selected error level α, a query may return the positive class, negative class, both classes (ambiguous) or an empty set. The report gives held-out empirical coverage, mean set size and class-conditional coverage. Small calibration classes can produce maximally conservative, uninformative sets; the interface warns when the calibration sample is too small for a useful finite-sample quantile (about 19 examples per class at α=0.10). Coverage is not guaranteed under chemical distribution shift, and scaffold splits can violate the exchangeability assumption behind standard split-conformal guarantees. Internal held-out performance remains distinct from independent external validation.
 
-## 3. Independent external validation
+## 3. Independent external validation in Model Evaluation
 
 After training, upload a separate labelled CSV from an independent experiment, publication or dataset release. Select its SMILES and label columns and map the external positive/negative labels to the model endpoint. MoleculeTrace canonicalizes structures and excludes exact canonical SMILES already present anywhere in the model development dataset (training, calibration or internal test). Same-label duplicates are collapsed; conflicting duplicate structures are excluded. The report includes held-out metrics, conformal prediction-set coverage, nearest-training Tanimoto similarity and per-compound predictions. Exact-structure exclusion does not establish study-level, assay-level, source-level or scaffold-level independence. Researchers must verify endpoint harmonization and provenance. Small external datasets produce unstable estimates.
 
-## 4. Interpret a prediction
+## 4. Interpret a prediction in Toxicity Prediction
 
 For each query compound, MoleculeTrace reports:
 
@@ -58,7 +58,7 @@ For each query compound, MoleculeTrace reports:
 - A user-selected similarity screening threshold (not a validated applicability-domain boundary).
 - Standard deviation of tree-level scores (ensemble disagreement, not a calibrated uncertainty interval).
 
-The model's endpoint, assay definition, label mapping, data source and split method must accompany any prediction report. Conformal coverage may deteriorate under chemical distribution shift, especially across scaffolds. Predictions outside the training domain should be treated cautiously.
+The model's endpoint, assay definition, label mapping, data source and split method must accompany any prediction report. Use Reports & Export to collect the current model's evaluation and prediction files. Conformal coverage may deteriorate under chemical distribution shift, especially across scaffolds. Predictions outside the training domain should be treated cautiously.
 
 ## 5. Feature analysis
 
