@@ -37,6 +37,7 @@ from engine.extraction.document_loader import (
 from engine.session import (
     SESSION_SCHEMA_VERSION,
     backfill_missing_structured_experiments,
+    clear_model_dependent_session_results,
     refresh_structured_experiments_if_older,
     restore_session_export,
 )
@@ -1764,7 +1765,7 @@ elif active_view == "Reports & Export":
         with model_col2:
             if build_toxicity_pdf_report is not None:
                 try:
-                    model_pdf = build_toxicity_pdf_report(model_bundle)
+                    model_pdf = build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)
                     st.download_button(
                         "Download model evaluation report (PDF)",
                         data=model_pdf,
@@ -1834,7 +1835,7 @@ elif active_view == "Reports & Export":
         with external_columns[2]:
             if build_external_validation_pdf_report is not None:
                 try:
-                    external_pdf = build_external_validation_pdf_report(external_result)
+                    external_pdf = build_external_validation_pdf_report(external_result, application_version=APP_VERSION)
                     st.download_button(
                         "External report (PDF)",
                         data=external_pdf,
@@ -2033,8 +2034,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                 )
                             st.session_state["moleculetrace_toxicity_model_v090"] = model_bundle
                             st.session_state["moleculetrace_toxicity_prepared_v090"] = prepared_dataset
-                            st.session_state.pop("moleculetrace_toxicity_last_prediction_v090", None)
-                            st.session_state.pop("moleculetrace_toxicity_batch_results_v090", None)
+                            clear_model_dependent_session_results(st.session_state)
                             st.success("Model training and held-out evaluation completed.")
                         except Exception as training_exc:
                             st.error(f"Dataset preparation or model training failed: {training_exc}")
