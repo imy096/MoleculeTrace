@@ -84,6 +84,7 @@ Document Intelligence can identify candidate mentions of terms such as IC50, EC5
 - Curated dataset CSV: canonical structures, binary labels and scaffold keys after the stated curation rules.
 - Model evaluation JSON/PDF: endpoint metadata, label mapping, model parameters, held-out metrics, baseline metrics and test-set predictions.
 - Independent external-validation PDF/JSON/CSV: overlap counts, external metrics, conformal coverage diagnostics, similarity summaries and per-compound results.
+- Model evaluation reports record the SHA-256 digest of the original source CSV and a separate order-independent fingerprint of the curated unique canonical-SMILES/binary-label pairs. External-validation reports also record the external CSV digest and the development-dataset fingerprints. Retain the original CSV files alongside the reports; hashes identify files and curated data but do not replace source provenance or endpoint documentation.
 - Single/batch prediction CSV: model scores, class decisions, nearest-neighbour information and warnings.
 - Literature toxicity evidence CSV: candidate endpoint/keyword mentions with quotations and source locations.
 
