@@ -25,6 +25,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR))
 
 import pymupdf
+from PIL import Image, ImageDraw
 
 from engine.extraction.document_loader import get_ocr_status, load_document
 from engine.extraction.procedure_extractor import ENGINE_VERSION, extract_procedures
@@ -400,6 +401,95 @@ def process_article(article_id, article, do_ocr=False):
     return record
 
 
+def run_structural_fixture_tests():
+    """Controlled layout fixtures isolate two-column, table-text and image handling."""
+    results = {}
+
+    # Two columns: six separate text blocks with a clear central gutter.
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_textbox(pymupdf.Rect(40, 24, 555, 58), "LAYOUT FIXTURE HEADER", fontsize=14)
+    for index, y in enumerate((90, 165, 240), start=1):
+        page.insert_textbox(
+            pymupdf.Rect(40, y, 270, y + 42),
+            f"LEFT_BLOCK_{index} left column paragraph with distinct marker {index}.",
+            fontsize=9,
+        )
+        page.insert_textbox(
+            pymupdf.Rect(325, y, 555, y + 42),
+            f"RIGHT_BLOCK_{index} right column paragraph with distinct marker {index}.",
+            fontsize=9,
+        )
+    two_column_pdf = doc.tobytes(garbage=4, deflate=True)
+    doc.close()
+    segments = load_document(two_column_pdf, "two_column_fixture.pdf", ocr_fallback=False)
+    segment = segments[0]
+    extracted = str(segment.get("text") or "")
+    markers = [f"LEFT_BLOCK_{i}" for i in range(1, 4)] + [f"RIGHT_BLOCK_{i}" for i in range(1, 4)]
+    positions = [extracted.find(marker) for marker in markers]
+    order_ok = all(position >= 0 for position in positions) and positions == sorted(positions)
+    two_column_ok = (
+        segment.get("reading_order_method") == "two_column_left_to_right"
+        and order_ok
+    )
+    results["two_column"] = {
+        "status": "passed" if two_column_ok else "failed",
+        "reading_order_method": segment.get("reading_order_method"),
+        "block_count": len(segment.get("layout_blocks") or []),
+        "left_to_right_order_preserved": order_ok,
+    }
+
+    # Table-like text and a genuine embedded image on one PDF page.
+    image = Image.new("RGB", (320, 160), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((12, 12, 308, 148), outline="black", width=3)
+    draw.line((20, 80, 300, 80), fill="black", width=2)
+    draw.line((160, 20, 160, 140), fill="black", width=2)
+    image_bytes = io.BytesIO()
+    image.save(image_bytes, format="PNG")
+
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_textbox(
+        pymupdf.Rect(40, 35, 555, 72),
+        "Table 1. Example observation counts",
+        fontsize=11,
+    )
+    page.insert_textbox(
+        pymupdf.Rect(40, 82, 555, 165),
+        "Site | Visit | Count\nNorth | 1 | 12\nSouth | 2 | 9",
+        fontsize=10,
+    )
+    page.insert_textbox(
+        pymupdf.Rect(40, 180, 555, 215),
+        "Figure 1. Schematic monitoring locations.",
+        fontsize=11,
+    )
+    page.insert_image(
+        pymupdf.Rect(40, 225, 340, 375),
+        stream=image_bytes.getvalue(),
+    )
+    table_figure_pdf = doc.tobytes(garbage=4, deflate=True)
+    doc.close()
+
+    table_segments = load_document(
+        table_figure_pdf, "table_figure_fixture.pdf", ocr_fallback=False
+    )
+    table_segment = table_segments[0]
+    table_text = str(table_segment.get("text") or "")
+    table_seen = bool(TABLE_RE.search(table_text)) and "North" in table_text and "South" in table_text
+    figure_seen = bool(FIGURE_RE.search(table_text))
+    image_seen = int(table_segment.get("embedded_image_count") or 0) > 0
+    results["table_figure"] = {
+        "status": "passed" if table_seen and figure_seen and image_seen else "failed",
+        "table_caption_and_cell_text_preserved": table_seen,
+        "figure_caption_preserved": figure_seen,
+        "embedded_image_detected": image_seen,
+        "embedded_image_count": table_segment.get("embedded_image_count", 0),
+    }
+    return results
+
+
 def run_report_export_smoke_test():
     """Exercise PDF/CSV export with a harmless synthetic field-observation record."""
     source_text = (
@@ -472,6 +562,16 @@ def run_report_export_smoke_test():
 
     report_text_one = extract_pdf_text(pdf_one)
     report_text_two = extract_pdf_text(pdf_two)
+    canonical_one = re.sub(
+        r"Generated:.*?Extraction engine:.*?Document ingestion summary",
+        "Document ingestion summary",
+        report_text_one,
+    )
+    canonical_two = re.sub(
+        r"Generated:.*?Extraction engine:.*?Document ingestion summary",
+        "Document ingestion summary",
+        report_text_two,
+    )
     csv_bytes = build_evidence_csv([candidate])
     csv_text = csv_bytes.decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(csv_text)))
@@ -498,8 +598,8 @@ def run_report_export_smoke_test():
         "pdf_contains_heading_source_review_and_quote": report_contains_required,
         "csv_row_count": len(rows),
         "csv_contains_source_page_location_and_quote": csv_contains_source,
-        "repeatable_report_text": report_text_one == report_text_two,
-        "report_text_sha256": hashlib.sha256(report_text_one.encode("utf-8")).hexdigest(),
+        "repeatable_report_text": canonical_one == canonical_two,
+        "report_text_sha256": hashlib.sha256(canonical_one.encode("utf-8")).hexdigest(),
         "csv_sha256": hashlib.sha256(csv_bytes).hexdigest(),
     }
 
@@ -519,7 +619,7 @@ def run_loader_error_smoke_tests():
     return results
 
 
-def build_report(results, selected, ocr_status, report_smoke, error_smoke):
+def build_report(results, selected, ocr_status, structural_smoke, report_smoke, error_smoke):
     processed = [item for item in results if item["status"] == "processed"]
     total_pages = sum(item.get("pdf_pages", 0) for item in processed)
     readable_pages = sum(item.get("readable_pages_80_chars", 0) for item in processed)
@@ -548,6 +648,8 @@ def build_report(results, selected, ocr_status, report_smoke, error_smoke):
         "empty_and_invalid_files_rejected": all(error_smoke.values()),
         "ocr_environment_available": bool(ocr_status.get("available")),
         "minimum_ocr_cases_passed": ocr_passes >= 2,
+        "two_column_layout_fixture": structural_smoke.get("two_column", {}).get("status") == "passed",
+        "table_and_figure_fixture": structural_smoke.get("table_figure", {}).get("status") == "passed",
     }
     return {
         "benchmark": "MoleculeTrace randomized document-layout and OCR stress benchmark",
@@ -576,6 +678,7 @@ def build_report(results, selected, ocr_status, report_smoke, error_smoke):
         "ocr_environment": ocr_status,
         "ocr_cases": ocr_cases,
         "ocr_cases_passed": ocr_passes,
+        "structural_fixture_tests": structural_smoke,
         "report_export_smoke_test": report_smoke,
         "loader_error_smoke_tests": error_smoke,
         "critical_checks": critical_checks,
@@ -666,6 +769,11 @@ def render_markdown(report):
         lines.append("No OCR cases were completed.")
     lines.extend([
         "",
+        "## Structural fixture tests",
+        "",
+        f"- Two-column layout: {report['structural_fixture_tests']['two_column'].get('status')} ({report['structural_fixture_tests']['two_column'].get('reading_order_method')})",
+        f"- Table text, figure caption and embedded image: {report['structural_fixture_tests']['table_figure'].get('status')}",
+        "",
         "## Report export smoke test",
         "",
         f"- Status: {report['report_export_smoke_test'].get('status')}",
@@ -721,9 +829,10 @@ def main():
             print(f"  FAILED: {result.get('error')}")
         time.sleep(0.3)
 
+    structural_smoke = run_structural_fixture_tests()
     report_smoke = run_report_export_smoke_test()
     error_smoke = run_loader_error_smoke_tests()
-    report = build_report(results, selected, ocr_status, report_smoke, error_smoke)
+    report = build_report(results, selected, ocr_status, structural_smoke, report_smoke, error_smoke)
 
     json_path = OUTPUT_DIR / "article_stress_benchmark_report.json"
     markdown_path = OUTPUT_DIR / "article_stress_benchmark_report.md"
