@@ -103,7 +103,7 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("Application version: 0.9.6", pdf_text)
         self.assertIn("MoleculeTrace 0.9.6 | Research-support report", pdf_text)
         self.assertIn("Source CSV SHA-256", pdf_text)
-        self.assertIn("Curated unique structure/label SHA-256", pdf_text)
+        self.assertIn("Curated data SHA-256", pdf_text)
         self.assertIn(" ".join(["a" * 8] * 8), pdf_text)
         self.assertNotIn("MoleculeTrace 0.9.2", pdf_text)
         self.assertIn("Toxicity Model Evaluation", pdf_text)
