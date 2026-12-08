@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import re
 import sys
@@ -30,7 +31,7 @@ from engine.chemistry.toxicity import toxicity_evidence_from_segments
 from engine.extraction.document_loader import load_document
 from engine.extraction.procedure_extractor import ENGINE_VERSION, extract_procedures
 
-SEED = 20261208
+SEED = int(os.environ.get("MOLECULETRACE_BENCHMARK_SEED", "20261208"))
 MAX_PDF_BYTES = 45 * 1024 * 1024
 MIN_SUCCESSFUL_ARTICLES = 8
 OUTPUT_DIR = Path("article_benchmark_output")
