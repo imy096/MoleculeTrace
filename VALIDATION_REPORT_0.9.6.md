@@ -21,7 +21,7 @@ Latest GitHub Actions run: [157-test regression suite](https://github.com/imy096
 - Toxicity and external-validation PDF tests: **current application version metadata verified**.
 - Existing chemistry, document-loader, extraction, session, PDF, toxicity, and visual-asset regression tests: **passed**.
 
-The latest validation commit is [5d218d5](https://github.com/imy096/MoleculeTrace/commit/5d218d554f5dcf504e65a1152a922bd52ba495ec).
+The latest validated application commit is [0c506a6](https://github.com/imy096/MoleculeTrace/commit/0c506a67079b8b4bf724a95ffbaab4a882ef84b2).
 
 ## 3. What these tests establish
 
