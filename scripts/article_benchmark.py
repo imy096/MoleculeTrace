@@ -21,6 +21,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+# Running a script from scripts/ puts that folder, not the repository root,
+# at sys.path[0]. Add the root so the same engine imports used by app.py resolve.
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
+
 from engine.chemistry.toxicity import toxicity_evidence_from_segments
 from engine.extraction.document_loader import load_document
 from engine.extraction.procedure_extractor import ENGINE_VERSION, extract_procedures
