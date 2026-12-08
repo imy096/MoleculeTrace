@@ -581,31 +581,51 @@ st.markdown(
     }
 
     /* 0.9.6 — restrained header navigation, matching the cream-paper research layout. */
+    /* Compact, horizontal sidebar toggle: enough room for its label without wrapping. */
+    .st-key-mt-topnav-toggle {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
     .st-key-mt-topnav-toggle button {
+        width: 100% !important;
+        min-width: 94px !important;
         min-height: 40px !important;
         height: 40px !important;
-        padding: .35rem .65rem !important;
-        border-radius: 6px !important;
+        padding: .35rem .72rem !important;
+        border-radius: 10px !important;
         border: 1px solid #dfd3c4 !important;
-        background: rgba(255,253,248,.72) !important;
-        color: #526d7d !important;
-        box-shadow: none !important;
+        background: rgba(255,253,248,.88) !important;
+        color: #365b73 !important;
+        box-shadow: 0 1px 3px rgba(23,59,93,.045) !important;
         font-family: "Aptos", "Segoe UI", sans-serif !important;
-        font-size: .86rem !important;
-        font-weight: 550 !important;
-        letter-spacing: 0 !important;
+        font-size: .82rem !important;
+        line-height: 1 !important;
+        font-weight: 650 !important;
+        letter-spacing: .01em !important;
+        white-space: nowrap !important;
+        flex-wrap: nowrap !important;
+        gap: .38rem !important;
         transition: background .14s ease, border-color .14s ease, color .14s ease !important;
     }
     .st-key-mt-topnav-toggle button:hover {
-        background: #f3eee5 !important;
-        border-color: #cdbda9 !important;
+        background: #fff1e4 !important;
+        border-color: #e5b18b !important;
         color: #173b5d !important;
         transform: none !important;
-        box-shadow: none !important;
+        box-shadow: 0 2px 6px rgba(215,111,50,.09) !important;
     }
     .st-key-mt-topnav-toggle button span[class*="material-symbols"] {
-        font-size: 1rem !important;
-        color: #638493 !important;
+        flex: 0 0 auto !important;
+        font-size: 1.08rem !important;
+        color: #d76b35 !important;
+    }
+    @media (max-width: 1050px) {
+        .st-key-mt-topnav-toggle button {
+            min-width: 88px !important;
+            padding-left: .55rem !important;
+            padding-right: .55rem !important;
+            font-size: .78rem !important;
+        }
     }
 
     .st-key-mt-topnav-analyze button,
@@ -713,7 +733,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-header_cols = st.columns([0.52, 2.35, 1, 1, 1, 1], gap="small")
+header_cols = st.columns([0.82, 2.35, 1, 1, 1, 1], gap="small")
 with header_cols[0]:
     with st.container(key="mt-topnav-toggle"):
         st.button(
