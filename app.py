@@ -1115,6 +1115,9 @@ elif active_view == "Document Intelligence":
         try:
             data = uploaded.getvalue()
             document_digest = hashlib.sha256(data).hexdigest()[:12]
+            if st.session_state.get("moleculetrace_document_report_source_v096") != document_digest:
+                st.session_state.pop("moleculetrace_document_report_v096", None)
+                st.session_state["moleculetrace_document_report_source_v096"] = document_digest
             with st.spinner("Reading the document and identifying candidate procedures..."):
                 segments, procedures, restored_session, restored_summary = _process_uploaded_document(
                     data, uploaded.name, ocr_languages, 300
@@ -2097,7 +2100,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
     if active_view == "Model Evaluation":
         if model_bundle:
             st.divider()
-            st.subheader("2. Model evaluation and data quality")
+            st.subheader("1. Held-out model evaluation")
             st.markdown(
                 f"**Endpoint:** {model_bundle['endpoint_name']}  \n"
                 f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle['split_strategy']}  ·  "
@@ -2261,12 +2264,12 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                 except Exception as toxicity_pdf_exc:
                     st.error(f"Toxicity PDF report generation failed: {toxicity_pdf_exc}")
         else:
-            st.info("Upload an endpoint-specific labelled CSV above to train a model. No pre-trained toxicity model is bundled.")
+            st.info("No model is trained in this session. Open Datasets to upload a labelled CSV and train an endpoint-specific model. No pre-trained toxicity model is bundled.")
 
 
     if active_view == "Toxicity Prediction":
         st.divider()
-        st.subheader("3. Single-molecule prediction")
+        st.subheader("1. Single-molecule prediction")
         if model_bundle:
             with st.form("toxicity_single_prediction_form_v090"):
                 query_smiles = st.text_input("Query SMILES", placeholder="Paste a valid molecular SMILES")
@@ -2333,10 +2336,10 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                         mime="text/csv",
                     )
         else:
-            st.caption("Train a model before using the prediction workflow.")
+            st.caption("Open Datasets to train an endpoint-specific model before using this workflow.")
 
         st.divider()
-        st.subheader("4. Batch prediction")
+        st.subheader("2. Batch prediction")
         if model_bundle:
             batch_upload = st.file_uploader(
                 "Upload a CSV containing query SMILES",
@@ -2402,7 +2405,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
 
     if active_view == "Model Evaluation":
         st.divider()
-        st.subheader("5. Independent external validation")
+        st.subheader("2. Independent external validation")
         st.caption(
             "Evaluate the trained model on a separate labelled dataset. MoleculeTrace excludes "
             "canonical structures already used anywhere in model development (training, calibration "
@@ -2637,12 +2640,12 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                 except Exception as external_upload_exc:
                     st.error(f"Could not read the external-validation CSV: {external_upload_exc}")
         else:
-            st.caption("Train a model before running independent external validation.")
+            st.caption("Train an endpoint-specific model in Datasets before running independent external validation.")
 
 
     if active_view == "Toxicity Prediction":
         st.divider()
-        st.subheader("6. Source-attributed structural alert screening")
+        st.subheader("3. Source-attributed structural alert screening")
         st.caption(
             "Upload a SMARTS alert library that you have permission to use and that includes source references. "
             "MoleculeTrace deliberately does not invent or ship an unvalidated toxicophore library. "
