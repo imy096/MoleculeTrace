@@ -60,6 +60,8 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn("### The workbench", APP)
         self.assertIn("### A typical research session", APP)
         self.assertIn("### Known boundaries", APP)
+        self.assertIn("deterministic, rule-based patterns", APP)
+        self.assertIn("not marked as verified against the original source", APP)
         about_page = APP.split('elif active_view == "About & Methods":', 1)[1]
         self.assertNotIn(";", about_page)
 
