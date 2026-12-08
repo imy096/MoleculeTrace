@@ -204,6 +204,24 @@ class ToxicityResearchTests(unittest.TestCase):
                 "smiles", "label", "positive", "negative",
             )
 
+    def test_dataset_source_hashes_must_be_valid_sha256_values(self):
+        with self.assertRaisesRegex(ValueError, "Source CSV SHA-256"):
+            train_toxicity_model(
+                {"records": []},
+                endpoint_name="hash validation",
+                source_file_sha256="not-a-sha256",
+            )
+        with self.assertRaisesRegex(ValueError, "External source CSV SHA-256"):
+            evaluate_external_dataset(
+                {},
+                [{"smiles": "CCO", "label": "positive"}],
+                "smiles",
+                "label",
+                "positive",
+                "negative",
+                source_file_sha256="not-a-sha256",
+            )
+
     def test_source_attributed_smarts_alerts(self):
         rows = [{
             "alert_name": "Alcohol group",
