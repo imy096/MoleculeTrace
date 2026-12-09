@@ -1,5 +1,16 @@
 # MoleculeTrace Changelog
 
+## 0.11.0 — Toxicology AI reintegration
+- Restored the previously archived binary QSAR, quantitative endpoint regression, model-selection, research-dataset audit, and reproducible project-archive modules to the distributed release.
+- Added a Toxicology AI workspace with binary and quantitative model training, held-out evaluation, model comparison, single and batch prediction, and independent external validation.
+- Added project save/restore using validated CSV + JSON archives; restore retrains and never deserializes executable estimator objects.
+- Added literature toxicity evidence extraction with source page/quote provenance and same-sentence candidate chemical-name matching from the curated alias dictionary.
+- Added source-attributed SMARTS alert review, requiring user-supplied definitions and references.
+- Re-enabled the previously excluded toxicology, model-selection, dataset-audit, and project-archive tests in the full regression suite.
+- Added SciPy as a direct dependency, expanded Windows import checks, and included QSAR modules in the Windows release archive and manifest.
+- No universal pre-trained model or fabricated labels are bundled. Model validity remains endpoint- and dataset-specific and requires independent experimental validation.
+
+
 ## 0.10.0 — Curated Molecular Learning Lab
 - Added a sixth workspace for educational molecule exploration while preserving the existing watercolor-and-ink interface.
 - Added SMILES and InChI syntax validation with a curated-library allow-list for detailed analysis.
