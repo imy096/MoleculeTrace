@@ -86,11 +86,11 @@ ARTICLES = {
         "doi": "10.3389/fenvs.2024.1329517",
         "url": "https://www.frontiersin.org/journals/environmental-science/articles/10.3389/fenvs.2024.1329517/pdf",
     },
-    "pnas_2318296121": {
-        "stratum": "PNAS",
-        "title": "Deep learning models map rapid plant species changes from citizen science and remote sensing data",
-        "doi": "10.1073/pnas.2318296121",
-        "url": "https://www.pnas.org/doi/pdf/10.1073/pnas.2318296121",
+    "plos_0316830": {
+        "stratum": "PLOS",
+        "title": "Land cover classification of high-resolution remote sensing images based on improved spectral clustering",
+        "doi": "10.1371/journal.pone.0316830",
+        "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0316830&type=printable",
     },
     "mdpi_s24051587": {
         "stratum": "MDPI",
@@ -125,9 +125,8 @@ ARTICLES = {
 }
 
 STRATUM_ALLOCATION = {
-    "PLOS": 3,
+    "PLOS": 4,
     "Frontiers": 2,
-    "PNAS": 1,
     "MDPI": 1,
     "Springer": 2,
     "Nature": 1,
@@ -162,8 +161,6 @@ def download_pdf(url):
         headers["Referer"] = "https://pmc.ncbi.nlm.nih.gov/"
     elif "link.springer.com" in url:
         headers["Referer"] = "https://link.springer.com/"
-    elif "pnas.org" in url:
-        headers["Referer"] = "https://www.pnas.org/"
     elif "mdpi.com" in url:
         headers["Referer"] = url.rsplit("/pdf", 1)[0]
 
