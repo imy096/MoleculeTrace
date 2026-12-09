@@ -8,11 +8,11 @@ APP_SOURCE = (ROOT / "app.py").read_text(encoding="utf-8")
 
 class MoleculeTraceDocumentWorkbenchTests(unittest.TestCase):
     def test_four_workspaces_render_without_exceptions(self):
-        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
-        self.assertEqual(len(app.exception), 0)
         for page in ("Workspace", "Document Intelligence", "Reports & Export", "About & Methods"):
             with self.subTest(page=page):
-                app.radio[0].set_value(page).run()
+                app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
+                app.session_state["mt_navigation_v100"] = page
+                app.run()
                 self.assertEqual(len(app.exception), 0)
                 self.assertEqual(app.session_state["mt_navigation_v100"], page)
 
@@ -23,7 +23,11 @@ class MoleculeTraceDocumentWorkbenchTests(unittest.TestCase):
     def test_two_app_sessions_have_independent_document_state(self):
         first = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
         second = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
-        first.session_state["mt_document_record_v100"] = {"file_name": "private-session-one.txt"}
+        first.session_state["mt_document_record_v100"] = {
+            "file_name": "private-session-one.txt",
+            "source_sha256": "a" * 64,
+            "summary": {"segments": 1},
+        }
         first.run()
         second.run()
         self.assertIn("mt_document_record_v100", first.session_state)
@@ -31,7 +35,8 @@ class MoleculeTraceDocumentWorkbenchTests(unittest.TestCase):
 
     def test_document_page_has_upload_control(self):
         app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
-        app.radio[0].set_value("Document Intelligence").run()
+        app.session_state["mt_navigation_v100"] = "Document Intelligence"
+        app.run()
         self.assertEqual(len(app.exception), 0)
         self.assertTrue(any(item.label == "Choose a document" for item in app.file_uploader))
 

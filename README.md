@@ -19,17 +19,17 @@ This release is intentionally limited to general document management. It does no
 Use 64-bit **Python 3.12**.
 
 1. Download or clone this repository.
-2. Run \`INSTALL_MOLECULETRACE.cmd\`.
+2. Run **INSTALL_MOLECULETRACE.cmd**.
 3. Wait for dependency installation, compilation, and tests to finish.
-4. Run \`RUN_MOLECULETRACE.cmd\`.
-5. Open the local address shown in the terminal, normally \`http://localhost:8501\`.
-6. Optional: install Tesseract OCR with \`INSTALL_TESSERACT_OCR.cmd\` for scanned documents.
+4. Run **RUN_MOLECULETRACE.cmd**.
+5. Open the local address shown in the terminal, normally http://localhost:8501.
+6. Optional: install Tesseract OCR with **INSTALL_TESSERACT_OCR.cmd** for scanned documents.
 
 The installer creates a local virtual environment. Keep the terminal window open while using the application. Press Ctrl+C in that window to stop it.
 
 ## Public deployment
 
-The application can be deployed to Streamlit Community Cloud after the repository owner connects the repository. See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+The application can be deployed to Streamlit Community Cloud after the repository owner connects the repository. See DEPLOYMENT_GUIDE.md.
 
 Researchers do not need to create accounts to open a public deployment. The owner must complete the one-time deployment setup.
 
@@ -71,27 +71,27 @@ Some formats may provide less complete source-location metadata than PDF. ZIP ar
 
 Use Python 3.12:
 
-\`\`\`powershell
+~~~powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m unittest discover -s . -p "test_*.py" -v
 python -m pip install pip-audit
 python -m pip_audit -r requirements.txt
-\`\`\`
+~~~
 
 The GitHub Actions workflow runs compilation, regression tests, dependency consistency checks, and a randomized loader-only PDF-ingestion benchmark. The benchmark measures file retrieval, parsing, page anchors, readable-page coverage, and repeatability; it does not establish the accuracy of scientific interpretation.
 
 ## Project structure
 
-- \`app.py\` — Streamlit application.
-- \`engine/extraction/document_loader.py\` — format-aware document ingestion and OCR.
-- \`engine/reports/document_report.py\` — PDF, CSV, and JSON exports.
-- \`engine/ui_errors.py\` — privacy-conscious user-facing error handling.
-- \`assets/\` — visual assets and bundled fonts.
-- \`scripts/document_ingestion_benchmark.py\` — loader-only benchmark.
-- \`.github/workflows/\` — automated tests and CodeQL.
+- app.py — Streamlit application.
+- engine/extraction/document_loader.py — format-aware document ingestion and OCR.
+- engine/reports/document_report.py — PDF, CSV, and JSON exports.
+- engine/ui_errors.py — privacy-conscious user-facing error handling.
+- assets/ — visual assets and bundled fonts.
+- scripts/document_ingestion_benchmark.py — loader-only benchmark.
+- .github/workflows/ — automated tests and CodeQL.
 
 ## License
 

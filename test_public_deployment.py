@@ -27,9 +27,10 @@ class PublicDocumentWorkbenchConfigurationTests(unittest.TestCase):
         self.assertNotIn("rdkit", REQUIREMENTS.casefold())
         self.assertNotIn("scikit-learn", REQUIREMENTS.casefold())
     def test_readme_explains_privacy(self):
-        self.assertIn("researchers do not need to create accounts", README)
-        self.assertIn("processed on the hosting server", README)
-        self.assertIn("Do not upload confidential", README)
+        lowered = README.casefold()
+        self.assertIn("researchers do not need to create accounts", lowered)
+        self.assertIn("processed on the hosting server", lowered)
+        self.assertIn("do not upload confidential", lowered)
     def test_app_has_no_retired_chemical_workflows(self):
         for token in ("engine.chemistry", "extract_procedures", "toxicity prediction", "smiles"):
             self.assertNotIn(token.casefold(), APP.casefold())

@@ -12,15 +12,15 @@ Thank you for helping improve the document workbench. Contributions should prese
 
 Use 64-bit Python 3.12.
 
-\`\`\`powershell
+~~~powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m unittest discover -s . -p "test_*.py" -v
 python -m pip install pip-audit
 python -m pip_audit -r requirements.txt
-\`\`\`
+~~~
 
 ## Engineering expectations
 
