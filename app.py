@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
 import io
 import json
@@ -24,6 +25,16 @@ from engine.session import (
 from engine.extraction.procedure_extractor import (
     ENGINE_VERSION,
     extract_procedures,
+)
+from engine.chemistry.molecule_intelligence import (
+    analyze_molecule_records,
+    cluster_molecules,
+    extract_molecules_from_segments,
+    molecule_records_csv,
+    pairwise_similarity,
+    predict_physical_property,
+    scaffold_summary,
+    train_physical_property_model,
 )
 
 # PDF reporting is optional at import time so the rest of the application can
@@ -115,6 +126,7 @@ def _asset_data_uri(filename: str) -> str:
 NAV_ITEMS = [
     ("Workspace", "Workspace", "workspace.png"),
     ("Molecular Analysis", "Molecular Analyzer", "molecular_analysis.png"),
+    ("Molecular Intelligence", "Molecular Intelligence", "molecular_analysis.png"),
     ("Document Intelligence", "Document Intelligence", "document_intelligence.png"),
     ("Reports & Export", "Reports & Export", "reports_export.png"),
     ("About & Methods", "About & Methods", "about_methods.png"),
@@ -127,6 +139,7 @@ def _set_active_nav(label: str) -> None:
 def _set_active_workspace(destination: str) -> None:
     destination_to_nav = {
         "Molecular Analysis": "Molecular Analysis",
+        "Molecular Intelligence": "Molecular Intelligence",
         "Document Intelligence": "Document Intelligence",
         "Reports & Export": "Reports & Export",
         "About & Methods": "About & Methods",
@@ -745,6 +758,10 @@ hero_meta = {
         "Molecular Analysis",
         "Inspect structures, calculate RDKit descriptors, and retain traceable molecular identifiers.",
     ),
+    "Molecular Intelligence": (
+        "Molecular Intelligence",
+        "Extract molecular identifiers, compare structures, discover scaffolds, and build research property models.",
+    ),
     "Document Intelligence": (
         "Literature & Document Intelligence",
         "Extract experimental procedures and source-linked evidence from scientific documents.",
@@ -787,8 +804,8 @@ if active_view == "Workspace":
     st.markdown("### Choose a research task")
     workspace_cards = [
         ("Molecular analysis", "Validate a SMILES structure, calculate selected descriptors, and inspect its 2D depiction.", "Molecular Analysis", "mt_workspace_open_molecular"),
-        ("Document intelligence", "Extract candidate procedures and source-linked evidence from papers, patents, and supporting files.", "Document Intelligence", "mt_workspace_open_documents"),
-        ("Reports and export", "Prepare PDF reports and download structured document evidence.", "Reports & Export", "mt_workspace_open_reports"),
+        ("Molecular intelligence", "Extract SMILES and InChI identifiers, compare molecular fingerprints, group scaffolds, and train physical-property models.", "Molecular Intelligence", "mt_workspace_open_molecular_intelligence"),
+        ("Document intelligence", "Extract candidate procedures and source-linked evidence from papers, patents, and supporting files.", "Document Intelligence", "mt_workspace_open_documents"),        ("Reports and export", "Prepare PDF reports and download structured document evidence.", "Reports & Export", "mt_workspace_open_reports"),
     ]
     for row_start in range(0, len(workspace_cards), 3):
         card_columns = st.columns(3, gap="large")
@@ -970,6 +987,268 @@ elif active_view == "Molecular Analyzer":
     st.caption(
         "MoleculeTrace separates structure parsing and calculated descriptors from experimental "
         "evidence. A valid SMILES string is not evidence of safety, activity, or toxicity."
+    )
+
+
+elif active_view == "Molecular Intelligence":
+    st.markdown('<div class="mt-page-kicker">02 / MOLECULAR INTELLIGENCE</div>', unsafe_allow_html=True)
+    st.subheader("Discover and compare molecules")
+    st.write(
+        "Extract explicitly labelled molecular identifiers from research documents, validate them with RDKit, "
+        "then compare structures using molecular fingerprints, scaffolds and functional-group patterns."
+    )
+    st.info(
+        "Extraction currently recognises explicitly labelled SMILES and InChI identifiers. It does not infer "
+        "structures from chemical names, drawings or reaction schemes. Review every candidate against its source."
+    )
+
+    source_report = st.session_state.get("moleculetrace_document_report_v096")
+    if source_report and source_report.get("export_result", {}).get("segments"):
+        if st.button("Use segments from the last Document Intelligence upload", key="mt_mol_use_last_document"):
+            st.session_state["mt_mol_source_segments"] = source_report["export_result"]["segments"]
+            st.session_state["mt_mol_source_label"] = source_report.get("file_name", "Previous document")
+    molecule_upload = st.file_uploader(
+        "Or upload a document containing labelled SMILES / InChI",
+        type=SUPPORTED_EXTENSIONS,
+        key="mt_mol_source_upload",
+        help="Native text extraction is used here. Scanned documents should first be OCR-processed in Document Intelligence.",
+    )
+    pasted_source = st.text_area(
+        "Or paste source text / labelled structures",
+        height=130,
+        placeholder="Example: Compound A — SMILES: CC(=O)Oc1ccccc1C(=O)O",
+        key="mt_mol_source_text",
+    )
+    manual_smiles = st.text_area(
+        "Optional: add one SMILES or InChI identifier per line",
+        height=90,
+        placeholder="CCO\nCC(=O)Oc1ccccc1C(=O)O",
+        key="mt_mol_manual_structures",
+    )
+    if st.button("Extract and validate molecular structures", type="primary", key="mt_mol_extract_button"):
+        segments = list(st.session_state.get("mt_mol_source_segments", []))
+        if molecule_upload is not None:
+            try:
+                segments.extend(load_document(
+                    molecule_upload.getvalue(), molecule_upload.name, ocr_fallback=False
+                ))
+                st.session_state["mt_mol_source_label"] = molecule_upload.name
+            except Exception as exc:
+                st.error(f"Could not read the uploaded source: {exc}")
+        if pasted_source.strip():
+            segments.append({"location": "Pasted source text", "text": pasted_source})
+        if manual_smiles.strip():
+            for line_number, line in enumerate(manual_smiles.splitlines(), start=1):
+                if line.strip():
+                    segments.append({
+                        "location": f"Manually supplied identifier · line {line_number}",
+                        "text": f"SMILES: {line.strip()}",
+                    })
+        if not segments:
+            st.warning("Upload a source, paste text, or provide at least one molecular identifier.")
+        else:
+            with st.spinner("Finding and validating labelled molecular identifiers..."):
+                extraction = extract_molecules_from_segments(segments)
+            st.session_state["mt_mol_extraction_result"] = extraction
+            st.session_state["mt_mol_analysed_records"] = []
+            st.success(
+                f"Found {extraction['valid_occurrences']} valid occurrence(s) and "
+                f"{extraction['unique_molecules']} unique molecule(s)."
+            )
+
+    extraction = st.session_state.get("mt_mol_extraction_result")
+    if extraction:
+        metrics = st.columns(4)
+        metrics[0].metric("Valid occurrences", extraction["valid_occurrences"])
+        metrics[1].metric("Unique molecules", extraction["unique_molecules"])
+        metrics[2].metric("Invalid candidates", len(extraction["invalid_candidates"]))
+        metrics[3].metric("Extraction engine", extraction["engine_version"])
+        st.caption(extraction["method_note"])
+        if extraction["invalid_candidates"]:
+            with st.expander("Candidates requiring manual review", expanded=True):
+                st.dataframe(
+                    [
+                        {"Candidate": item["source_identifier"], "Location": item["location"], "Reason": item["review_note"]}
+                        for item in extraction["invalid_candidates"]
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+        records = extraction["records"]
+        if records:
+            with st.expander("Source traceability", expanded=False):
+                st.dataframe(
+                    [
+                        {
+                            "Molecule ID": item["molecule_id"],
+                            "Canonical SMILES": item["canonical_smiles"],
+                            "Occurrences": item["source_occurrences"],
+                            "Locations": " | ".join(item["source_locations"]),
+                            "Source context": item["source_context"],
+                        }
+                        for item in records
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+            if st.button("Run molecular algorithms", type="primary", key="mt_mol_run_algorithms"):
+                with st.spinner("Calculating descriptors, fingerprints, scaffolds and structural patterns..."):
+                    st.session_state["mt_mol_analysed_records"] = analyze_molecule_records(records)
+            analysed = st.session_state.get("mt_mol_analysed_records", [])
+            if analysed:
+                st.markdown('<div class="mt-section-label">STRUCTURE AND PROPERTY PROFILE</div>', unsafe_allow_html=True)
+                table_rows = []
+                for item in analysed:
+                    table_rows.append({
+                        "Molecule": item["molecule_id"],
+                        "Formula": item["formula"],
+                        "MW (g/mol)": item["molecular_weight"],
+                        "LogP (calculated)": round(item["descriptors"]["MolLogP"], 3),
+                        "TPSA (Å²)": round(item["descriptors"]["TPSA"], 3),
+                        "HBD": item["descriptors"]["HBD"],
+                        "HBA": item["descriptors"]["HBA"],
+                        "Scaffold": item["scaffold"],
+                        "Functional groups": ", ".join(item["functional_groups"]),
+                    })
+                st.dataframe(table_rows, hide_index=True, use_container_width=True)
+                st.download_button(
+                    "Download molecular analysis (CSV)",
+                    data=molecule_records_csv(analysed),
+                    file_name="moleculetrace_molecular_analysis.csv",
+                    mime="text/csv",
+                    key="mt_mol_download_analysis",
+                )
+
+                st.markdown('<div class="mt-section-label">MOLECULAR SIMILARITY & CLUSTERING</div>', unsafe_allow_html=True)
+                sim_col, cluster_col = st.columns(2)
+                with sim_col:
+                    similarity_floor = st.slider(
+                        "Minimum Tanimoto similarity",
+                        min_value=0.0, max_value=1.0, value=0.35, step=0.05,
+                        key="mt_mol_similarity_floor",
+                    )
+                    if len(analysed) <= 250:
+                        pairs = pairwise_similarity(analysed, min_similarity=similarity_floor)
+                        st.metric("Pairs above threshold", len(pairs))
+                        if pairs:
+                            st.dataframe(pairs[:100], hide_index=True, use_container_width=True)
+                        else:
+                            st.caption("No pairs met this similarity threshold.")
+                    else:
+                        st.warning("Pairwise similarity is limited to 250 molecules per run.")
+                with cluster_col:
+                    cutoff = st.slider(
+                        "Butina cluster similarity cutoff",
+                        min_value=0.2, max_value=0.95, value=0.6, step=0.05,
+                        key="mt_mol_cluster_cutoff",
+                    )
+                    if len(analysed) <= 250:
+                        clusters = cluster_molecules(analysed, similarity_cutoff=cutoff)
+                        st.metric("Structural clusters", len(clusters))
+                        st.dataframe(clusters, hide_index=True, use_container_width=True)
+                    else:
+                        st.warning("Clustering is limited to 250 molecules per run.")
+
+                with st.expander("Bemis–Murcko scaffold families", expanded=False):
+                    scaffold_rows = scaffold_summary(analysed)
+                    st.dataframe(scaffold_rows, hide_index=True, use_container_width=True)
+                with st.expander("Functional-group pattern counts", expanded=False):
+                    group_counts = Counter()
+                    for item in analysed:
+                        group_counts.update(item["functional_groups"].keys())
+                    st.dataframe(
+                        [{"Functional group": name, "Molecules containing group": count}
+                         for name, count in group_counts.most_common()],
+                        hide_index=True,
+                        use_container_width=True,
+                    )
+
+    st.divider()
+    st.markdown('<div class="mt-section-label">RESEARCH PROPERTY MODEL BUILDER</div>', unsafe_allow_html=True)
+    st.write(
+        "Train a real molecular regression model from a curated dataset of measured physical properties. "
+        "MoleculeTrace compares tree-based algorithms using scaffold-grouped cross-validation and reserves "
+        "a scaffold-disjoint test set. No pre-trained accuracy is claimed."
+    )
+    st.caption(
+        "Supported endpoints: water solubility (logS), melting point, boiling point, density, refractive index, "
+        "and experimental logP. Hazard, toxicity and biological-activity endpoints are not supported in this module."
+    )
+    property_file = st.file_uploader(
+        "Upload a CSV dataset with a SMILES column and a measured physical-property column",
+        type=["csv"],
+        key="mt_property_dataset_upload",
+    )
+    if property_file is not None:
+        try:
+            csv_text = property_file.getvalue().decode("utf-8-sig")
+            dataset_rows = list(csv.DictReader(io.StringIO(csv_text)))
+            if not dataset_rows:
+                st.warning("The CSV contains no data rows.")
+            else:
+                available_columns = list(dataset_rows[0].keys())
+                col_a, col_b = st.columns(2)
+                with col_a:
+                    smiles_column = st.selectbox("Structure column", available_columns, key="mt_property_smiles_col")
+                with col_b:
+                    value_column = st.selectbox("Measured property column", available_columns, index=min(1, len(available_columns)-1), key="mt_property_value_col")
+                property_options = {
+                    "Water solubility (logS)": "log10(mol/L)",
+                    "Melting point": "°C",
+                    "Boiling point": "°C",
+                    "Density": "g/cm³",
+                    "Refractive index": "unitless",
+                    "Experimental logP": "log10",
+                }
+                property_name = st.selectbox("Property represented by the target column", list(property_options), key="mt_property_name")
+                units = st.text_input("Measurement units (verify all rows use the same units)", value=property_options[property_name], key="mt_property_units")
+                st.caption(f"Dataset rows: {len(dataset_rows)} · Required minimum: 40 unique valid structures and 8 scaffold/acyclic groups.")
+                if st.button("Train and evaluate physical-property models", type="primary", key="mt_property_train"):
+                    try:
+                        with st.spinner("Auditing structures and training scaffold-aware models..."):
+                            bundle = train_physical_property_model(
+                                dataset_rows, smiles_column, value_column,
+                                property_name=property_name, units=units,
+                            )
+                        st.session_state["mt_physical_property_model"] = bundle
+                        st.success(f"Selected model: {bundle['model_name']}")
+                    except Exception as exc:
+                        st.error(f"Model training was not completed: {exc}")
+                bundle = st.session_state.get("mt_physical_property_model")
+                if bundle and bundle.get("property_name") == property_name:
+                    st.markdown("#### Held-out evaluation")
+                    metric_cols = st.columns(4)
+                    metric_cols[0].metric("Test compounds", bundle["metrics"]["n_test"])
+                    metric_cols[1].metric("MAE", f"{bundle['metrics']['mae']:.4g} {bundle['units']}")
+                    metric_cols[2].metric("RMSE", f"{bundle['metrics']['rmse']:.4g} {bundle['units']}")
+                    metric_cols[3].metric("Median baseline MAE", f"{bundle['metrics']['baseline_median_mae']:.4g} {bundle['units']}")
+                    st.dataframe(bundle["comparisons"], hide_index=True, use_container_width=True)
+                    st.caption(bundle["validation_method"])
+                    if not bundle["metrics"]["beats_median_baseline"]:
+                        st.warning("The model did not outperform the median baseline on its held-out scaffold test. Do not use it for prospective predictions.")
+                    else:
+                        st.info("The model outperformed the median baseline on this held-out split. Independent external validation is still required.")
+                    st.markdown("#### Predict a new molecular structure")
+                    query_smiles = st.text_input("Query SMILES or InChI", key="mt_property_query_structure")
+                    if st.button("Predict physical property", key="mt_property_predict") and query_smiles.strip():
+                        prediction = predict_physical_property(bundle, query_smiles)
+                        if prediction["valid"]:
+                            st.metric("Predicted " + property_name, f"{prediction['predicted_value']:.5g} {prediction['units']}")
+                            st.metric("Nearest training similarity", f"{prediction['nearest_training_similarity']:.3f}" if prediction["nearest_training_similarity"] is not None else "Unavailable")
+                            st.metric("Tree prediction spread", f"{prediction['tree_prediction_spread']:.4g}" if prediction["tree_prediction_spread"] is not None else "Unavailable")
+                            st.caption(prediction["applicability_note"])
+                            st.warning(prediction["warning"])
+                        else:
+                            st.error(prediction["error"])
+        except Exception as exc:
+            st.error(f"Could not read the property dataset: {exc}")
+
+    st.markdown('<div class="mt-section-label">METHODS & LIMITATIONS</div>', unsafe_allow_html=True)
+    st.caption(
+        "Morgan radius-2 fingerprints encode local atom environments. Tanimoto similarity is a structural "
+        "similarity measure, not a biological-activity score. Butina clustering groups fingerprint neighbours. "
+        "Bemis–Murcko scaffolds group ring/linker frameworks. Functional-group SMARTS are pattern screens, not "
+        "complete chemical interpretation. Model performance is dataset-specific and must be externally validated."
     )
 
 elif active_view == "Document Intelligence":
