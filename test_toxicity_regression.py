@@ -123,7 +123,7 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertEqual(groups[0], groups[1])
         self.assertEqual(groups[2], groups[3])
         self.assertNotEqual(groups[0], groups[2])
-        y = np.asarray([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2])
+        y = np.linspace(0.1, 3.0, 30)
         synthetic_groups = np.asarray([f"group-{i // 2}" for i in range(len(y))], dtype=object)
         train, calibration, test = _make_three_way_split(
             y, synthetic_groups, "similarity_cluster", 0.2, 0.2, 31
