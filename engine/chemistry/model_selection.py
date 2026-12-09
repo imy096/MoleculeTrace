@@ -131,9 +131,9 @@ def _build_cv_splits(
         )
     n_splits = 5 if int(class_counts.min()) >= 10 else 3
 
-    if split_strategy in {"scaffold", "similarity_cluster"}:
+    if split_strategy in {"scaffold", "similarity_cluster", "study"}:
         if groups is None:
-            raise ValueError("Grouped cross-validation requires scaffold or similarity-cluster group labels.")
+            raise ValueError("Grouped cross-validation requires scaffold, similarity-cluster or study group labels.")
         groups = np.asarray(groups, dtype=object)
         if len(groups) != len(y):
             raise ValueError("Scaffold group count does not match the training rows.")
@@ -159,6 +159,8 @@ def _build_cv_splits(
                 cv_label = (
                     "StratifiedGroupKFold (Morgan similarity clusters, Tanimoto 0.60)"
                     if split_strategy == "similarity_cluster"
+                    else "StratifiedGroupKFold (study-linked connected components)"
+                    if split_strategy == "study"
                     else "StratifiedGroupKFold (Bemis–Murcko groups)"
                 )
                 return splits, cv_label, n_splits
@@ -169,7 +171,7 @@ def _build_cv_splits(
         )
 
     if split_strategy != "random_stratified":
-        raise ValueError("Split strategy must be 'scaffold' or 'random_stratified'.")
+        raise ValueError("Split strategy must be scaffold, similarity_cluster, study or random_stratified.")
     splitter = StratifiedKFold(
         n_splits=n_splits,
         shuffle=True,
