@@ -116,6 +116,14 @@ Document Intelligence can identify candidate mentions of terms such as IC50, EC5
 
 Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation JSON/PDF exports are reports, not fitted estimators.
 
+## 8A. Research dataset provenance audit
+
+The Datasets workspace includes a separate **Research dataset provenance and consistency audit**. It accepts binary labels or continuous numeric measurements and can inspect optional study/source, assay/protocol, unit and publication-reference columns.
+
+The audit reports invalid or missing structures and endpoints, repeated canonical structures, compounds appearing in multiple study identifiers, conflicting binary labels, multiple continuous measurements, missing metadata and mixed unit or assay identifiers. Use it before model training to identify records that require source-level review.
+
+This is a metadata and consistency screen only. It does not resolve conflicting assay definitions, determine whether repeated measurements are valid replicates, perform unit conversions, establish independent study cohorts, infer causal relationships, or certify predictive validity. A warning-free result must not be described as scientifically validated. Preserve the original source files and document all manual curation decisions.
+
 ## 9. Scientific limitations
 
 MoleculeTrace is a research-support application, not a regulatory QSAR assessment, safety determination or risk assessment. It does not calculate a universally applicable toxicity score. Predictive validity depends on data quality, endpoint definition, assay consistency, chemical standardization, split design, applicability domain and independent validation. Conformal coverage is not guaranteed under distribution shift. Expert toxicology and cheminformatics review is required.
