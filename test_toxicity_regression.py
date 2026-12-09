@@ -91,6 +91,27 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertIsNotNone(bundle["applicability_domain"]["p05"])
         self.assertIn("warning", result)
 
+    def test_similarity_cluster_regression_trains_with_grouped_cv(self):
+        prepared = prepare_regression_dataset(make_rows(), "smiles", "measurement")
+        bundle = train_regression_model(
+            prepared,
+            endpoint_name="Synthetic software-test cluster endpoint",
+            endpoint_definition="Synthetic values used only to test software paths.",
+            units="arbitrary test units",
+            data_source="Unit-test fixture; not experimental evidence.",
+            split_strategy="similarity_cluster",
+            model_type="Elastic Net",
+            test_size=0.2,
+            calibration_size=0.15,
+            conformal_alpha=0.2,
+            random_state=41,
+        )
+        self.assertIn("Morgan similarity clusters", bundle["split_grouping_method"])
+        self.assertIn("Morgan similarity clusters", bundle["model_selection"]["cv_strategy"])
+        self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["calibration_split_groups"]))
+        self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["test_split_groups"]))
+        self.assertFalse(set(bundle["calibration_split_groups"]) & set(bundle["test_split_groups"]))
+
     def test_log10_metrics_are_also_reported_in_original_units(self):
         prepared = prepare_regression_dataset(
             make_rows(), "smiles", "measurement", target_transform="log10"
