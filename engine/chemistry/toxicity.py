@@ -698,7 +698,7 @@ def train_toxicity_model(
             if split_strategy == "similarity_cluster"
             else "Bemis–Murcko scaffold groups"
             if split_strategy == "scaffold"
-            else "Study-linked connected components (shared study IDs and cross-study compounds)"
+            else "study-linked connected components (shared study IDs and cross-study compounds)"
             if split_strategy == "study"
             else "Random stratified compound split"
         ),
