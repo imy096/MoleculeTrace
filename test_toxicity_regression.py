@@ -106,7 +106,7 @@ class QuantitativeRegressionTests(unittest.TestCase):
             conformal_alpha=0.2,
             random_state=41,
         )
-        self.assertIn("Morgan similarity clusters", bundle["split_grouping_method"])
+        self.assertIn("Morgan radius-2 Butina clusters", bundle["split_grouping_method"])
         self.assertIn("Morgan similarity clusters", bundle["model_selection"]["cv_strategy"])
         self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["calibration_split_groups"]))
         self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["test_split_groups"]))
