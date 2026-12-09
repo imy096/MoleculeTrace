@@ -42,7 +42,7 @@ jobs:
           if ($version -ne $tagVersion) {
             throw "VERSION.txt ($version) does not match tag ($tagVersion)."
           }
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "version=$version`n", [System.Text.UTF8Encoding]::new($false))
 
       - name: Smoke-test Streamlit startup
         shell: powershell
