@@ -12,24 +12,7 @@ MANIFEST_PATH = ROOT / "RELEASE_MANIFEST.json"
 CHECKSUM_PATH = ROOT / "SHA256SUMS.txt"
 
 
-EXCLUDED_DISTRIBUTION_PATHS = {
-    "TOXICITY_MODELING_GUIDE.md",
-    "engine/chemistry/toxicity.py",
-    "engine/chemistry/toxicity_regression.py",
-    "engine/chemistry/model_selection.py",
-    "engine/chemistry/model_project.py",
-    "engine/chemistry/regression_project.py",
-    "engine/chemistry/research_validation.py",
-    "test_research_validation.py",
-    "engine/reports/toxicity_pdf_report.py",
-    "test_toxicity.py",
-    "test_toxicity_regression.py",
-    "test_model_selection.py",
-    "test_model_project.py",
-    "test_regression_project.py",
-    "engine/chemistry/research_validation.py",
-    "test_research_validation.py",
-}
+EXCLUDED_DISTRIBUTION_PATHS: set[str] = set()
 
 
 def tracked_files() -> list[Path]:
@@ -96,8 +79,8 @@ def main() -> None:
         "target_platform": "Windows 10/11 x64",
         "validated_python": "3.12 (GitHub Actions Windows acceptance)",
         "entrypoint": "app.py",
-        "scientific_scope": "Molecular structure inspection, scientific document ingestion, source-linked procedure review, and PDF/CSV/JSON document reporting. Prediction and toxicity-modelling modules are not part of this distribution.",
-        "validation_note": "Automated software checks cover the included workbench only. Descriptor calculations and document-extraction candidates require expert interpretation and do not establish safety, efficacy, or experimental truth.",
+        "scientific_scope": "Molecular structure inspection, scientific-document toxicity evidence extraction, endpoint-specific binary and quantitative QSAR modelling from researcher-supplied experimental datasets, provenance review, and reproducible reports.",
+        "validation_note": "Automated software checks cover the distributed QSAR and extraction software paths. Predictive validity is endpoint- and dataset-specific and requires independent experimental validation; model scores are not safety determinations.",
         "files": inventory,
     }
     MANIFEST_PATH.write_text(
