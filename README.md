@@ -175,7 +175,7 @@ The public web deployment uses Streamlit Community Cloud:
 - The app entrypoint is `app.py`.
 - GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.6.md](DEPLOYMENT_READINESS_0.9.6.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.8.md](DEPLOYMENT_READINESS_0.9.6.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 
