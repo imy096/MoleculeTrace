@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.6 — Public deployment guide
+# MoleculeTrace 0.9.8 — Public deployment guide
 
 This guide deploys the existing Streamlit application as a public, anonymous research tool. **Researchers do not create accounts.** The repository owner signs in to Streamlit Community Cloud once to connect and deploy the GitHub repository; that owner setup is not a researcher login system.
 
@@ -38,7 +38,7 @@ Use non-sensitive test material only.
 6. **Toxicity Research:** download the dataset template; use a properly curated endpoint-specific labelled dataset; train and inspect the held-out metrics. Do not use fabricated labels as a scientific benchmark.
 7. **External validation:** use a separate labelled dataset and verify endpoint, assay, source, and scaffold independence before interpreting the results.
 8. **Session isolation:** open two separate browser sessions; upload different test documents and verify that each session shows only its own work.
-9. **Download and reconnect:** download a report, close one session, and confirm that a new session starts cleanly. Session results are not a permanent archive.
+9. **Project persistence:** save a .mtproject archive from Reports & Export, upload it from Datasets in a fresh session, and confirm that checksum validation and retraining complete.\n10. **Download and reconnect:** download reports and project files, close one session, and confirm that a new session starts cleanly. Other session results are not a permanent archive.
 
 ## 4. Privacy model — read before sharing the public URL
 
@@ -48,7 +48,7 @@ In the hosted version:
 - Uploaded documents and datasets are sent to the hosting server and processed there.
 - Working state and document-extraction cache are scoped to the active Streamlit session.
 - Results can disappear when a session disconnects, the app restarts, or the hosting service sleeps.
-- Researchers should download reports and JSON session exports before leaving.
+- Researchers should download reports, JSON session exports, and .mtproject archives before leaving. The project archive is portable and can be used to retrain a model in another session.
 - Do not upload confidential, unpublished, personal, regulated, or access-restricted research data.
 
 Session scoping reduces cross-session exposure from the document cache, but it does not turn a public anonymous app into a confidential multi-tenant research platform. Use the local Windows version for sensitive material.
