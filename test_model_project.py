@@ -82,7 +82,7 @@ class ModelProjectTests(unittest.TestCase):
             self.assertEqual(
                 sorted(archive.namelist()), ["dataset.csv", "project.json"]
             )
-            self.assertNotIn(b"pickle", archive.read("project.json").lower())
+            self.assertEqual(json.loads(archive.read("project.json"))["restore_mode"], "retrain_from_curated_dataset")
 
     def test_modified_dataset_is_rejected_by_checksum(self):
         original = create_model_project(
