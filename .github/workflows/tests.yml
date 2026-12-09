@@ -21,10 +21,10 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v7.1.0
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
@@ -47,89 +47,3 @@ jobs:
 
       - name: Check dependency consistency
         run: python -m pip check
-
-  windows-regression:
-    name: Windows 11 Python 3.12 regression suite
-    runs-on: windows-latest
-    timeout-minutes: 35
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-
-      - name: Compile application modules
-        run: python -m compileall -q app.py engine
-
-      - name: Run regression tests
-        run: python -m unittest discover -s . -p "test_*.py" -v
-
-      - name: Check dependency consistency
-        run: python -m pip check
-
-  dependency-audit:
-    name: Known Python dependency vulnerability audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install pip-audit
-        run: python -m pip install --upgrade pip pip-audit
-
-      - name: Audit declared dependencies
-        run: python -m pip_audit -r requirements.txt
-
-  loader-ingestion-benchmark:
-    name: Randomized 20-paper PDF ingestion (loader only)
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      MOLECULETRACE_BENCHMARK_SEED: ${{ github.run_id }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install document-ingestion dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-
-      - name: Compile loader and benchmark
-        run: python -m compileall -q engine/extraction/document_loader.py scripts/document_ingestion_benchmark.py
-
-      - name: Run loader safety and benchmark unit tests
-        run: python -m unittest test_document_loader_security.py test_document_loader_xlsx.py test_document_ingestion_benchmark.py -v
-
-      - name: Run randomized 20-paper loader-only benchmark
-        run: python -m scripts.document_ingestion_benchmark
-
-      - name: Upload loader-only benchmark report
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: moleculetrace-loader-only-20-paper-report
-          path: document_ingestion_benchmark_output/
-          if-no-files-found: warn
-          retention-days: 30

@@ -1,0 +1,121 @@
+{
+  "application_version": "0.8.1-rc1",
+  "extraction_engine_version": "0.6.2",
+  "input": {
+    "filename": "SC-016-D5SC03416G-s002.pdf",
+    "sha256": "b9c2ae6b3e7c5b6f1b83b394237910df96d11dc960cbb29f5da272a2999f2b5c",
+    "bytes": 4264464,
+    "pages": 52
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "pymupdf": "1.26.7",
+    "tesseract": "tesseract 5.5.0"
+  },
+  "ingestion": {
+    "segments": 52,
+    "characters": 77280,
+    "modes": {
+      "native_text": 29,
+      "ocr": 23
+    },
+    "warnings": 0
+  },
+  "procedures": [
+    {
+      "heading": "2.1 Synthesis of complex 2a",
+      "source_pages": [
+        4
+      ],
+      "chemical_entity_count": 2,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.2 Synthesis of complex 2b",
+      "source_pages": [
+        5
+      ],
+      "chemical_entity_count": 2,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.3 Synthesis of complex 2c",
+      "source_pages": [
+        6
+      ],
+      "chemical_entity_count": 2,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.4 Synthesis of complex 2d",
+      "source_pages": [
+        7
+      ],
+      "chemical_entity_count": 2,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.5 Synthesis of complex 4a",
+      "source_pages": [
+        8
+      ],
+      "chemical_entity_count": 2,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.6 Synthesis of compound 5",
+      "source_pages": [
+        9,
+        10
+      ],
+      "chemical_entity_count": 1,
+      "document_context_count": 22
+    },
+    {
+      "heading": "2.7 Synthesis of compound 6",
+      "source_pages": [
+        10,
+        11
+      ],
+      "chemical_entity_count": 1,
+      "document_context_count": 22
+    }
+  ],
+  "procedure_evidence_counts": {
+    "chemical_mentions": 21,
+    "quantities": 67,
+    "solvent_mentions": 27,
+    "temperature_or_heating": 40,
+    "duration": 17,
+    "monitoring": 6,
+    "characterization": 29,
+    "workup": 5,
+    "pressure": 15,
+    "purification": 3,
+    "yield": 7,
+    "atmosphere": 7,
+    "analytical_solvent_mentions": 49,
+    "solvent_or_reagent_mentions": 49
+  },
+  "document_context_evidence_counts": {
+    "atmosphere": 7,
+    "solvent_mentions": 56,
+    "solvent_preparation": 49,
+    "workup": 7,
+    "purification": 7,
+    "pressure": 7,
+    "chemical_mentions": 21
+  },
+  "automated_tests": {
+    "pytest": 85,
+    "unittest": 85,
+    "compileall": "passed"
+  },
+  "limits": [
+    "No validated interpretation of molecular drawings/reaction schemes",
+    "No reliable numeric digitization of spectra/plots",
+    "Chemical aliases are curated, not universal NER",
+    "Windows installer and interactive Streamlit UI not verified in this environment"
+  ]
+}

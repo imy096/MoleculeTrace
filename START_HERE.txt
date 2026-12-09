@@ -1,15 +1,14 @@
-MoleculeTrace 1.0.0 — START HERE
+MoleculeTrace 0.9.6 — START HERE
 
-1. Install 64-bit Python 3.12.
-2. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation and tests.
-3. Run RUN_MOLECULETRACE.cmd.
-4. Open the local URL shown in the terminal, normally http://localhost:8501.
-5. Open Document Intelligence and upload a supported file.
-6. Review extracted text and source locations.
-7. Add optional reviewer corrections or notes.
-8. Open Reports & Export and download the PDF, CSV, and JSON files.
+1. Extract this ZIP into a normal Windows folder (for example C:\MoleculeTrace_0.9.6).
+2. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation and the regression tests.
+3. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
+4. Use the Menu/Hide button in the application header to show or close the illustrated left navigation.
+5. For toxicity modelling, open the Toxicity Research workspace and upload a CSV with SMILES plus one endpoint-specific binary label column.
+6. See TOXICITY_MODELING_GUIDE.md and README_USER_GUIDE.pdf before interpreting model results.
 
-Optional: install Tesseract OCR with INSTALL_TESSERACT_OCR.cmd for scanned pages.
+The ZIP intentionally excludes the old .venv directory. The installer creates a fresh virtual environment and installs the dependencies, including scikit-learn. Internet access is required for the first installation.
 
-Supported formats and privacy limitations are described in README.md and DEPLOYMENT_GUIDE.md.
-The application processes files in the current application session and does not provide a permanent project archive.
+No pre-trained toxicity model or fabricated experimental dataset is included. A public CC BY 4.0 Ames mutagenicity benchmark is linked in the app and guide. It is a mutagenicity endpoint, not a universal toxicity label.
+
+The fitted model stays in the active Streamlit session. PDF/JSON exports are evaluation reports, not reloadable model binaries. Use the new independent external-validation workspace to evaluate against a separate labelled dataset; exact structures already used in model development are excluded.

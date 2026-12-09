@@ -1,33 +1,22 @@
 # Security and responsible use
 
-## Application scope
-
-MoleculeTrace 1.0.0 is a general document-ingestion, OCR, manual-review, and export workbench. It does not provide chemical procedure extraction, experimental instructions, molecular analysis, toxicity prediction, model training, or automated scientific conclusions.
-
 ## Public hosted application
 
-The hosted version is anonymous and does not provide researcher accounts, identity-based access control, a persistent private database, or institutional data-governance controls. Uploaded files are sent to and processed on the hosting server. Parsing cache and working review state are scoped to the active Streamlit session.
+MoleculeTrace is designed for anonymous public use and does not require researcher accounts. The hosted version processes uploaded documents and datasets on the hosting server. Session-scoped caching is used for document extraction, but the application does not provide identity-based access control, a persistent private database, or institutional data-governance controls.
 
-**Do not upload confidential, unpublished, personal, regulated, export-controlled, or access-restricted documents to a public anonymous deployment.** Use an institutionally managed environment for sensitive documents.
-
-## File-processing safeguards
-
-- Direct uploads are limited to 50 MB.
-- PDF page counts and OCR raster dimensions are bounded.
-- Office and ZIP archive members are checked for unsafe paths, duplicate names, encryption, excessive entry counts, and uncompressed-size limits.
-- OCR language and resolution inputs are validated.
-- Application error messages do not expose exception details or uploaded text.
-
-These controls reduce common file-processing risks; they do not guarantee that every malformed file is harmless or that the application is suitable for confidential multi-tenant use.
+**Do not upload confidential, unpublished, personal, regulated, export-controlled, or access-restricted research material to the public hosted application.** Use the local Windows version for sensitive files, or deploy the software within an institutionally managed environment with appropriate controls.
 
 ## Reporting a security issue
 
-Do not publish exploit details, credentials, private documents, or sensitive data in a public issue. If private vulnerability reporting is enabled, use the repository's Security tab. Otherwise, contact the repository owner through an appropriate private channel.
+Please do not publish exploit details, credentials, private datasets, or sensitive documents in a public GitHub issue.
+
+If GitHub private vulnerability reporting is enabled for this repository, use the repository's **Security** tab and choose **Report a vulnerability**. Otherwise, contact the repository owner through an appropriate private channel before sharing technical details.
 
 ## Maintainer checklist
 
-- Never commit API keys, passwords, access tokens, or private research documents.
-- Keep uploaded-document caching session-scoped.
-- Review file-size, archive, PDF, and OCR limits when changing ingestion code.
-- Run the regression suite and dependency audit before a release.
-- Do not describe extracted text as verified or complete without manual source review.
+- Never commit API keys, passwords, access tokens, or `.streamlit/secrets.toml`.
+- Do not commit unpublished datasets or private research documents.
+- Keep document caches session-scoped; do not change uploaded-document processing to a global cache.
+- Review file-upload and archive-extraction limits when changing ingestion code.
+- Keep dependency versions reviewed and run the regression workflow before release.
+- Treat extracted procedures, structural alerts, and toxicity predictions as candidates requiring expert review.

@@ -1,5 +1,6 @@
-"""Generic document report exports."""
+"""Report generation services for MoleculeTrace."""
 
-from .document_report import build_document_csv, build_document_json, build_document_pdf
+from .pdf_report import build_evidence_csv, build_pdf_report
+from .toxicity_pdf_report import build_external_validation_pdf_report, build_toxicity_pdf_report
 
-__all__ = ["build_document_csv", "build_document_json", "build_document_pdf"]
+__all__ = ["build_evidence_csv", "build_pdf_report", "build_toxicity_pdf_report", "build_external_validation_pdf_report"]

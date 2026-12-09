@@ -1,1 +1,1 @@
-"""Format-aware document ingestion and OCR services."""
+"""MoleculeTrace extraction package."""

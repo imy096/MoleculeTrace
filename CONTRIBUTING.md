@@ -1,16 +1,16 @@
 # Contributing to MoleculeTrace
 
-Thank you for helping improve the document workbench. Contributions should preserve source traceability, the distinction between original extracted text and reviewer edits, and clear communication of extraction limitations.
+Thank you for helping improve MoleculeTrace. Contributions should preserve scientific traceability and the distinction between extracted evidence, model outputs, and expert interpretation.
 
 ## Before opening a pull request
 
-1. Describe the issue or proposed improvement.
-2. Do not attach confidential documents, unpublished research, credentials, or personal data.
-3. Keep changes focused and explain any effect on supported formats, source locations, OCR, review state, or exports.
+1. Open an issue describing the bug or proposed improvement.
+2. Do not attach confidential documents, unpublished datasets, credentials, or private experimental records.
+3. Keep changes focused and explain any effect on existing document formats, chemistry calculations, model evaluation, or exports.
 
 ## Local development
 
-Use 64-bit Python 3.12.
+Use 64-bit Python 3.12 where possible.
 
 ~~~powershell
 python -m venv .venv
@@ -18,20 +18,23 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m unittest discover -s . -p "test_*.py" -v
-python -m pip install pip-audit
-python -m pip_audit -r requirements.txt
 ~~~
 
-## Engineering expectations
+On Windows, the repository also provides `INSTALL_MOLECULETRACE.cmd`, `RUN_MOLECULETRACE.cmd`, and `RUN_TESTS.cmd`.
+
+For scanned-document tests, install Tesseract OCR and the language data required by the fixture. Do not make the test suite depend on private or externally licensed research material.
+
+## Scientific and engineering expectations
 
 - Add regression tests for bug fixes and new behaviour.
-- Preserve original extracted text when a reviewer adds a correction.
-- Keep source-location metadata with exported segments.
-- Keep uploaded-document caches scoped to the active session.
-- Treat OCR as fallible and make extraction warnings visible.
-- Do not expose exception messages or uploaded content in public UI errors or logs.
-- Update the README and deployment guide when a user-visible workflow changes.
+- Preserve source quotations and source-location metadata in document extraction.
+- Never silently convert unknown labels or mix distinct toxicity endpoints.
+- Keep train, calibration, internal test, and external-validation datasets separate as required by the workflow.
+- Do not describe similarity, conformal coverage, feature importance, or tree disagreement more strongly than the implementation supports.
+- Do not add fabricated toxicity labels or present model outputs as safety determinations.
+- Keep uploaded-document caches session-scoped in the public anonymous deployment.
+- Update README and method documentation when a user-visible workflow or scientific limitation changes.
 
 ## Pull requests
 
-Include the problem, implementation, tests and results, dependency changes, known limitations, and screenshots only when they contain no private material.
+Include the problem and change made, tests run and results, dependency changes, scientific assumptions or limitations introduced, and screenshots only when they contain no private or unpublished data.

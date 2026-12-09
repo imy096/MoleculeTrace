@@ -1,0 +1,19 @@
+MoleculeTrace 0.9.6 — Latest automated validation
+
+GitHub Actions run: https://github.com/imy096/MoleculeTrace/actions/runs/48176428875
+Commit: 0c506a67079b8b4bf724a95ffbaab4a882ef84b2
+
+157 tests passed.
+0 failures.
+0 errors.
+
+Additional checks:
+- Python compilation: passed.
+- pip dependency consistency: passed.
+- Streamlit AppTest: all 8 sidebar workspaces rendered without exceptions.
+- Reports & Export integration smoke test: document PDF, CSV, and JSON generation passed.
+- Model retraining invalidation: passed.
+- Current application version in toxicity and external-validation PDFs: verified.
+
+Scope note:
+These are software regression and integration checks. They do not establish scientific extraction accuracy, QSAR validity for arbitrary endpoints, or production readiness for confidential research.
