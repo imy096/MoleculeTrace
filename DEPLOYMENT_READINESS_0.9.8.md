@@ -17,7 +17,7 @@
 - Add a generated release manifest and SHA-256 checksums.
 - Add Windows installation and application-start acceptance workflow.
 - Add CodeQL security analysis workflow.
-- Add tagged-release workflow that runs Windows acceptance before publishing source bundle assets.
+- Add a versioned release pipeline: pull requests validate without publishing; pushes to main run Linux regression, Windows installation/startup acceptance, and CodeQL, then create the version tag and GitHub release with the source ZIP, manifest, and SHA-256 file only after all three checks pass.
 
 ## Automated verification
 
@@ -26,7 +26,7 @@ The previous main commit 0e1cb29810122f61f8eeaffd0f5eee8279dbbf4c passed:
 - Randomized article benchmark workflow.
 - Randomized PDF/OCR/document stress workflow.
 
-These historical checks do not validate the new 0.9.8 changes. The new branch's Linux and Windows workflows must pass before merging and tagging.
+The release-branch Linux regression, Windows installer/startup acceptance, and CodeQL workflows passed on commit 67b45a02. The changes have been merged to main as 874e368b. Main-branch checks are run again after merge. The release pipeline is configured to publish v0.9.8 only after its own Linux, Windows, and CodeQL jobs all pass.
 
 ## Manual acceptance still required
 
@@ -37,7 +37,7 @@ These historical checks do not validate the new 0.9.8 changes. The new branch's 
 
 ## Release gate
 
-Do not tag or publish 0.9.8 unless:
+The automated pipeline creates the v0.9.8 tag and GitHub release only when all required software checks pass. The remaining owner-side acceptance checks below are still required before treating the hosted deployment and a physical Windows installation as personally accepted.
 1. Linux regression workflow passes.
 2. Windows installer, complete regression suite, and Streamlit health check pass.
 3. CodeQL workflow completes without unresolved high-severity findings.
