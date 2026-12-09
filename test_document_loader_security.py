@@ -98,6 +98,49 @@ class DocumentLoaderSecurityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pixel safety limit"):
                 document_loader.load_document(buffer.getvalue(), "large-image.png")
 
+    def test_pdf_ocr_skips_pages_that_exceed_the_raster_pixel_limit(self):
+        from types import SimpleNamespace
+
+        class FakePage:
+            rect = SimpleNamespace(width=20_000, height=20_000)
+
+            def get_text(self, kind, **kwargs):
+                return [] if kind == "blocks" else ""
+
+            def get_images(self, full=False):
+                return []
+
+            def get_textpage_ocr(self, **kwargs):
+                raise AssertionError("OCR must not run above the page pixel limit.")
+
+        class FakeDocument:
+            page_count = 1
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def __iter__(self):
+                return iter([FakePage()])
+
+        fake_pdf = SimpleNamespace(open=lambda **kwargs: FakeDocument())
+        with (
+            patch.object(document_loader, "_import_pymupdf", return_value=fake_pdf),
+            patch.object(document_loader, "get_ocr_status", return_value={"available": True}),
+        ):
+            pages = document_loader.load_pdf_pages(
+                b"synthetic-pdf", ocr_fallback=True, ocr_dpi=300
+            )
+
+        self.assertEqual(len(pages), 1)
+        self.assertEqual(pages[0]["extraction_mode"], "empty")
+        self.assertTrue(any(
+            warning.startswith("ocr_skipped_page_pixel_limit:")
+            for warning in pages[0]["warnings"]
+        ))
+
     def test_zip_member_path_traversal_is_ignored_without_writing_files(self):
         payload = make_zip([
             ("safe.txt", b"Safe document text."),
