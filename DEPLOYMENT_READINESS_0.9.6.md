@@ -39,11 +39,26 @@ The intended hosted release is a **public anonymous research tool**. Researchers
 | Persistent database | None |
 | Secrets | None required by the current application |
 
+## Latest automated validation on the hardening branch
+
+The GitHub Actions run for commit `988c10502f62e17ef37156cceed2675a549ad659` completed successfully:
+
+- **178/178 Python regression tests passed** on Linux with Python 3.12.
+- **178/178 Python regression tests passed** on Windows 11 with Python 3.12.
+- **20/20 randomly selected public environmental/remote-sensing PDFs passed** the loader-only ingestion benchmark. The run covered 23 candidates across four publisher strata, processed every sampled paper, verified page anchors and repeated-ingestion stability, and reported 100% pages containing extractable text.
+- **12/12 sampled public papers passed** the separate PDF layout/OCR stress benchmark, covering 238 PDF pages. Three selected OCR page cases passed the benchmark's word-recall threshold.
+- The declared Python dependency audit completed successfully with no known vulnerable dependency reported by pip-audit.
+- The loader safety suite passed 18/18 tests, covering upload size, Office archive paths and size limits, PDF page limits, image pixel limits, and ZIP path traversal handling.
+
+The 20-paper benchmark measures file retrieval, PDF parsing, readable-page coverage, page numbering, and repeatability. It does **not** measure the factual accuracy of scientific interpretation or any domain-specific extraction. OCR stress checks cover a limited sample and do not establish accuracy for every language, scan quality, or layout.
+
+Additional general-ingestion refinements are now being tested on the same branch: sequential XLSX row iteration, bounded spreadsheet dimensions, and validation of OCR language/DPI inputs. Their CI results must pass before this readiness record is updated again.
+
 ## Acceptance checks still required
 
-The owner confirmed on 2026-12-08 that the updated workspaces are visible in the live Streamlit application. The latest GitHub Actions run also completed successfully with 157 tests, including Streamlit AppTest coverage for all eight sidebar workspaces and a Reports & Export integration smoke test.
+The owner confirmed on 2026-12-08 that the updated workspaces are visible in the live Streamlit application. Automated repository tests do not replace hosted-service acceptance checks: representative file uploads in a real browser, OCR quality on diverse scans, two-session isolation, memory use during model training, and sustained concurrent use. Follow the smoke-test checklist in `DEPLOYMENT_GUIDE.md`.
 
-These checks confirm the tested code paths and an active hosted interface. They do not replace the remaining hosted-service acceptance checks: representative file uploads in a real browser, OCR quality on diverse scans, two-session isolation, memory use during model training, and sustained concurrent use. Follow the smoke-test checklist in `DEPLOYMENT_GUIDE.md`.
+The hardening work is on the draft pull request `reliability/research-validation-hardening`; it is not yet the deployed `main` branch. Do not treat these branch checks as proof that the currently hosted application already contains the changes.
 
 ## Scientific and operational limits
 
