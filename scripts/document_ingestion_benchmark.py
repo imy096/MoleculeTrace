@@ -14,6 +14,7 @@ import random
 import sys
 import time
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from engine.extraction.document_loader import load_document
@@ -187,6 +188,26 @@ def choose_sample():
     return selected
 
 
+def _referer_for_url(url: str) -> str | None:
+    """Return a publisher Referer only for an exact, trusted HTTPS hostname."""
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return None
+
+    if parsed.scheme.lower() != "https" or parsed.username or parsed.password:
+        return None
+
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    trusted_referers = {
+        "link.springer.com": "https://link.springer.com/",
+        "www.mdpi.com": "https://www.mdpi.com/",
+        "www.frontiersin.org": "https://www.frontiersin.org/",
+        "public-pages-files-2025.frontiersin.org": "https://www.frontiersin.org/",
+    }
+    return trusted_referers.get(hostname)
+
+
 def download_pdf(url: str) -> bytes:
     headers = {
         "User-Agent": (
@@ -196,12 +217,9 @@ def download_pdf(url: str) -> bytes:
         "Accept": "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
-    if "link.springer.com" in url:
-        headers["Referer"] = "https://link.springer.com/"
-    elif "mdpi.com" in url:
-        headers["Referer"] = "https://www.mdpi.com/"
-    elif "frontiersin.org" in url:
-        headers["Referer"] = "https://www.frontiersin.org/"
+    referer = _referer_for_url(url)
+    if referer:
+        headers["Referer"] = referer
     request = Request(url, headers=headers)
     last_error = None
     for attempt in range(4):
