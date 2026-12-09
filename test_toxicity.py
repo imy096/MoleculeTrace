@@ -172,6 +172,8 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("roc_auc", result["metrics"])
         self.assertIn("empirical_coverage", result["conformal_metrics"])
         self.assertIn("fraction_below_threshold", result["similarity_summary"])
+        self.assertIn("split_grouping_method", result)
+        self.assertEqual(result["split_grouping_method"], bundle["split_grouping_method"])
         self.assertTrue(external_validation_csv(result).startswith(b"\xef\xbb\xbf"))
         external_pdf = build_external_validation_pdf_report(result, application_version="0.9.8")
         self.assertTrue(external_pdf.startswith(b"%PDF"))
