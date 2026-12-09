@@ -38,8 +38,11 @@ The current workflow supports binary classification using:
 - Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
 - Auto mode compares all six model families; manual mode tunes the selected family.
 - Compact grid search optimizes a small, predeclared hyperparameter grid using only the development training partition.
+- Study-level mode uses study-linked connected components for disjoint training, calibration and test partitions, then class-complete StratifiedGroupKFold cross-validation.
 - Bemis–Murcko mode uses class-complete StratifiedGroupKFold folds with scaffold groups kept separate; Morgan similarity-cluster mode uses the same grouped CV design with Butina clusters built from Morgan radius-2 fingerprints at Tanimoto 0.60; random mode uses StratifiedKFold.
 - The selected model is sigmoid-calibrated from out-of-fold training predictions. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
+
+Choose a study-level grouped split when stable study/publication identifiers are available. Compounds from the same study stay together; studies sharing a canonical compound are conservatively connected into one component. Missing identifiers are rejected for this mode. If a few large connected components dominate the dataset, the split may be infeasible; the application does not silently fall back to another method.
 
 Choose a Bemis–Murcko scaffold split or Morgan similarity-cluster split when analogue separation is important. The Morgan option groups structures using radius-2/2048-bit fingerprints and Butina clustering at Tanimoto 0.60; it is limited to 2,000 unique compounds because pairwise distances require quadratic memory. Butina clusters are leader-centred and are not a guarantee that every cross-cluster pair is dissimilar. Acyclic compounds can be especially problematic for Bemis–Murcko grouping because each empty-scaffold structure receives an individual key. The reported test fraction is approximate for grouped splits because groups, not individual rows, are assigned.
 
