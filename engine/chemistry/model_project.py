@@ -43,6 +43,8 @@ def _training_settings(model_bundle: dict[str, Any]) -> dict[str, Any]:
         "random_state": int(model_bundle.get("random_state", 42)),
         "positive_label": str(model_bundle.get("positive_label") or ""),
         "negative_label": str(model_bundle.get("negative_label") or ""),
+        "source_smiles_column": str(model_bundle.get("smiles_column") or "smiles"),
+        "source_label_column": str(model_bundle.get("label_column") or "label"),
     }
     _validate_training_settings(settings)
     return settings
@@ -65,7 +67,9 @@ def _validate_training_settings(settings: dict[str, Any]) -> None:
         raise ValueError("The saved project is missing its positive or negative label.")
     if settings["positive_label"] == settings["negative_label"]:
         raise ValueError("The saved project uses identical positive and negative labels.")
-    for field in ("endpoint_name", "endpoint_definition", "data_source"):
+    if not settings["source_smiles_column"] or not settings["source_label_column"]:
+        raise ValueError("The saved project is missing its original dataset column names.")
+    for field in ("endpoint_name", "endpoint_definition", "data_source", "source_smiles_column", "source_label_column"):
         if len(settings[field]) > 10_000:
             raise ValueError(f"The saved project field {field} is too long.")
 
@@ -95,6 +99,10 @@ def create_model_project(
         "dataset_file": "dataset.csv",
         "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
         "curated_compounds": len(prepared_dataset["records"]),
+        "dataset_counts": {
+            str(key): int(value)
+            for key, value in prepared_dataset.get("counts", {}).items()
+        },
         "training": settings,
         "restore_mode": "retrain_from_curated_dataset",
         "security_note": (
@@ -193,6 +201,16 @@ def read_model_project(data: bytes) -> dict[str, Any]:
         raise ValueError("The model project compound count does not match the curated dataset.")
     if prepared["counts"].get("invalid_smiles", 0):
         raise ValueError("The saved curated dataset contains invalid molecular structures.")
+    original_counts = metadata.get("dataset_counts")
+    if not isinstance(original_counts, dict) or any(
+        not isinstance(value, int) or value < 0 for value in original_counts.values()
+    ):
+        raise ValueError("The model project contains invalid dataset quality-control counts.")
+    if original_counts.get("valid_unique_compounds") != expected_compounds:
+        raise ValueError("The saved quality-control counts do not match the curated dataset.")
+    prepared["counts"] = dict(original_counts)
+    prepared["smiles_column"] = settings["source_smiles_column"]
+    prepared["label_column"] = settings["source_label_column"]
 
     training_config = {
         "endpoint_name": settings["endpoint_name"],
