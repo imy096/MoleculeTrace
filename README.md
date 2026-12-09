@@ -6,6 +6,13 @@ This distribution is deliberately limited to structure inspection and document/e
 
 ## Included workspaces
 
+### Molecular Intelligence (feature branch)
+- Extract explicitly labelled SMILES and InChI identifiers from uploaded/pasted source text with source locations and duplicate consolidation.
+- Calculate Morgan fingerprints, Tanimoto similarity, Butina clusters, Bemis–Murcko scaffold families, selected RDKit descriptors and SMARTS functional-group screens.
+- Build researcher-supplied regression models for selected physical properties using scaffold-grouped validation and a held-out scaffold test set.
+- The feature is under validation on `feature/molecular-intelligence`; it is not part of the deployed 0.9.12 release until merged and released. It does not infer structures from chemical names or images, and does not support hazard, toxicity or biological-activity prediction.
+
+
 ### Molecular Analyzer
 - Parse and canonicalize researcher-supplied SMILES using RDKit.
 - Display a 2D structure depiction.
