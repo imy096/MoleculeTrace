@@ -42,7 +42,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertNotIn("st-key-mt-topnav-analyze button::after", APP)
         self.assertNotIn("transform: translateY(-2px)", APP)
 
-    def test_sidebar_routes_are_distinct_and_limited_to_safe_workspaces(self):
+    def test_sidebar_routes_are_distinct_and_complete(self):
         module = ast.parse(APP)
         nav_assignment = next(
             node for node in module.body
@@ -54,7 +54,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         destinations = [item[1] for item in nav_items]
         self.assertEqual(len(labels), len(set(labels)))
         self.assertEqual(len(destinations), len(set(destinations)))
-        self.assertEqual(set(labels), {"Workspace", "Molecular Analysis", "Molecular Learning Lab", "Document Intelligence", "Reports & Export", "About & Methods"})
+        self.assertEqual(set(labels), {"Workspace", "Molecular Analysis", "Molecular Learning Lab", "Toxicology AI", "Document Intelligence", "Reports & Export", "About & Methods"})
 
     def test_about_page_is_structured_and_avoids_semicolon_copy(self):
         self.assertIn("### The workbench", APP)
@@ -70,11 +70,11 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn('moleculetrace_document_report_v096', APP)
         self.assertIn('elif active_view == "Document Intelligence":', APP)
 
-    def test_prediction_workflows_are_not_imported_or_routed(self):
-        self.assertNotIn("engine.chemistry.toxicity", APP)
-        self.assertNotIn("train_toxicity_model", APP)
-        self.assertNotIn("Toxicity Prediction", APP)
-        self.assertNotIn("Model Evaluation", APP)
+    def test_toxicology_ai_workflow_is_imported_and_routed(self):
+        self.assertIn("engine.chemistry.toxicity", APP)
+        self.assertIn("render_toxicology_workspace", APP)
+        self.assertIn("train_toxicity_model", APP)
+        self.assertIn('elif active_view == "Toxicology AI":', APP)
         self.assertIn("Molecular Learning Lab", APP)
 
     def test_active_state_is_subtle(self):
