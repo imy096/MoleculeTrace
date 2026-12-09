@@ -10,7 +10,7 @@ permissions:
   security-events: write
 
 concurrency:
-  group: moleculetrace-release-\${{ github.ref }}
+  group: moleculetrace-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -141,7 +141,7 @@ jobs:
           path: release-assets
       - name: Create versioned tag and release once
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           VERSION="$(tr -d '\r\n' < VERSION.txt)"
