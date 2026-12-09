@@ -77,7 +77,6 @@ def _classifier_search_space(name: str, random_state: int):
             Pipeline([
                 ("scale", StandardScaler()),
                 ("classifier", SVC(
-                    probability=False,
                     class_weight="balanced",
                     random_state=random_state,
                 )),

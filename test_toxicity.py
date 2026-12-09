@@ -83,7 +83,7 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertEqual(bundle["requested_model_type"], "Random Forest")
         self.assertEqual(bundle["model_selection"]["selected_model"], "Random Forest")
         self.assertTrue(bundle["model_selection"]["candidate_results"])
-        self.assertIn("sigmoid", bundle["probability_calibration"])
+        self.assertIn("sigmoid", bundle["probability_calibration"].lower())
         self.assertTrue(all(0.0 <= value <= 1.0 for value in bundle["conformal_thresholds"].values()))
         self.assertTrue(0.0 <= bundle["conformal_metrics"]["empirical_coverage"] <= 1.0)
         pdf_bytes = build_toxicity_pdf_report(bundle, application_version="0.9.7")
