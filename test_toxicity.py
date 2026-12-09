@@ -283,6 +283,12 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("2.5 µM", endpoint["candidate_value_and_unit"])
         self.assertEqual(endpoint["source_location"], "Page 4")
         self.assertIn("IC50", endpoint["quote"])
+        named = toxicity_evidence_from_segments([{
+            "page": 7,
+            "text": "1,2-dichloroethane showed cytotoxicity in the reported assay.",
+        }])
+        self.assertIn("1,2-dichloroethane", named[0]["candidate_compounds"])
+        self.assertEqual(named[0]["compound_association"], "same_sentence_candidate_only")
         noael = next(item for item in evidence if item.get("endpoint") == "NOAEL")
         self.assertIn("50 mg/kg/day", noael["candidate_value_and_unit"])
         self.assertTrue(toxicity_evidence_csv(evidence).startswith(b"\xef\xbb\xbf"))
