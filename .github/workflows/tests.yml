@@ -123,7 +123,7 @@ jobs:
         run: python -m unittest test_document_loader_security.py test_document_ingestion_benchmark.py -v
 
       - name: Run randomized 20-paper loader-only benchmark
-        run: python scripts/document_ingestion_benchmark.py
+        run: python -m scripts.document_ingestion_benchmark
 
       - name: Upload loader-only benchmark report
         if: always()
