@@ -70,6 +70,19 @@ class DocumentLoaderXlsxTests(unittest.TestCase):
         self.assertEqual(len(segments), 2)
         self.assertIn("=SUM(1,2) [cached result: 3]", segments[1]["text"])
 
+    def test_xlsx_closes_source_workbook_if_cached_read_fails(self):
+        source_sheet = FakeSheet("Data", [[FakeCell("Name")]])
+        source_workbook = FakeWorkbook(source_sheet)
+
+        with patch(
+            "openpyxl.load_workbook",
+            side_effect=[source_workbook, RuntimeError("cached read failed")],
+        ):
+            with self.assertRaisesRegex(RuntimeError, "cached read failed"):
+                document_loader._load_xlsx(b"test-xlsx")
+
+        self.assertTrue(source_workbook.closed)
+
     def test_xlsx_rejects_excessive_sheet_rows_before_iteration(self):
         source_sheet = FakeSheet("Oversized", [], max_row=3, max_column=1)
         cached_sheet = FakeSheet("Oversized", [], max_row=3, max_column=1)
