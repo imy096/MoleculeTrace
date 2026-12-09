@@ -92,7 +92,7 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertIn("warning", result)
 
     def test_similarity_cluster_regression_trains_with_grouped_cv(self):
-        prepared = prepare_regression_dataset(make_rows(), "smiles", "measurement")
+        prepared = prepare_regression_dataset(make_rows(SMILES), "smiles", "measurement")
         bundle = train_regression_model(
             prepared,
             endpoint_name="Synthetic software-test cluster endpoint",
