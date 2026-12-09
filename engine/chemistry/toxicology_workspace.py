@@ -151,6 +151,7 @@ def _render_binary(app_version: str) -> None:
         "Use one endpoint and one assay definition per model. A model score is an endpoint-specific research estimate, "
         "not a probability of real-world harm, a safety decision, or a regulatory classification."
     )
+    st.markdown("Reference benchmark: [curated Ames mutagenicity dataset on Zenodo](https://zenodo.org/records/18937797). It is one bacterial mutagenicity endpoint, not a universal toxicity dataset. Check its licence, metadata, and assay definition before use.")
     st.download_button(
         "Download binary endpoint CSV template",
         dataset_template_csv(),
@@ -192,7 +193,7 @@ def _render_binary(app_version: str) -> None:
             negative = c2.selectbox("Negative endpoint label", values, index=default_negative, key="mt_tox_binary_negative")
             audit_meta = _show_audit(rows, smiles_column, label_column, "binary", key_prefix="mt_tox_binary_audit")
             st.markdown("#### Endpoint definition")
-            endpoint_name = st.text_input("Endpoint name", "Ames mutagenicity", key="mt_tox_binary_endpoint")
+            endpoint_name = st.text_input("Endpoint name", placeholder="e.g. Ames mutagenicity", key="mt_tox_binary_endpoint")
             endpoint_definition = st.text_area(
                 "Assay and endpoint definition",
                 placeholder="Describe the assay, organism or cell system, exposure conditions, and experimental label rule.",
@@ -220,7 +221,9 @@ def _render_binary(app_version: str) -> None:
             alpha = c3.select_slider("Conformal alpha", options=[0.05, 0.10, 0.15, 0.20, 0.25], value=0.10, key="mt_tox_binary_alpha")
             if positive == negative:
                 st.error("Positive and negative endpoint labels must differ.")
-            if split_strategy == "study" and not audit_meta["study_column"]:
+            elif not endpoint_name.strip() or not endpoint_definition.strip() or not data_source.strip():
+                st.warning("Enter the endpoint name, assay definition, and primary dataset source before training.")
+            elif split_strategy == "study" and not audit_meta["study_column"]:
                 st.warning("Choose a study/publication ID column in the audit section before using a study-level split.")
             elif st.button("Train and evaluate binary QSAR", type="primary", use_container_width=True, key="mt_tox_binary_train"):
                 try:
@@ -427,7 +430,7 @@ def _render_regression(app_version: str) -> None:
         smiles_column = _column(headers, "Molecular structure (SMILES)", "mt_tox_reg_smiles", "smiles")
         value_column = _column(headers, "Numeric endpoint measurement", "mt_tox_reg_value")
         audit_meta = _show_audit(rows, smiles_column, value_column, "continuous", key_prefix="mt_tox_reg_audit")
-        endpoint_name = st.text_input("Numeric endpoint name", key="mt_tox_reg_endpoint")
+        endpoint_name = st.text_input("Numeric endpoint name", placeholder="Enter one measured endpoint", key="mt_tox_reg_endpoint")
         endpoint_definition = st.text_area("Assay and endpoint definition", key="mt_tox_reg_definition", height=80)
         units = st.text_input("Measurement units (required)", key="mt_tox_reg_units")
         data_source = st.text_input("Primary dataset DOI / publication / URL", key="mt_tox_reg_source")
@@ -443,7 +446,9 @@ def _render_regression(app_version: str) -> None:
         test_size = c1.slider("Held-out test fraction", 0.10, 0.35, 0.20, 0.05, key="mt_tox_reg_test")
         calibration_size = c2.slider("Calibration fraction", 0.05, 0.25, 0.15, 0.05, key="mt_tox_reg_calibration")
         alpha = c3.select_slider("Conformal alpha", options=[0.05, 0.10, 0.15, 0.20, 0.25], value=0.10, key="mt_tox_reg_alpha")
-        if st.button("Train and evaluate quantitative QSAR", type="primary", use_container_width=True, key="mt_tox_reg_train"):
+        if not endpoint_name.strip() or not endpoint_definition.strip() or not units.strip() or not data_source.strip():
+            st.warning("Enter the endpoint name, assay definition, measurement units, and primary dataset source before training.")
+        elif st.button("Train and evaluate quantitative QSAR", type="primary", use_container_width=True, key="mt_tox_reg_train"):
             try:
                 prepared = prepare_regression_dataset(
                     rows, smiles_column, value_column, target_transform=transform,
