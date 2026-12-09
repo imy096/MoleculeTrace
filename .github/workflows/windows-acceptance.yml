@@ -85,11 +85,11 @@ jobs:
 
       - name: Build release manifest, checksums and Windows source package
         shell: powershell
-        run: .venv/Scripts/python.exe scripts/build_release_manifest.py
+        run: .\.venv\Scripts\python.exe scripts/build_release_manifest.py
 
       - name: Verify source package and checksums
         shell: powershell
-        run: .venv/Scripts/python.exe scripts/verify_release_package.py
+        run: .\.venv\Scripts\python.exe scripts/verify_release_package.py
 
       - name: Upload Windows acceptance package
         uses: actions/upload-artifact@v4
