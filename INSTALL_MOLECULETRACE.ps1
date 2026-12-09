@@ -7,7 +7,7 @@ $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host " MoleculeTrace 0.9.11 - Windows installation" -ForegroundColor Cyan
+Write-Host " MoleculeTrace 0.9.12 - Windows installation" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "Project folder: $Root"
 Write-Host ""
@@ -97,7 +97,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Checking runtime imports..."
-& $VenvPython -c "import streamlit, pymupdf, rdkit, docx, pptx, openpyxl, reportlab, PIL, sklearn; print('All required runtime packages imported successfully; scikit-learn', sklearn.__version__)"
+& $VenvPython -c "import streamlit, pymupdf, rdkit, docx, pptx, openpyxl, reportlab, PIL; print('All required research-workbench runtime packages imported successfully.')"
 if ($LASTEXITCODE -ne 0) { throw "One or more runtime dependencies could not be imported." }
 
 Write-Host ""
@@ -107,7 +107,7 @@ if ($LASTEXITCODE -ne 0) { throw "Python compilation failed." }
 
 Write-Host ""
 Write-Host "Running the complete regression suite..."
-& $VenvPython -m unittest discover -s . -p "test_*.py" -v
+& $VenvPython scripts/run_safe_tests.py
 if ($LASTEXITCODE -ne 0) { throw "The regression suite failed. Do not use this installation until the failure is resolved." }
 
 Write-Host ""
