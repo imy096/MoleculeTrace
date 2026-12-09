@@ -32,7 +32,7 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
         self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
 
     def test_readme_explains_anonymous_use_and_hosted_privacy(self):
-        self.assertIn("researchers do not need to create accounts", README)
+        self.assertIn("does not require researcher accounts", README)
         self.assertIn("processed by the hosting server", README)
 
     def test_prediction_workflows_are_not_exposed_by_the_application(self):
