@@ -1570,8 +1570,7 @@ elif active_view == "About & Methods":
     st.markdown("### Scientific interpretation")
     st.info(
         "MoleculeTrace reports calculated descriptors, source-linked extraction candidates, and endpoint-specific "
-        "QSAR estimates trained from researcher-supplied experimental data. Document extraction uses deterministic "
-        "patterns. QSAR validity depends on endpoint definition, dataset quality, split design and independent "
+        "QSAR estimates trained from researcher-supplied experimental data. Document extraction uses deterministic, rule-based patterns. QSAR validity depends on endpoint definition, dataset quality, split design and independent "
         "validation. Neither output replaces experimental observations or expert review."
     )
     st.markdown("### Known boundaries")
