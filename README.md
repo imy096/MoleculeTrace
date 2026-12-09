@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/imy096/MoleculeTrace/actions/workflows/tests.yml"><img src="https://github.com/imy096/MoleculeTrace/actions/workflows/tests.yml/badge.svg" alt="Regression tests"></a>
+  <a href="https://github.com/imy096/MoleculeTrace/actions/workflows/codeql.yml"><img src="https://github.com/imy096/MoleculeTrace/actions/workflows/codeql.yml/badge.svg" alt="CodeQL security analysis"></a>
   <a href="https://share.streamlit.io/deploy?repository=imy096/MoleculeTrace&branch=main&mainModule=app.py"><img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Deploy on Streamlit Community Cloud"></a>
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
