@@ -889,6 +889,8 @@ def evaluate_external_dataset(
         "negative_label": str(negative_label).strip(),
         "classification_threshold": float(classification_threshold),
         "split_strategy": model_bundle.get("split_strategy"),
+        "split_grouping_method": model_bundle.get("split_grouping_method"),
+        "split_group_count": model_bundle.get("split_group_count"),
         "counts": dict(counts),
         "metrics": metrics,
         "conformal_metrics": conformal_metrics,
