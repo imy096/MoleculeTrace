@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_ARCHIVE_FILES = {
     "VERSION.txt", "README.md", "START_HERE.txt", "app.py",
     "engine/chemistry/molecular_tools.py",
+    "engine/chemistry/toxicity.py",
+    "engine/chemistry/toxicity_regression.py",
+    "engine/chemistry/model_selection.py",
+    "engine/chemistry/research_validation.py",
+    "engine/chemistry/model_project.py",
+    "engine/chemistry/regression_project.py",
+    "engine/chemistry/toxicology_workspace.py",
+    "engine/reports/toxicity_pdf_report.py",
+    "TOXICITY_MODELING_GUIDE.md",
     "engine/extraction/document_loader.py",
     "engine/extraction/procedure_extractor.py",
     "engine/reports/pdf_report.py",
@@ -19,17 +28,7 @@ REQUIRED_ARCHIVE_FILES = {
     "INSTALL_MOLECULETRACE.ps1", "RUN_MOLECULETRACE.cmd",
     "RELEASE_MANIFEST.json", "SHA256SUMS.txt",
 }
-FORBIDDEN_ARCHIVE_PATHS = {
-    "TOXICITY_MODELING_GUIDE.md",
-    "engine/chemistry/toxicity.py",
-    "engine/chemistry/toxicity_regression.py",
-    "engine/chemistry/model_selection.py",
-    "engine/chemistry/model_project.py",
-    "engine/chemistry/regression_project.py",
-    "engine/chemistry/research_validation.py",
-    "engine/chemistry/research_validation.py",
-    "engine/reports/toxicity_pdf_report.py",
-}
+FORBIDDEN_ARCHIVE_PATHS: set[str] = set()
 
 
 def sha256_bytes(data: bytes) -> str:
