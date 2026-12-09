@@ -132,7 +132,7 @@ def build_toxicity_pdf_report(
         ["Model", model_bundle.get("model_type")],
         ["Parameters", ", ".join(f"{k}={v}" for k, v in parameters.items())],
         ["Feature representation", "Morgan radius-2 fingerprint (2048 bits) + selected RDKit descriptors"],
-        ["Split", model_bundle.get("split_strategy")],
+        ["Split", model_bundle.get("split_grouping_method") or model_bundle.get("split_strategy")],
         ["Train / calibration / test compounds", f"{model_bundle.get('train_size')} / {model_bundle.get('calibration_size')} / {model_bundle.get('test_size')}"],
         ["Random state", model_bundle.get("random_state")],
         ["Probability calibration", model_bundle.get("probability_calibration") or "Not recorded"],
@@ -388,7 +388,7 @@ def build_external_validation_pdf_report(
         ["Endpoint definition", result.get("endpoint_definition") or "Not supplied"],
         ["External dataset source", result.get("data_source") or "Not supplied"],
         ["External positive / negative labels", f"{result.get('positive_label')} / {result.get('negative_label')}"],
-        ["Model split used during development", result.get("split_strategy")],
+        ["Model split used during development", result.get("split_grouping_method") or result.get("split_strategy")],
         ["Positive-class decision threshold", result.get("classification_threshold")],
     ]
     meta_table = Table(
