@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.10
+# MoleculeTrace 0.9.11
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -183,7 +183,7 @@ The public web deployment uses Streamlit Community Cloud:
 - The app entrypoint is `app.py`.
 - GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.10.md](DEPLOYMENT_READINESS_0.9.10.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.11.md](DEPLOYMENT_READINESS_0.9.11.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 
