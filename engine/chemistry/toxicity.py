@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 import re
 from collections import Counter, defaultdict
@@ -691,6 +692,7 @@ def train_toxicity_model(
         "smiles_column": prepared.get("smiles_column"),
         "label_column": prepared.get("label_column"),
         "split_strategy": split_strategy,
+        "study_column": prepared.get("study_column"),
         "split_grouping_method": (
             "Morgan radius-2 Butina clusters at Tanimoto threshold 0.60"
             if split_strategy == "similarity_cluster"
@@ -1214,7 +1216,7 @@ def prepared_dataset_csv(prepared: dict[str, Any]) -> bytes:
     output = io.StringIO()
     writer = csv.DictWriter(
         output,
-        fieldnames=["source_row", "original_smiles", "canonical_smiles", "binary_label", "raw_label", "murcko_scaffold"],
+        fieldnames=["source_row", "original_smiles", "canonical_smiles", "binary_label", "raw_label", "murcko_scaffold", "study_ids"],
     )
     writer.writeheader()
     for item in prepared.get("records", []):
@@ -1225,6 +1227,7 @@ def prepared_dataset_csv(prepared: dict[str, Any]) -> bytes:
             "binary_label": item.get("label"),
             "raw_label": item.get("raw_label"),
             "murcko_scaffold": item.get("scaffold"),
+            "study_ids": json.dumps(item.get("study_ids", []), ensure_ascii=False),
         })
     return output.getvalue().encode("utf-8-sig")
 
