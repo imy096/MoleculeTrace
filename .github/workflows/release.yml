@@ -1,48 +1,67 @@
-name: MoleculeTrace tagged release
+name: MoleculeTrace validated release pipeline
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+  security-events: write
+
+concurrency:
+  group: moleculetrace-release-\${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-and-publish:
-    name: Validate and publish Windows source bundle
-    runs-on: windows-latest
-    timeout-minutes: 60
+  linux-regression:
+    name: Linux Python 3.12 regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - name: Check out tagged source
+      - name: Check out source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+      - name: Install OCR system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-spa
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Compile application
+        run: python -m compileall -q app.py engine
+      - name: Run complete regression suite
+        run: python -m unittest discover -s . -p "test_*.py" -v
+      - name: Check dependency consistency
+        run: python -m pip check
 
+  windows-acceptance:
+    name: Windows 10/11 installation, tests and application startup
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
       - name: Install Tesseract OCR
         shell: powershell
         run: choco install tesseract --yes --no-progress
-
-      - name: Run Windows installer and complete regression suite
+      - name: Run the actual Windows installer and regression suite
         shell: powershell
         run: .\INSTALL_MOLECULETRACE.ps1
-
-      - name: Verify version matches the tag
-        shell: powershell
-        run: |
-          $version = (Get-Content VERSION.txt -Raw).Trim()
-          $tagVersion = "${{ github.ref_name }}".TrimStart("v")
-          if ($version -ne $tagVersion) {
-            throw "VERSION.txt ($version) does not match tag ($tagVersion)."
-          }
-
-      - name: Smoke-test Streamlit startup
+      - name: Verify application startup and health endpoint
         shell: powershell
         run: |
           $python = Join-Path $env:GITHUB_WORKSPACE ".venv\Scripts\python.exe"
@@ -58,26 +77,87 @@ jobs:
               Start-Sleep -Seconds 2
               try {
                 $response = Invoke-WebRequest -Uri "http://127.0.0.1:8501/_stcore/health" -UseBasicParsing -TimeoutSec 3
-                if ($response.StatusCode -eq 200) { $ready = $true; break }
+                if ($response.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
               } catch {
-                if ($process.HasExited) { throw "Streamlit exited before becoming healthy." }
+                if ($process.HasExited) {
+                  throw "Streamlit exited before the health endpoint became available."
+                }
               }
             }
-            if (-not $ready) { throw "Streamlit health check timed out." }
+            if (-not $ready) {
+              throw "Streamlit did not become healthy within 90 seconds."
+            }
+            Write-Host "Streamlit health endpoint returned HTTP 200."
           } finally {
-            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
           }
-
-      - name: Build source archive, manifest and checksums
+      - name: Build release archive, manifest and SHA-256 checksums
         shell: powershell
         run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
-
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+      - name: Upload validated release assets
+        uses: actions/upload-artifact@v4
         with:
-          name: MoleculeTrace ${{ github.ref_name }}
-          generate_release_notes: true
-          files: |
+          name: MoleculeTrace-Release-Assets
+          path: |
             MoleculeTrace-0.9.8-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  codeql:
+    name: CodeQL security analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python
+          queries: security-extended
+      - name: Analyze source
+        uses: github/codeql-action/analyze@v3
+
+  publish:
+    name: Publish versioned GitHub release
+    runs-on: ubuntu-latest
+    needs: [linux-regression, windows-acceptance, codeql]
+    steps:
+      - name: Check out validated source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download Windows release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: MoleculeTrace-Release-Assets
+          path: release-assets
+      - name: Create versioned tag and release once
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          VERSION="$(tr -d '\r\n' < VERSION.txt)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "VERSION.txt does not contain a valid semantic version: $VERSION" >&2
+            exit 1
+          fi
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; no duplicate release will be created."
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "MoleculeTrace $TAG" \
+            --generate-notes \
+            "release-assets/MoleculeTrace-$VERSION-Windows-Source.zip" \
+            "release-assets/RELEASE_MANIFEST.json" \
+            "release-assets/SHA256SUMS.txt"
