@@ -1565,7 +1565,7 @@ elif active_view == "About & Methods":
     st.info(
         "MoleculeTrace reports calculated descriptors, source-linked extraction candidates, and endpoint-specific "
         "QSAR estimates trained from researcher-supplied experimental data. Document extraction uses deterministic "
-        "patterns; QSAR validity depends on endpoint definition, dataset quality, split design and independent "
+        "patterns. QSAR validity depends on endpoint definition, dataset quality, split design and independent "
         "validation. Neither output replaces experimental observations or expert review."
     )
     st.markdown("### Known boundaries")
@@ -1579,7 +1579,7 @@ elif active_view == "About & Methods":
         st.write(
             "No universal pre-trained toxicity model is bundled. Binary and quantitative QSAR workflows require "
             "researcher-supplied experimental labels or measurements for one defined endpoint and assay. "
-            "Training, calibration and held-out test partitions are kept separate; external validation is a separate step. "
+            "Training, calibration and held-out test partitions are kept separate. External validation is a separate step. "
             "Model scores are endpoint-specific research estimates, not probabilities of real-world harm, safety "
             "determinations, or regulatory classifications. Dataset audits identify metadata issues but do not certify validity."
         )
