@@ -61,7 +61,7 @@ Community Cloud uses shared resources and may restart or sleep an app. Large PDF
 
 ## 6. Updating the hosted app
 
-The GitHub repository is the source of truth. After the owner pushes a change to `main`, Community Cloud detects the repository update and redeploys the app. Dependency-file changes trigger dependency installation.
+The GitHub repository is the source of truth. After the owner merges a change to `main`, Community Cloud detects the repository update and redeploys the app. Windows installation/server acceptance and Linux regression checks run through GitHub Actions. Dependency-file changes trigger dependency installation.
 
 Before merging changes:
 1. Run `python -m unittest discover -s . -p "test_*.py" -v`.
