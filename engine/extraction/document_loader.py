@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -26,6 +27,26 @@ SUPPORTED_EXTENSIONS = [
     "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp",
     "odt", "ods", "odp", "zip",
 ]
+
+# Keep direct uploads within the same limit as the hosted Streamlit interface.
+MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
+MAX_PDF_PAGES = 2000
+MAX_IMAGE_PIXELS = 40_000_000
+# Bound the raster size created when OCR is applied to a PDF page.
+MAX_PDF_OCR_PIXELS = 40_000_000
+MAX_OFFICE_ARCHIVE_ENTRIES = 1000
+MAX_OFFICE_ARCHIVE_MEMBER_BYTES = 40 * 1024 * 1024
+MAX_OFFICE_ARCHIVE_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_ZIP_ENTRIES = 100
+MAX_ZIP_MEMBER_BYTES = 25 * 1024 * 1024
+MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_XLSX_SHEETS = 100
+MAX_XLSX_ROWS_PER_SHEET = 100_000
+MAX_XLSX_COLUMNS_PER_SHEET = 1_000
+MAX_XLSX_CELLS_PER_SHEET = 2_000_000
+MAX_XLSX_TOTAL_CELLS = 5_000_000
+MIN_OCR_DPI = 72
+MAX_OCR_DPI = 600
 
 def _find_tesseract_executable() -> str | None:
     """Find Tesseract, including the common UB Mannheim Windows install path."""
@@ -145,6 +166,43 @@ def _useful_chars(text: str) -> int:
     return sum(ch.isalnum() for ch in text)
 
 
+def _validate_office_archive(data: bytes) -> None:
+    """Reject unsafe or oversized OOXML/OpenDocument ZIP containers before parsing."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = [info for info in archive.infolist() if not info.is_dir()]
+            if len(members) > MAX_OFFICE_ARCHIVE_ENTRIES:
+                raise ValueError(
+                    f"Office archive contains too many files (limit {MAX_OFFICE_ARCHIVE_ENTRIES})."
+                )
+            seen: set[str] = set()
+            total_size = 0
+            for info in members:
+                name = info.filename
+                member_path = PurePosixPath(name)
+                if (
+                    not name
+                    or member_path.is_absolute()
+                    or ".." in member_path.parts
+                    or "\\" in name
+                    or re.match(r"^[A-Za-z]:", name)
+                ):
+                    raise ValueError("Office archive contains an unsafe member path.")
+                normalized = str(member_path)
+                if normalized in seen:
+                    raise ValueError("Office archive contains duplicate member paths.")
+                seen.add(normalized)
+                if info.flag_bits & 0x1:
+                    raise ValueError("Encrypted Office archive members are not supported.")
+                if info.file_size < 0 or info.file_size > MAX_OFFICE_ARCHIVE_MEMBER_BYTES:
+                    raise ValueError("Office archive contains a member that exceeds the 40 MB safety limit.")
+                total_size += info.file_size
+                if total_size > MAX_OFFICE_ARCHIVE_TOTAL_BYTES:
+                    raise ValueError("Office archive exceeds the 100 MB uncompressed safety limit.")
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"Invalid Office document archive: {exc}") from exc
+
+
 def _order_pdf_layout_blocks(
     blocks: list[dict[str, Any]],
     page_width: float,
@@ -224,6 +282,22 @@ def _order_pdf_layout_blocks(
     return [item[0] for item in ordered], "two_column_left_to_right"
 
 
+def _validate_ocr_options(languages: str, dpi: int) -> None:
+    if not isinstance(languages, str) or not languages.strip():
+        raise ValueError("OCR language selection must be a non-empty language code.")
+    language_codes = languages.strip().split("+")
+    if any(
+        not re.fullmatch(r"[A-Za-z0-9_./-]+", code)
+        or code.startswith("-")
+        for code in language_codes
+    ):
+        raise ValueError("OCR language selection contains an invalid language code.")
+    if isinstance(dpi, bool) or not isinstance(dpi, int) or not MIN_OCR_DPI <= dpi <= MAX_OCR_DPI:
+        raise ValueError(
+            f"OCR DPI must be an integer between {MIN_OCR_DPI} and {MAX_OCR_DPI}."
+        )
+
+
 def load_pdf_pages(
     data: bytes,
     *,
@@ -233,6 +307,7 @@ def load_pdf_pages(
     min_native_characters: int = 80,
 ) -> list[dict[str, Any]]:
     """Extract every PDF page, using OCR on sparse or image-heavy pages."""
+    _validate_ocr_options(ocr_languages, ocr_dpi)
     pymupdf = _import_pymupdf()
     pages = []
     ocr_status = get_ocr_status(ocr_languages) if ocr_fallback else {
@@ -245,6 +320,10 @@ def load_pdf_pages(
         raise ValueError(f"Unable to open PDF: {exc}") from exc
 
     with document:
+        if document.page_count > MAX_PDF_PAGES:
+            raise ValueError(
+                f"PDF contains {document.page_count} pages; the safety limit is {MAX_PDF_PAGES}."
+            )
         for page_number, page in enumerate(document, start=1):
             warnings = []
             try:
@@ -299,19 +378,45 @@ def load_pdf_pages(
                     )
                 else:
                     try:
-                        text_page = page.get_textpage_ocr(
-                            language=ocr_languages, dpi=ocr_dpi, full=True
+                        page_width_pt = float(page.rect.width)
+                        page_height_pt = float(page.rect.height)
+                        if (
+                            not math.isfinite(page_width_pt)
+                            or not math.isfinite(page_height_pt)
+                            or page_width_pt <= 0
+                            or page_height_pt <= 0
+                        ):
+                            raise ValueError("PDF page dimensions are not finite and positive.")
+                        raster_width = math.ceil(page_width_pt * ocr_dpi / 72)
+                        raster_height = math.ceil(page_height_pt * ocr_dpi / 72)
+                        estimated_pixels = raster_width * raster_height
+                    except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+                        estimated_pixels = None
+                        warnings.append(f"ocr_skipped_invalid_page_dimensions: {exc}")
+
+                    if estimated_pixels is None:
+                        pass
+                    elif estimated_pixels > MAX_PDF_OCR_PIXELS:
+                        warnings.append(
+                            "ocr_skipped_page_pixel_limit: estimated "
+                            f"{estimated_pixels:,} pixels exceeds the "
+                            f"{MAX_PDF_OCR_PIXELS:,}-pixel OCR safety limit."
                         )
-                        ocr_text = page.get_text(
-                            "text", textpage=text_page, sort=True
-                        ) or ""
-                        if _useful_chars(ocr_text) > native_count:
-                            text, mode = ocr_text, "ocr"
-                            reading_order_method = "ocr_coordinate_order"
-                        else:
-                            warnings.append("ocr_attempted_but_did_not_improve_text")
-                    except Exception as exc:
-                        warnings.append(f"ocr_execution_failed: {exc}")
+                    else:
+                        try:
+                            text_page = page.get_textpage_ocr(
+                                language=ocr_languages, dpi=ocr_dpi, full=True
+                            )
+                            ocr_text = page.get_text(
+                                "text", textpage=text_page, sort=True
+                            ) or ""
+                            if _useful_chars(ocr_text) > native_count:
+                                text, mode = ocr_text, "ocr"
+                                reading_order_method = "ocr_coordinate_order"
+                            else:
+                                warnings.append("ocr_attempted_but_did_not_improve_text")
+                        except Exception as exc:
+                            warnings.append(f"ocr_execution_failed: {exc}")
 
             if not text.strip():
                 mode = "empty"
@@ -580,16 +685,55 @@ def _load_xlsx(data: bytes) -> list[dict[str, Any]]:
         from openpyxl import load_workbook
     except ImportError as exc:
         raise RuntimeError("XLSX support requires openpyxl. Install requirements.txt.") from exc
-    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
-    # A second read exposes cached formula results where the workbook contains
-    # them. Preserve both formula and cached value instead of silently choosing.
-    cached_workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    workbook = load_workbook(
+        io.BytesIO(data), read_only=True, data_only=False, keep_links=False
+    )
+    # A second sequential read exposes cached formula results where present.
+    # Do not reopen an iterator from row 1 for every row: that becomes quadratic
+    # on large read-only workbooks.
+    cached_workbook = None
     segments = []
+    total_estimated_cells = 0
     try:
+        cached_workbook = load_workbook(
+            io.BytesIO(data), read_only=True, data_only=True, keep_links=False
+        )
+        if len(workbook.worksheets) > MAX_XLSX_SHEETS:
+            raise ValueError(
+                f"XLSX workbook contains too many sheets (limit {MAX_XLSX_SHEETS})."
+            )
         for sheet in workbook.worksheets:
-            cached_sheet = cached_workbook[sheet.title] if sheet.title in cached_workbook.sheetnames else None
+            row_count = int(sheet.max_row or 0)
+            column_count = int(sheet.max_column or 0)
+            estimated_cells = row_count * column_count
+            if row_count > MAX_XLSX_ROWS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_ROWS_PER_SHEET:,}-row safety limit."
+                )
+            if column_count > MAX_XLSX_COLUMNS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_COLUMNS_PER_SHEET:,}-column safety limit."
+                )
+            if estimated_cells > MAX_XLSX_CELLS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_CELLS_PER_SHEET:,}-cell safety limit."
+                )
+            total_estimated_cells += estimated_cells
+            if total_estimated_cells > MAX_XLSX_TOTAL_CELLS:
+                raise ValueError(
+                    f"XLSX workbook exceeds the {MAX_XLSX_TOTAL_CELLS:,}-cell total safety limit."
+                )
+
+            cached_sheet = (
+                cached_workbook[sheet.title]
+                if sheet.title in cached_workbook.sheetnames else None
+            )
+            cached_rows = (
+                cached_sheet.iter_rows(values_only=True)
+                if cached_sheet is not None else None
+            )
             for row_no, row in enumerate(sheet.iter_rows(values_only=False), start=1):
-                cached_row = next(cached_sheet.iter_rows(min_row=row_no, max_row=row_no, values_only=True), ()) if cached_sheet else ()
+                cached_row = next(cached_rows, ()) if cached_rows is not None else ()
                 cells = []
                 for col_no, cell in enumerate(row):
                     value = cell.value
@@ -611,7 +755,8 @@ def _load_xlsx(data: bytes) -> list[dict[str, Any]]:
                     })
     finally:
         workbook.close()
-        cached_workbook.close()
+        if cached_workbook is not None:
+            cached_workbook.close()
     return segments
 
 
@@ -663,8 +808,15 @@ def _load_image(data: bytes, filename: str, languages: str = "eng") -> list[dict
     try:
         from PIL import Image
         image = Image.open(io.BytesIO(data))
+        width, height = image.size
+        if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+            raise ValueError(
+                f"Image dimensions exceed the {MAX_IMAGE_PIXELS:,}-pixel safety limit."
+            )
         image.verify()
     except Exception as exc:
+        if isinstance(exc, ValueError) and "safety limit" in str(exc):
+            raise
         raise ValueError(f"Invalid or unsupported image file: {exc}") from exc
 
     status = get_ocr_status(languages)
@@ -707,6 +859,7 @@ def _load_image(data: bytes, filename: str, languages: str = "eng") -> list[dict
 
 def _odf_xml(data: bytes, member: str = "content.xml") -> ET.Element:
     """Read a bounded OpenDocument XML member without extracting the archive."""
+    _validate_office_archive(data)
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             info = archive.getinfo(member)
@@ -784,9 +937,9 @@ def _load_odp(data: bytes) -> list[dict[str, Any]]:
 
 def _load_zip_archive(data: bytes, *, ocr_fallback: bool, ocr_languages: str, ocr_dpi: int) -> list[dict[str, Any]]:
     """Process supported files inside ZIP archives with strict resource/path limits."""
-    max_entries = 100
-    max_total_uncompressed = 100 * 1024 * 1024
-    max_member_size = 25 * 1024 * 1024
+    max_entries = MAX_ZIP_ENTRIES
+    max_total_uncompressed = MAX_ZIP_TOTAL_BYTES
+    max_member_size = MAX_ZIP_MEMBER_BYTES
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -839,9 +992,16 @@ def load_document(
     ocr_dpi: int = 300,
 ) -> list[dict[str, Any]]:
     """Dispatch a document to its format-specific text/layout extractor."""
+    _validate_ocr_options(ocr_languages, ocr_dpi)
     extension = PurePosixPath(filename).suffix.lower().lstrip(".")
     if not data:
         raise ValueError("The uploaded document is empty.")
+    if len(data) > MAX_DOCUMENT_BYTES:
+        raise ValueError(
+            f"Document exceeds the {MAX_DOCUMENT_BYTES // (1024 * 1024)} MB upload safety limit."
+        )
+    if extension in {"docx", "xlsx", "pptx", "odt", "ods", "odp"}:
+        _validate_office_archive(data)
 
     if extension in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"}:
         return _load_image(data, filename, ocr_languages)

@@ -1,32 +1,15 @@
 # MoleculeTrace Changelog
 
-## 0.9.6 — Research workbench and public deployment preparation
-- Preserved the watercolor-and-ink interface, eight illustrated navigation icons, restrained header controls, and sidebar toggle.
-- Prepared Streamlit configuration for hosted execution without forcing a local-only address or port.
-- Reduced the hosted upload limit to 50 MB and bounded the data-cache budget.
-- Changed uploaded-document extraction caching to session scope to avoid shared global caching of researcher documents.
-- Added Linux Tesseract packages and common OCR language data for Community Cloud.
-- Added GitHub Actions regression checks on pushes and pull requests.
-- Added a repository banner logo and expanded the README with project scope, scientific limitations, user instructions, and privacy guidance.
-- Added deployment, security, and contribution documentation.
-- Added deployment-configuration regression tests.
-- No researcher accounts, persistent user database, pre-trained toxicity model, or fabricated experimental dataset were added.
+## 1.0.0 — Document workbench release
+- Refocused the application as a general scientific document-ingestion, OCR, manual-review, and export workbench.
+- Removed the active molecular-analysis, chemical-procedure, toxicity-prediction, dataset-training, and model-evaluation workflows from the application.
+- Replaced procedure-oriented reports with generic source-review PDF, CSV, and JSON exports.
+- Preserved original extracted text separately from optional reviewer corrections and notes.
+- Added source SHA-256 provenance to every export.
+- Reduced runtime dependencies to the document-ingestion, OCR, UI, and report-generation stack.
+- Kept session-scoped document parsing cache and bounded file-processing safeguards.
+- Added regression tests for navigation, session isolation, exports, source hashes, and the absence of retired workflows.
 
-## 0.9.5 — Sidebar toggle and header shortcuts
-- Added a working Menu/Hide control for the illustrated sidebar.
-- Added scientific icons to Analyze, Toxicity, Literature and Evaluate shortcuts.
-- Preserved the illustrated watercolor research workbench.
+## Earlier development
 
-## 0.9.4 — Illustrated navigation and scientific banner correction
-- Replaced emoji navigation markers with eight custom watercolor-and-ink illustrations.
-- Improved sidebar spacing, contrast and active-state styling.
-- Refined heading hierarchy and body typography.
-- Hid Streamlit's Deploy toolbar so the application header is unobstructed.
-- Replaced decorative molecule sketches with an RDKit-generated aspirin depiction (C9H8O4).
-- Preserved the existing chemistry, document extraction, toxicity modelling and report workflows.
-
-## 0.9.3 — Watercolor Research Workbench
-- Introduced the hand-drawn watercolor and ink visual identity.
-- Added the no-character laboratory banner and flask-and-molecule brand mark.
-- Added research workspace navigation and restyled the application components.
-- Preserved the RDKit, document extraction, toxicity modelling, external validation and report-export workflows.
+Earlier pre-1.0.0 commits are retained in Git history. Their experimental features and validation records are not part of this release.
