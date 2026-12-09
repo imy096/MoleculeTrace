@@ -694,9 +694,17 @@ with st.sidebar:
                 unsafe_allow_html=True,
             )
         with button_col:
+            nav_key = {
+                "Workspace": "workspace",
+                "Molecular Analyzer": "molecular_analysis",
+                "Molecular Intelligence": "molecular_intelligence",
+                "Document Intelligence": "document_intelligence",
+                "Reports & Export": "reports_export",
+                "About & Methods": "about_methods",
+            }[nav_view]
             st.button(
                 nav_label,
-                key=f"mt_sidebar_nav_v095_{icon_filename.replace('.png', '')}",
+                key=f"mt_sidebar_nav_v095_{nav_key}",
                 type="primary" if st.session_state.get("mt_active_nav_v096") == nav_label else "secondary",
                 use_container_width=True,
                 on_click=_set_active_nav,
