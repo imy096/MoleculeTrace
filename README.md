@@ -124,7 +124,8 @@ The installer creates a local `.venv`. Keep the command window open while using 
 7. Open **Toxicity Prediction** to run single-compound or batch screening with the trained model.
 8. Where possible, evaluate against a separate, independently sourced labelled dataset in **Model Evaluation**.
 9. Open **Reports & Export** to download the evaluation, prediction, and external-validation files.
-10. In Reports & Export, save a reproducible .mtproject archive. Later, open Datasets, upload the archive, and select Restore project and retrain model. The archive contains a curated CSV and JSON training settings—not executable Python objects—and retraining reproduces the workflow rather than loading a binary estimator snapshot.\n11. Preserve the original data, endpoint definition, and source provenance with every report.
+10. In Reports & Export, save a reproducible .mtproject archive. Later, open Datasets, upload the archive, and select Restore project and retrain model. The archive contains a curated CSV and JSON training settings—not executable Python objects—and retraining reproduces the workflow rather than loading a binary estimator snapshot.
+11. Preserve the original data, endpoint definition, and source provenance with every report.
 
 Do not combine unrelated assays or endpoints simply to increase dataset size. Continuous measurements such as IC50 are not directly supported by the current binary-classification workflow; a scientifically justified threshold is needed before binarization.
 
