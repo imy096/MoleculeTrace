@@ -1764,14 +1764,16 @@ elif active_view == "Reports & Export":
         st.markdown("### Toxicity model")
         st.caption(
             f"Endpoint: {model_bundle['endpoint_name']} · Model: {model_bundle['model_type']} · "
-            f"Split: {model_bundle['split_strategy']}"
+            f"Split: {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}"
         )
         report_payload = {
             key: model_bundle[key]
             for key in [
                 "model_type", "endpoint_name", "endpoint_definition", "data_source",
                 "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
-                "split_strategy", "test_size_requested", "calibration_size_requested", "calibration_size",
+                "split_strategy", "split_grouping_method", "split_group_count",
+                "train_split_groups", "calibration_split_groups", "test_split_groups",
+                "test_size_requested", "calibration_size_requested", "calibration_size",
                 "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
                 "random_state", "metrics", "baseline_metrics", "feature_importance",
                 "feature_method_note", "dataset_counts", "train_size", "test_size",
