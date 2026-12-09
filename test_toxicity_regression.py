@@ -82,6 +82,9 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertEqual(result["units"], "arbitrary test units")
         self.assertTrue(np.isfinite(result["predicted_value"]))
         self.assertIn("nearest_training_similarity", result)
+        self.assertIn("training_similarity_reference_p05", result)
+        self.assertIn("applicability_domain_screen", result)
+        self.assertIsNotNone(bundle["applicability_domain"]["p05"])
         self.assertIn("warning", result)
 
     def test_invalid_structure_and_invalid_units_are_rejected(self):
