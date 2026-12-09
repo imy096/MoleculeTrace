@@ -15,7 +15,7 @@ import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from engine.extraction.document_loader import load_document
 
@@ -188,43 +188,77 @@ def choose_sample():
     return selected
 
 
-def _referer_for_url(url: str) -> str | None:
-    """Return a publisher Referer only for an exact, trusted HTTPS hostname."""
+TRUSTED_PDF_HOSTS = {
+    "journals.plos.org",
+    "public-pages-files-2025.frontiersin.org",
+    "www.frontiersin.org",
+    "link.springer.com",
+    "www.nature.com",
+    "www.mdpi.com",
+}
+
+TRUSTED_REFERERS = {
+    "link.springer.com": "https://link.springer.com/",
+    "www.mdpi.com": "https://www.mdpi.com/",
+    "www.frontiersin.org": "https://www.frontiersin.org/",
+    "public-pages-files-2025.frontiersin.org": "https://www.frontiersin.org/",
+}
+
+
+def _validate_pdf_url(url: str):
+    """Accept only HTTPS URLs on the benchmark's exact publisher allowlist."""
     try:
         parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").lower().rstrip(".")
+        port = parsed.port
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Benchmark URL is malformed.") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or hostname not in TRUSTED_PDF_HOSTS
+        or parsed.username
+        or parsed.password
+        or port not in (None, 443)
+        or parsed.fragment
+    ):
+        raise ValueError("Benchmark URL is outside the trusted HTTPS publisher allowlist.")
+    return parsed, hostname
+
+
+def _referer_for_url(url: str) -> str | None:
+    """Return a publisher Referer only for a validated HTTPS hostname."""
+    try:
+        _parsed, hostname = _validate_pdf_url(url)
     except ValueError:
         return None
+    return TRUSTED_REFERERS.get(hostname)
 
-    if parsed.scheme.lower() != "https" or parsed.username or parsed.password:
-        return None
 
-    hostname = (parsed.hostname or "").lower().rstrip(".")
-    trusted_referers = {
-        "link.springer.com": "https://link.springer.com/",
-        "www.mdpi.com": "https://www.mdpi.com/",
-        "www.frontiersin.org": "https://www.frontiersin.org/",
-        "public-pages-files-2025.frontiersin.org": "https://www.frontiersin.org/",
-    }
-    return trusted_referers.get(hostname)
+class _TrustedRedirectHandler(HTTPRedirectHandler):
+    """Reject redirects that leave the fixed HTTPS publisher allowlist."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_pdf_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def download_pdf(url: str) -> bytes:
+    _validate_pdf_url(url)
     headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept": "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
+        "User-Agent": "MoleculeTrace document-ingestion benchmark/1.0 (public PDF parser quality check)",
+        "Accept": "application/pdf,application/octet-stream;q=0.9",
         "Accept-Language": "en-US,en;q=0.9",
     }
     referer = _referer_for_url(url)
     if referer:
         headers["Referer"] = referer
     request = Request(url, headers=headers)
+    opener = build_opener(_TrustedRedirectHandler())
     last_error = None
     for attempt in range(4):
         try:
-            with urlopen(request, timeout=75) as response:
+            with opener.open(request, timeout=75) as response:
+                _validate_pdf_url(response.geturl())
                 data = response.read(MAX_PDF_BYTES + 1)
             if len(data) > MAX_PDF_BYTES:
                 raise ValueError("PDF exceeds the 45 MB benchmark limit")

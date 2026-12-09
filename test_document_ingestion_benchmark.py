@@ -109,6 +109,35 @@ class DocumentIngestionBenchmarkTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("different page records", result["error"])
 
+    def test_pdf_url_requires_an_exact_trusted_https_hostname(self):
+        parsed, hostname = benchmark._validate_pdf_url("https://link.springer.com/content/example.pdf")
+        self.assertEqual(parsed.scheme, "https")
+        self.assertEqual(hostname, "link.springer.com")
+        for rejected in (
+            "http://link.springer.com/example.pdf",
+            "https://link.springer.com.evil.example/example.pdf",
+            "https://evil-link.springer.com/example.pdf",
+            "https://user:pass@link.springer.com/example.pdf",
+            "https://link.springer.com:8443/example.pdf",
+            "https://link.springer.com/example.pdf#fragment",
+        ):
+            with self.subTest(url=rejected):
+                with self.assertRaises(ValueError):
+                    benchmark._validate_pdf_url(rejected)
+
+    def test_pdf_redirect_handler_rejects_untrusted_destination(self):
+        from urllib.request import Request
+
+        handler = benchmark._TrustedRedirectHandler()
+        request = Request("https://link.springer.com/source.pdf")
+        with self.assertRaisesRegex(ValueError, "trusted HTTPS publisher allowlist"):
+            handler.redirect_request(request, None, 302, "Found", {}, "https://attacker.example/redirected.pdf")
+
+    def test_referer_is_only_returned_for_validated_hosts(self):
+        self.assertEqual(benchmark._referer_for_url("https://link.springer.com/paper.pdf"), "https://link.springer.com/")
+        self.assertIsNone(benchmark._referer_for_url("https://link.springer.com.attacker.example/paper.pdf"))
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
