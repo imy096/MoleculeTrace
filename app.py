@@ -2405,7 +2405,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             st.subheader("1. Held-out model evaluation")
             st.markdown(
                 f"**Endpoint:** {model_bundle['endpoint_name']}  \n"
-                f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle['split_strategy']}  ·  "
+                f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}  ·  "
                 f"**Train/calibration/test:** {model_bundle['train_size']}/{model_bundle['calibration_size']}/{model_bundle['test_size']}"
             )
             if model_bundle.get("endpoint_definition"):
@@ -2423,10 +2423,11 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     hide_index=True,
                     use_container_width=True,
                 )
-                if prepared_dataset["counts"].get("acyclic_compounds_with_individual_scaffold_keys", 0):
+                if model_bundle.get("split_strategy") == "scaffold" and prepared_dataset["counts"].get("acyclic_compounds_with_individual_scaffold_keys", 0):
                     st.info(
                         "Acyclic molecules are assigned individual scaffold keys because their Bemis–Murcko scaffold is empty. "
-                        "Structurally related acyclic analogues may therefore still occur on both sides of a scaffold split."
+                        "Structurally related acyclic analogues may therefore still occur on both sides of a scaffold split. "
+                        "Consider Morgan similarity-cluster evaluation as a complementary split."
                     )
                 st.download_button(
                     "⬇️ Download curated canonical dataset (CSV)",
@@ -2818,8 +2819,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             f"Model: {regression_bundle['model_type']} · Split: {regression_bundle.get('split_grouping_method', regression_bundle['split_strategy'])}"
         )
         st.caption(
-            f"Regression metrics are calculated on the {regression_bundle.get('metric_scale', 'original measurement scale')}. "
-            "When log10 is selected, individual predictions and intervals are back-transformed to the original units."
+            "Held-out metrics are reported both on the original measurement scale and, when selected, on the log10 model scale. "
+            "Predictions and conformal interval bounds are back-transformed to the original units."
         )
         original_metrics = regression_bundle.get("metrics_original_scale", regression_bundle["metrics"])
         original_baseline_metrics = regression_bundle.get("baseline_metrics_original_scale", regression_bundle["baseline_metrics"])
