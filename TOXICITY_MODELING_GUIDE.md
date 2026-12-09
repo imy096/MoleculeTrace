@@ -1,8 +1,8 @@
-# MoleculeTrace 0.9.11 — Endpoint-specific toxicity modelling guide
+# MoleculeTrace 0.11.0 — Toxicology AI modelling guide
 
 ## Purpose
 
-The Datasets workspace is used to prepare an endpoint-specific QSAR model from experimental labels supplied by the researcher. Model Evaluation is used to inspect held-out performance and run independent external validation. Toxicity Prediction is used for single-compound and batch screening. MoleculeTrace does not include a pre-trained universal toxicity model or fabricated training data. In the hosted version, uploaded datasets are processed on the hosting server and remain in the active session. Do not upload confidential or unpublished datasets.
+The Toxicology AI workspace contains four tabs: Binary QSAR for endpoint classification, Quantitative QSAR for numeric endpoint regression, Literature evidence for source-linked extraction, and Structural alerts for user-supplied SMARTS rules. Single and batch prediction and independent external validation are available within the corresponding QSAR tab. MoleculeTrace does not include a pre-trained universal toxicity model or fabricated training data. In the hosted version, uploaded datasets are processed on the hosting server and remain in the active session. Do not upload confidential or unpublished datasets.
 
 ## 1. Prepare an endpoint-consistent dataset
 
@@ -29,7 +29,7 @@ The application validates SMILES, canonicalizes structures, removes invalid rows
 
 The Molecular Analyzer also reports QED (a heuristic drug-likeness score), rotatable bonds, ring counts, aromatic rings, Fraction Csp3 and formal charge. QED is not an efficacy or safety prediction.
 
-## 2. Train and evaluate in Datasets and Model Evaluation
+## 2. Train and evaluate in Toxicology AI
 
 The current workflow supports binary classification using:
 
@@ -52,7 +52,7 @@ MoleculeTrace also reserves a separate calibration partition (15% by default) an
 
 ## 2A. Quantitative endpoint regression
 
-Use the separate **Quantitative endpoint regression** expander in Datasets when the experimental endpoint is a continuous numeric measurement rather than a binary class. Upload a UTF-8 CSV containing a SMILES column and a numeric measurement column. Record the endpoint name, assay definition, source/DOI, and one consistent unit.
+Use the **Quantitative QSAR** tab in Toxicology AI when the experimental endpoint is a continuous numeric measurement rather than a binary class. Upload a UTF-8 CSV containing a SMILES column and a numeric measurement column. Record the endpoint name, assay definition, source/DOI, and one consistent unit.
 
 The regression workflow:
 - Rejects invalid SMILES, missing/non-numeric values, non-finite values and non-positive values when log10 transformation is selected.
@@ -71,12 +71,12 @@ The numeric endpoint, assay context and measurement units must be harmonized bef
 
 ### Quantitative regression project archive
 
-After training, Reports & Export can save a .mtregproject archive. It contains a curated numeric dataset and JSON training settings with a SHA-256 integrity check. It contains no executable pickle/joblib object. Restore it from Datasets to validate the archive and retrain the model. It preserves the curated measurements and configuration, not the fitted estimator binary or excluded raw rows.
-## 3. Independent external validation in Model Evaluation
+After training, the Quantitative QSAR tab can save a .mtregproject archive. It contains a curated numeric dataset and JSON training settings with a SHA-256 integrity check. It contains no executable pickle/joblib object. Restore it from the Quantitative QSAR tab to validate the archive and retrain the model. It preserves the curated measurements and configuration, not the fitted estimator binary or excluded raw rows.
+## 3. Independent external validation in Toxicology AI
 
 After training, upload a separate labelled CSV from an independent experiment, publication or dataset release. Select its SMILES and label columns and map the external positive/negative labels to the model endpoint. MoleculeTrace canonicalizes structures and excludes exact canonical SMILES already present anywhere in the model development dataset (training, calibration or internal test). Same-label duplicates are collapsed; conflicting duplicate structures are excluded. The report includes held-out metrics, conformal prediction-set coverage, nearest-training Tanimoto similarity and per-compound predictions. Exact-structure exclusion does not establish study-level, assay-level, source-level or scaffold-level independence. Researchers must verify endpoint harmonization and provenance. Small external datasets produce unstable estimates.
 
-## 4. Interpret a prediction in Toxicity Prediction
+## 4. Interpret predictions in Binary QSAR
 
 For each query compound, MoleculeTrace reports:
 
@@ -87,7 +87,7 @@ For each query compound, MoleculeTrace reports:
 - A user-selected similarity screening threshold (not a validated applicability-domain boundary).
 - Standard deviation of tree-level scores (ensemble disagreement, not a calibrated uncertainty interval).
 
-The model's endpoint, assay definition, label mapping, data source and split method must accompany any prediction report. Use Reports & Export to collect the current model's evaluation and prediction files. Conformal coverage may deteriorate under chemical distribution shift, especially across scaffolds. Predictions outside the training domain should be treated cautiously.
+The model's endpoint, assay definition, label mapping, data source and split method must accompany any prediction report. Use the download controls in the active QSAR tab to export evaluation reports, curated data, project archives, and prediction CSV files. Conformal coverage may deteriorate under chemical distribution shift, especially across scaffolds. Predictions outside the training domain should be treated cautiously.
 
 ## 5. Feature analysis
 
@@ -117,15 +117,23 @@ Document Intelligence can identify candidate mentions of terms such as IC50, EC5
 - Single/batch prediction CSV: model scores, class decisions, nearest-neighbour information and warnings.
 - Literature toxicity evidence CSV: candidate endpoint/keyword mentions with quotations and source locations.
 
-Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation JSON/PDF exports are reports, not fitted estimators.
+Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation PDF/CSV exports are reports, not fitted estimators.
 
 ## 8A. Research dataset provenance audit
 
-The Datasets workspace includes a separate **Research dataset provenance and consistency audit**. It accepts binary labels or continuous numeric measurements and can inspect optional study/source, assay/protocol, unit and publication-reference columns.
+The Binary and Quantitative QSAR tabs include a **Research dataset provenance and consistency audit**. It accepts binary labels or continuous numeric measurements and can inspect optional study/source, assay/protocol, unit and publication-reference columns.
 
 The audit reports invalid or missing structures and endpoints, repeated canonical structures, compounds appearing in multiple study identifiers, conflicting binary labels, multiple continuous measurements, missing metadata and mixed unit or assay identifiers. Use it before model training to identify records that require source-level review.
 
 This is a metadata and consistency screen only. It does not resolve conflicting assay definitions, determine whether repeated measurements are valid replicates, perform unit conversions, establish independent study cohorts, infer causal relationships, or certify predictive validity. A warning-free result must not be described as scientifically validated. Preserve the original source files and document all manual curation decisions.
+
+## 8B. Literature toxicity evidence and candidate compound mentions
+
+Open Document Intelligence and upload a research paper or supplementary file. The extraction layer searches each source segment for configured toxicity endpoint terms and toxicity-related keywords. Each candidate retains the source quotation and available page or segment location.
+
+The extractor also checks the same sentence against the curated chemical-alias dictionary used by the procedure-extraction engine. When a configured alias is recognized, it records the normalized candidate chemical name and marks the association as **same-sentence candidate only**. This does not establish that the reported endpoint or numeric value belongs to that chemical, and it is not comprehensive chemical named-entity recognition. Unrecognized chemical names and structures may be missed. Every candidate must be checked against the original paper and its tables or supplementary information.
+
+The Literature evidence tab in Toxicology AI displays records with recognized chemical-name mentions by default. Turn off the filter to inspect endpoint-only records. Exported CSV files retain the quotation, page location, endpoint mention, candidate value/unit, and candidate chemical names.
 
 ## 9. Scientific limitations
 
@@ -146,12 +154,12 @@ The combination of machine-learning output, source-attributed structural alerts,
 
 ## Reproducible model project files (0.9.9)
 
-After training, open Reports & Export and select "Save reproducible model project (.mtproject)". The archive contains:
+After binary model training, open the Binary QSAR tab and select "Save reproducible QSAR project (.mtproject)". The archive contains:
 
 - project.json: endpoint definition, data source, positive/negative label mapping, model family selection, split strategy, test/calibration fractions, conformal alpha, random seed, schema version, and dataset checksum.
 - dataset.csv: the curated canonical structures and endpoint labels actually used for training.
 
-The archive deliberately contains JSON and CSV only. It does not deserialize Python pickle/joblib objects and does not contain a binary snapshot of the fitted estimator. To restore a project, open Datasets, upload the .mtproject file, and select "Restore project and retrain model". MoleculeTrace validates the archive structure, schema, dataset checksum, compound count, labels, and molecular structures before repeating the recorded training workflow.
+The archive deliberately contains JSON and CSV only. It does not deserialize Python pickle/joblib objects and does not contain a binary snapshot of the fitted estimator. To restore a binary project, open Toxicology AI > Binary QSAR, upload the .mtproject file, and select "Validate and retrain saved project". MoleculeTrace validates the archive structure, schema, dataset checksum, compound count, labels, and molecular structures before repeating the recorded training workflow.
 
 The project archive preserves the curated training input and training configuration. It does not preserve excluded invalid rows, conflicting duplicates, the original raw upload, or the fitted model binary. Keep the original experimental dataset and source publication separately. Reproducibility across different library versions or platforms is not guaranteed; use the Python version and dependency versions recorded by the release, and compare the newly generated held-out metrics with the saved report.
 
