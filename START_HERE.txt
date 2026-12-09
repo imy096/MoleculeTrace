@@ -1,18 +1,28 @@
-MoleculeTrace 0.9.11 — START HERE
+MoleculeTrace 0.9.12 — START HERE
 
-1. Extract this ZIP into a normal Windows folder (for example C:\\MoleculeTrace_0.9.11).
-2. Use 64-bit Python 3.12 (the CI-validated runtime) and run INSTALL_MOLECULETRACE.cmd.
-3. Wait for dependency installation, compilation, all regression tests, and the dependency check to finish.
-4. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
-5. Use the Menu/Hide button to show or close the original illustrated navigation.
-6. For molecular analysis, open Molecular Analyzer. For document extraction, open Document Intelligence.
-7. For endpoint-specific research modelling, open Datasets and upload a properly curated dataset with SMILES and one binary endpoint or continuous numeric measurement.
-8. In Reports & Export, save the reproducible binary project (.mtproject) or quantitative project (.mtregproject). Later, open Datasets and restore the matching project to validate its checksum and retrain using the recorded settings.
-9. Use Morgan similarity-cluster evaluation when you need an analogue-aware alternative to Bemis–Murcko scaffold splitting. It uses Morgan radius-2 fingerprints and Tanimoto 0.60, and is limited to 2,000 compounds.
-10. Read README.md, TOXICITY_MODELING_GUIDE.md, and DEPLOYMENT_GUIDE.md before sharing the application or interpreting model outputs.
+SCOPE
+This release includes molecular structure inspection, scientific document ingestion and OCR, source-linked procedure review, and PDF/CSV/JSON document exports. Predictive toxicity modelling and harmful-substance ranking are not included in this distribution.
 
-The .mtproject and .mtregproject files contain only JSON metadata and curated CSV datasets. It does not contain executable pickle/joblib objects. Restoring a project retrains the model; these archives are not binary snapshots of fitted estimators. Keep the project file and original experimental source data together for reproducibility.
+WINDOWS QUICK START
+1. Extract the Windows source ZIP into a normal folder, for example C:\MoleculeTrace_0.9.12.
+2. Install 64-bit Python 3.12.
+3. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation, compilation, safe regression tests, and dependency checks.
+4. Run RUN_MOLECULETRACE.cmd.
+5. Open http://localhost:8501 in your browser.
+6. For scanned-page OCR, run INSTALL_TESSERACT_OCR.cmd and install the needed language data.
 
-No pre-trained toxicity model or fabricated experimental dataset is included. Model results are endpoint-specific research estimates, not safety determinations or regulatory classifications.
+WORKSPACES
+- Workspace: entry point and navigation.
+- Molecular Analyzer: RDKit structure parsing, descriptors, 2D depiction, JSON export.
+- Document Intelligence: multi-format ingestion, OCR, candidate procedure extraction, source quotations and review.
+- Reports & Export: document PDF, evidence CSV, and session JSON.
+- About & Methods: methods, scope, privacy, and limitations.
 
-The hosted anonymous Streamlit session is temporary. Download project files and reports before leaving. Use the local Windows application for confidential or unpublished data.
+IMPORTANT
+- A valid SMILES or calculated descriptor does not establish safety or efficacy.
+- Extracted procedures and quotations are candidates. Check them against the original source.
+- The hosted anonymous app processes uploaded files on the hosting server. Do not upload confidential, unpublished, personal, regulated, or access-restricted material to a public hosted instance.
+- Download important outputs before closing the browser. Session results are temporary.
+- The Windows bundle is a source distribution with an installer, not a standalone executable.
+
+Read README.md and DEPLOYMENT_GUIDE.md for details.
