@@ -3,81 +3,37 @@ import unittest
 
 from streamlit.testing.v1 import AppTest
 
-
 ROOT = Path(__file__).resolve().parent
+APP_SOURCE = (ROOT / "app.py").read_text(encoding="utf-8")
 
-
-class MoleculeTraceStreamlitSmokeTests(unittest.TestCase):
-    def test_all_eight_sidebar_workspaces_render(self):
+class MoleculeTraceDocumentWorkbenchTests(unittest.TestCase):
+    def test_four_workspaces_render_without_exceptions(self):
         app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
-        self.assertEqual(len(app.exception), 0, "Initial Workspace render raised an exception.")
+        self.assertEqual(len(app.exception), 0)
+        for page in ("Workspace", "Document Intelligence", "Reports & Export", "About & Methods"):
+            with self.subTest(page=page):
+                app.radio[0].set_value(page).run()
+                self.assertEqual(len(app.exception), 0)
+                self.assertEqual(app.session_state["mt_navigation_v100"], page)
 
-        routes = [
-            ("Workspace", "mt_sidebar_nav_v095_workspace", "A practical workbench for molecular research"),
-            ("Molecular Analysis", "mt_sidebar_nav_v095_molecular_analysis", "Analyze a molecule"),
-            ("Document Intelligence", "mt_sidebar_nav_v095_document_intelligence", "Scientific document intelligence"),
-            ("Toxicity Prediction", "mt_sidebar_nav_v095_toxicity_prediction", "Screen compounds with a trained endpoint model"),
-            ("Model Evaluation", "mt_sidebar_nav_v095_model_evaluation", "Assess model performance"),
-            ("Datasets", "mt_sidebar_nav_v095_datasets", "Prepare a labelled research dataset"),
-            ("Reports & Export", "mt_sidebar_nav_v095_reports_export", "Reports and export centre"),
-            ("About & Methods", "mt_sidebar_nav_v095_about_methods", "About MoleculeTrace"),
-        ]
+    def test_retired_chemistry_features_are_not_loaded_by_the_app(self):
+        for token in ("engine.chemistry", "extract_procedures", "procedure_extractor", "train_toxicity_model", "Toxicity Prediction", "SMILES", "RDKit"):
+            self.assertNotIn(token.casefold(), APP_SOURCE.casefold())
 
-        for destination, button_key, expected_heading in routes:
-            with self.subTest(destination=destination):
-                button = next(
-                    (item for item in app.button if item.key == button_key),
-                    None,
-                )
-                self.assertIsNotNone(button, f"Sidebar button not found: {button_key}")
-                button.click().run()
-                self.assertEqual(
-                    app.session_state["mt_active_nav_v096"],
-                    destination,
-                    f"Sidebar did not navigate to {destination}.",
-                )
-                self.assertEqual(
-                    len(app.exception),
-                    0,
-                    f"The {destination} workspace raised a Streamlit exception.",
-                )
-                self.assertIn(
-                    expected_heading,
-                    [element.value for element in app.subheader],
-                    f"The {destination} button did not render its own workspace content.",
-                )
+    def test_two_app_sessions_have_independent_document_state(self):
+        first = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+        second = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+        first.session_state["mt_document_record_v100"] = {"file_name": "private-session-one.txt"}
+        first.run()
+        second.run()
+        self.assertIn("mt_document_record_v100", first.session_state)
+        self.assertNotIn("mt_document_record_v100", second.session_state)
 
-    def test_reports_page_builds_document_exports_from_current_session_data(self):
+    def test_document_page_has_upload_control(self):
         app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45)
-        app.session_state["mt_active_nav_v096"] = "Reports & Export"
-        app.session_state["moleculetrace_document_report_v096"] = {
-            "file_name": "quality_check_fixture.pdf",
-            "document_summary": {
-                "characters_extracted": 42,
-                "segments": 1,
-                "pdf_pages": 1,
-                "ocr_segments": 0,
-                "two_column_pages": 0,
-                "reading_order_methods": {"native_coordinate_order": 1},
-                "extraction_modes": {"native_text": 1},
-                "ingestion_warnings": [],
-            },
-            "candidate_procedures": [],
-            "full_text": "[PDF page 1]\\nSynthetic report integration fixture.",
-            "export_result": {
-                "export_type": "moleculetrace_session",
-                "file_name": "quality_check_fixture.pdf",
-                "segments": [{"page": 1, "text": "Synthetic report integration fixture."}],
-                "candidate_procedures": [],
-            },
-        }
-        app.run()
-        self.assertEqual(
-            len(app.exception),
-            0,
-            "Reports & Export failed while generating document PDF/CSV/JSON downloads.",
-        )
-
+        app.radio[0].set_value("Document Intelligence").run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertTrue(any(item.label == "Choose a document" for item in app.file_uploader))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

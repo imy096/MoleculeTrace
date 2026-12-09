@@ -1,12 +1,8 @@
-# Runtime dependencies for MoleculeTrace 0.9.6.
-# This is the single dependency manifest for local and Streamlit Community Cloud installs.
+# Runtime dependencies for MoleculeTrace 1.0.0 document workbench.
 streamlit==1.67.0
-numpy>=2.0,<3
 PyMuPDF==2.1
 python-docx==1.2.0
-rdkit==2026.9.2
 python-pptx==1.0.2
 openpyxl==3.1.5
 reportlab==5.1.0
 Pillow==13.0.0
-scikit-learn>=1.8,<2.0

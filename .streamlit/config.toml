@@ -11,7 +11,7 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
-showErrorDetails = "type"
+showErrorDetails = "none"
 
 [theme]
 base = "light"
