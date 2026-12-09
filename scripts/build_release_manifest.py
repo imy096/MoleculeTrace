@@ -27,6 +27,8 @@ EXCLUDED_DISTRIBUTION_PATHS = {
     "test_model_selection.py",
     "test_model_project.py",
     "test_regression_project.py",
+    "engine/chemistry/research_validation.py",
+    "test_research_validation.py",
 }
 
 
