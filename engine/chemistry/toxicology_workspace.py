@@ -160,7 +160,7 @@ def _render_binary(app_version: str) -> None:
     )
 
     with st.expander("Restore a saved binary QSAR project", expanded=False):
-        project_file = st.file_uploader("MoleculeTrace model project (.mtmodelproject)", type=["mtmodelproject"], key="mt_tox_binary_restore")
+        project_file = st.file_uploader("MoleculeTrace model project (.mtproject)", type=["mtproject"], key="mt_tox_binary_restore")
         if project_file is not None and st.button("Validate and retrain saved project", key="mt_tox_binary_restore_run"):
             try:
                 restored = read_model_project(project_file.getvalue())
@@ -304,7 +304,7 @@ def _render_binary(app_version: str) -> None:
             st.download_button(
                 "Save reproducible QSAR project",
                 project_bytes,
-                "moleculetrace_binary_qsar.mtmodelproject",
+                "moleculetrace_binary_qsar.mtproject",
                 "application/zip",
                 key="mt_tox_binary_project_export",
             )
