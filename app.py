@@ -2317,6 +2317,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
         )
     model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
     prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
+    regression_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
+    regression_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
     
 
     if active_view == "Datasets":
