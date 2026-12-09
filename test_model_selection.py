@@ -89,7 +89,7 @@ class ClassifierSelectionTests(unittest.TestCase):
     def test_scaffold_mode_does_not_silently_fall_back_when_groups_are_insufficient(self):
         _, y, _ = self.fixture()
         groups = np.asarray(["one_scaffold"] * len(y), dtype=object)
-        with self.assertRaisesRegex(ValueError, "distinct training scaffolds"):
+        with self.assertRaisesRegex(ValueError, "distinct training groups"):
             _build_cv_splits(y, groups, "scaffold", random_state=11)
 
 
