@@ -1,7 +1,7 @@
 import unittest
 from collections import Counter
 
-from scripts import article_benchmark, article_stress_benchmark
+from scripts import article_benchmark, article_stress_benchmark, document_ingestion_benchmark
 
 
 class RandomizedBenchmarkSamplingTests(unittest.TestCase):
@@ -34,6 +34,48 @@ class RandomizedBenchmarkSamplingTests(unittest.TestCase):
 
     def test_document_stress_sample_is_seeded_and_stratified(self):
         self._assert_sampling_contract(article_stress_benchmark)
+
+
+
+class PublisherRefererValidationTests(unittest.TestCase):
+    def test_article_benchmark_referer_requires_exact_https_host(self):
+        self.assertEqual(
+            article_benchmark._referer_for_url("https://link.springer.com/article/example"),
+            "https://link.springer.com/",
+        )
+        self.assertIsNone(
+            article_benchmark._referer_for_url("https://evil.example/link.springer.com/article"),
+        )
+        self.assertIsNone(
+            article_benchmark._referer_for_url("https://link.springer.com.evil.example/article"),
+        )
+        self.assertIsNone(
+            article_benchmark._referer_for_url("http://link.springer.com/article"),
+        )
+        self.assertIsNone(
+            article_benchmark._referer_for_url("https://user@link.springer.com.evil.example/article"),
+        )
+
+    def test_document_benchmark_referer_requires_exact_https_host(self):
+        self.assertEqual(
+            document_ingestion_benchmark._referer_for_url("https://www.frontiersin.org/article/example"),
+            "https://www.frontiersin.org/",
+        )
+        self.assertEqual(
+            document_ingestion_benchmark._referer_for_url(
+                "https://public-pages-files-2025.frontiersin.org/example.pdf"
+            ),
+            "https://www.frontiersin.org/",
+        )
+        self.assertIsNone(
+            document_ingestion_benchmark._referer_for_url("https://evil.example/frontiersin.org/article"),
+        )
+        self.assertIsNone(
+            document_ingestion_benchmark._referer_for_url("https://www.frontiersin.org.evil.example/article"),
+        )
+        self.assertIsNone(
+            document_ingestion_benchmark._referer_for_url("http://www.frontiersin.org/article"),
+        )
 
 
 if __name__ == "__main__":
