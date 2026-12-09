@@ -108,3 +108,17 @@ MoleculeTrace is a research-support application, not a regulatory QSAR assessmen
 MoleculeTrace is an independent project and is not affiliated with or endorsed by the Volkamer Lab, Saarland University, ECHA or OECD.
 
 The combination of machine-learning output, source-attributed structural alerts, nearest-neighbour read-across and conformal prediction is conceptually aligned with the complementary strategy described for KnowTox; MoleculeTrace does not reproduce the KnowTox pipeline or its trained models.
+
+
+## Reproducible model project files (0.9.8)
+
+After training, open Reports & Export and select "Save reproducible model project (.mtproject)". The archive contains:
+
+- project.json: endpoint definition, data source, positive/negative label mapping, model family selection, split strategy, test/calibration fractions, conformal alpha, random seed, schema version, and dataset checksum.
+- dataset.csv: the curated canonical structures and endpoint labels actually used for training.
+
+The archive deliberately contains JSON and CSV only. It does not deserialize Python pickle/joblib objects and does not contain a binary snapshot of the fitted estimator. To restore a project, open Datasets, upload the .mtproject file, and select "Restore project and retrain model". MoleculeTrace validates the archive structure, schema, dataset checksum, compound count, labels, and molecular structures before repeating the recorded training workflow.
+
+The project archive preserves the curated training input and training configuration. It does not preserve excluded invalid rows, conflicting duplicates, the original raw upload, or the fitted model binary. Keep the original experimental dataset and source publication separately. Reproducibility across different library versions or platforms is not guaranteed; use the Python version and dependency versions recorded by the release, and compare the newly generated held-out metrics with the saved report.
+
+A saved project is a research workflow record, not evidence that the model is scientifically valid. External validation on a separate, appropriately curated dataset remains necessary.
