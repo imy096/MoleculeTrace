@@ -18,6 +18,7 @@ from rdkit import Chem, DataStructs
 from rdkit.Chem import Descriptors, Lipinski, rdMolDescriptors
 from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
+from rdkit.ML.Cluster import Butina
 
 try:
     from engine.chemistry.model_selection import select_classifier
@@ -280,6 +281,60 @@ def featurize_molecules(molecules: Iterable[Any]) -> np.ndarray:
     return np.vstack(rows)
 
 
+def morgan_similarity_cluster_groups(
+    molecules: Iterable[Any],
+    *,
+    similarity_threshold: float = 0.60,
+    max_compounds: int = 2000,
+) -> list[str]:
+    """Create deterministic Butina groups from Morgan radius-2 Tanimoto distances.
+
+    This is an optional analogue-aware split aid, not a chemical equivalence
+    definition. Butina uses leader-centred clusters; inspect cross-partition
+    similarities and retain endpoint-specific scientific judgement.
+    """
+    molecule_list = list(molecules)
+    if not molecule_list:
+        raise ValueError("No molecular structures were supplied for similarity clustering.")
+    if not 0.0 < float(similarity_threshold) <= 1.0:
+        raise ValueError("Morgan similarity threshold must be greater than 0 and at most 1.")
+    if len(molecule_list) > int(max_compounds):
+        raise ValueError(
+            f"Morgan similarity clustering is limited to {int(max_compounds)} unique compounds "
+            "because pairwise fingerprint distances require quadratic memory. Use scaffold "
+            "evaluation or a smaller curated subset."
+        )
+    fingerprints = []
+    for molecule in molecule_list:
+        if molecule is None:
+            raise ValueError("Similarity clustering cannot include an invalid molecular structure.")
+        fingerprints.append(_MORGAN.GetFingerprint(molecule))
+    if len(fingerprints) == 1:
+        return ["MORGAN_CLUSTER_00000"]
+
+    distances = []
+    for index in range(1, len(fingerprints)):
+        similarities = DataStructs.BulkTanimotoSimilarity(
+            fingerprints[index], fingerprints[:index]
+        )
+        distances.extend(1.0 - float(value) for value in similarities)
+    clusters = Butina.ClusterData(
+        distances,
+        len(fingerprints),
+        1.0 - float(similarity_threshold),
+        isDistData=True,
+        reordering=False,
+    )
+    labels = [""] * len(fingerprints)
+    for cluster_index, cluster in enumerate(clusters):
+        group = f"MORGAN_CLUSTER_{cluster_index:05d}"
+        for molecule_index in cluster:
+            labels[int(molecule_index)] = group
+    if any(not label for label in labels):
+        raise RuntimeError("Morgan similarity clustering did not assign every compound to a group.")
+    return labels
+
+
 def _make_three_way_split(
     y: np.ndarray,
     groups: np.ndarray,
@@ -316,12 +371,13 @@ def _make_three_way_split(
             ) from exc
         return train_idx, calibration_idx, test_idx
 
-    if strategy != "scaffold":
-        raise ValueError("Split strategy must be 'scaffold' or 'random_stratified'.")
+    if strategy not in {"scaffold", "similarity_cluster"}:
+        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster' or 'random_stratified'.")
 
     if len(set(groups)) < 4:
+        group_name = "Morgan similarity clusters" if strategy == "similarity_cluster" else "Bemis–Murcko scaffold groups"
         raise ValueError(
-            "At least four distinct Bemis–Murcko scaffold groups are needed for a three-way scaffold split."
+            f"At least four distinct {group_name} are needed for a three-way grouped split."
         )
 
     relative_calibration_size = calibration_size / (1.0 - test_size)
@@ -365,8 +421,8 @@ def _make_three_way_split(
 
     if not candidates:
         raise ValueError(
-            "A valid three-way scaffold split could not retain both classes in train, calibration and test. "
-            "This can happen when one class is concentrated in too few scaffolds. Add more chemically diverse "
+            "A valid three-way grouped split could not retain both classes in train, calibration and test. "
+            "This can happen when one class is concentrated in too few chemical groups. Add more diverse "
             "compounds or explicitly choose the random stratified split."
         )
     _, train_idx, calibration_idx, test_idx = min(candidates, key=lambda item: item[0])
@@ -483,10 +539,19 @@ def train_toxicity_model(
         raise ValueError("Conformal alpha must be between 0.01 and 0.50.")
     records = prepared["records"]
     y = np.asarray([item["label"] for item in records], dtype=np.int8)
-    groups = np.asarray([item["scaffold"] for item in records], dtype=object)
+    scaffold_groups = np.asarray([item["scaffold"] for item in records], dtype=object)
+    if split_strategy == "similarity_cluster":
+        split_groups = np.asarray(
+            morgan_similarity_cluster_groups(item["molecule"] for item in records),
+            dtype=object,
+        )
+    elif split_strategy in {"scaffold", "random_stratified"}:
+        split_groups = scaffold_groups
+    else:
+        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster' or 'random_stratified'.")
     X = featurize_molecules(item["molecule"] for item in records)
     train_idx, calibration_idx, test_idx = _make_three_way_split(
-        y, groups, split_strategy, test_size, calibration_size, random_state
+        y, split_groups, split_strategy, test_size, calibration_size, random_state
     )
 
     requested_model_type = model_type
@@ -494,7 +559,7 @@ def train_toxicity_model(
         requested_model_type,
         X[train_idx],
         y[train_idx],
-        groups=(groups[train_idx] if split_strategy == "scaffold" else None),
+        groups=(split_groups[train_idx] if split_strategy in {"scaffold", "similarity_cluster"} else None),
         split_strategy=split_strategy,
         random_state=random_state,
     )
@@ -541,9 +606,12 @@ def train_toxicity_model(
     training_fps = [_MORGAN.GetFingerprint(records[i]["molecule"]) for i in train_idx]
     training_smiles = [records[i]["canonical_smiles"] for i in train_idx]
     training_labels = [int(y[i]) for i in train_idx]
-    training_scaffolds = [str(groups[i]) for i in train_idx]
-    calibration_scaffolds = [str(groups[i]) for i in calibration_idx]
-    test_scaffolds = [str(groups[i]) for i in test_idx]
+    training_scaffolds = [str(scaffold_groups[i]) for i in train_idx]
+    calibration_scaffolds = [str(scaffold_groups[i]) for i in calibration_idx]
+    test_scaffolds = [str(scaffold_groups[i]) for i in test_idx]
+    train_split_groups = [str(split_groups[i]) for i in train_idx]
+    calibration_split_groups = [str(split_groups[i]) for i in calibration_idx]
+    test_split_groups = [str(split_groups[i]) for i in test_idx]
     test_prediction_sets = conformal_metrics["prediction_sets"]
 
     return {
@@ -562,6 +630,14 @@ def train_toxicity_model(
         "smiles_column": prepared.get("smiles_column"),
         "label_column": prepared.get("label_column"),
         "split_strategy": split_strategy,
+        "split_grouping_method": (
+            "Morgan radius-2 Butina clusters at Tanimoto threshold 0.60"
+            if split_strategy == "similarity_cluster"
+            else "Bemis–Murcko scaffold groups"
+            if split_strategy == "scaffold"
+            else "Random stratified compound split"
+        ),
+        "split_group_count": int(len(set(split_groups))) if split_strategy in {"scaffold", "similarity_cluster"} else None,
         "test_size_requested": float(test_size),
         "calibration_size_requested": float(calibration_size),
         "conformal_alpha": float(conformal_alpha),
@@ -599,6 +675,9 @@ def train_toxicity_model(
         "train_scaffolds": training_scaffolds,
         "calibration_scaffolds": calibration_scaffolds,
         "test_scaffolds": test_scaffolds,
+        "train_split_groups": train_split_groups,
+        "calibration_split_groups": calibration_split_groups,
+        "test_split_groups": test_split_groups,
         "train_fingerprints": training_fps,
         "test_predictions": [
             {
@@ -606,7 +685,8 @@ def train_toxicity_model(
                 "true_label": int(y[i]),
                 "model_score": float(prob),
                 "conformal_prediction_set": prediction_set,
-                "scaffold": str(groups[i]),
+                "scaffold": str(scaffold_groups[i]),
+                "split_group": str(split_groups[i]),
             }
             for i, prob, prediction_set in zip(test_idx, test_probabilities, test_prediction_sets)
         ],
