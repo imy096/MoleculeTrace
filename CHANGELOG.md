@@ -8,6 +8,12 @@
 - Aligned application, installer, launcher, dependency, and release-manifest versions.
 - Added generated SHA-256 release checksums and reproducible package metadata.
 
+## 0.9.7 — Multi-algorithm endpoint modelling
+- Added automatic comparison and tuning across six classifier families.
+- Added scaffold-aware cross-validation and endpoint-specific model selection.
+- Added probability calibration, conformal prediction diagnostics, and independent external validation.
+- Preserved the original eight-workspace watercolor research interface.
+
 ## 0.9.6 — Research workbench and public deployment preparation
 - Preserved the watercolor-and-ink interface, eight illustrated navigation icons, restrained header controls, and sidebar toggle.
 - Prepared Streamlit configuration for hosted execution without forcing a local-only address or port.
