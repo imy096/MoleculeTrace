@@ -78,6 +78,6 @@ jobs:
           name: MoleculeTrace ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            MoleculeTrace-0.9.8-Windows-Source.zip
+            MoleculeTrace-0.9.9-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
