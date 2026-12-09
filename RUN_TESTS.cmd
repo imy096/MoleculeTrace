@@ -6,7 +6,7 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 2
 )
-".venv\Scripts\python.exe" -m unittest discover -s . -p "test_*.py" -v
+".venv\Scripts\python.exe" scripts\run_safe_tests.py
 set "RESULT=%ERRORLEVEL%"
 echo.
 if "%RESULT%"=="0" (echo All tests passed.) else (echo Some tests failed.)

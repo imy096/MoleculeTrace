@@ -1,5 +1,15 @@
 # MoleculeTrace Changelog
 
+## 0.9.12 — Research workbench distribution scope
+- Limited application navigation to molecular structure inspection, scientific document intelligence, document reports, and methods.
+- Removed prediction, model-evaluation, model-training, and toxicity-evidence extraction routes from the distributed application interface.
+- Removed modelling imports and model-report controls from the Streamlit entry point.
+- Added a safe regression runner and excluded archived modelling modules and their dedicated tests from the Windows source distribution.
+- Updated release verification to reject excluded modelling modules in the distributable archive.
+- Updated quick-start, deployment, privacy, and scientific-scope documentation.
+- This release does not claim toxicity prediction or scientific validation.
+
+
 ## 0.9.11 — Study-level validation and research dataset quality control
 - Added a provenance and consistency audit for researcher-supplied binary and continuous endpoint datasets.
 - Added study/publication-level grouped evaluation for binary classification, keeping study-linked connected components disjoint across training, calibration, held-out test and grouped cross-validation.
