@@ -61,7 +61,7 @@ The regression workflow:
 - Reserves separate training, calibration and held-out test partitions. Calibration and test data are not used for model selection.
 - Reports held-out MAE, RMSE, R², Spearman correlation and median absolute error, alongside a median-prediction baseline.
 - Uses absolute calibration residuals to construct a split-conformal prediction interval. If the calibration sample is too small for a finite-sample quantile at the selected alpha, the app reports that no finite interval is available rather than inventing one.
-- Provides single-structure predictions with nearest-training Tanimoto similarity context and a warning when similarity to the available training data is low.
+- Provides single-structure predictions with nearest-training Tanimoto similarity context. It also reports the fifth percentile of leave-one-out nearest-neighbour similarities within the training partition as a dataset-specific screening reference; this is not a validated applicability-domain boundary or a guarantee of prediction quality.
 - Supports independent external regression evaluation. Exact canonical structures already present in the development dataset are excluded; this does not establish study-, assay-, publication- or scaffold-level independence.
 
 The numeric endpoint, assay context and measurement units must be harmonized before training. Do not mix IC50 values from different biological systems, exposure times, protocols or units without a documented conversion and scientific justification. A model trained on one endpoint does not become a universal toxicity model. A predicted numeric value is a research estimate, not a safety determination or an experimental result.
