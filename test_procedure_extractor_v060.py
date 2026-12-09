@@ -31,10 +31,10 @@ def make_segments(body, later_sections=None):
 
 
 class MoleculeTraceV060AccuracyRegressionTests(unittest.TestCase):
-    def test_engine_version_is_062(self):
+    def test_engine_version_is_065(self):
         self.assertEqual(ENGINE_VERSION, "0.6.5")
 
-    def test_application_version_is_099(self):
+    def test_application_version_is_010(self):
         app_path = Path(__file__).parent / "app.py"
         tree = ast.parse(app_path.read_text(encoding="utf-8"))
         version = next(
