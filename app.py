@@ -2145,8 +2145,16 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             )
                             split_strategy_label = st.selectbox(
                                 "Evaluation split",
-                                ["Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random stratified split"],
-                                help="Morgan similarity-cluster mode uses radius-2 fingerprints and Butina clustering at Tanimoto 0.60 to keep close analogues grouped. It is limited to 2,000 compounds because pairwise distances require quadratic memory. Scaffold mode can still place related acyclic analogues in different groups.",
+                                ["Study-level grouped split", "Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random stratified split"],
+                                help="Study-level mode keeps compounds from the same publication together and conservatively links studies sharing a compound. It requires complete study IDs and enough independent components. Morgan clustering is limited to 2,000 compounds.",
+                            )
+                            study_column_candidates = [header for header in dataset_headers if header.casefold() in {"study", "study_id", "publication", "publication_id", "source_id", "doi", "reference", "dataset_id"}]
+                            study_group_column = st.selectbox(
+                                "Study / publication ID column (required for study-level split)",
+                                [None, *dataset_headers],
+                                index=(dataset_headers.index(study_column_candidates[0]) + 1) if study_column_candidates else 0,
+                                format_func=lambda value: "Not supplied" if value is None else value,
+                                help="Use a stable identifier for the independent experimental study or publication, not a compound name or assay label.",
                             )
                             test_fraction = st.slider("Held-out test fraction", 0.15, 0.40, 0.25, 0.05)
                             conformal_alpha = st.slider(
@@ -2164,7 +2172,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             with st.spinner("Standardizing structures, comparing algorithms, tuning parameters and calibrating the selected model..."):
                                 dataset_rows = parse_csv_bytes(
                                     dataset_bytes,
-                                    selected_columns={smiles_column, label_column},
+                                    selected_columns={smiles_column, label_column} | ({study_group_column} if study_group_column else set()),
                                 )[1]
                                 prepared_dataset = prepare_binary_dataset(
                                     dataset_rows,
@@ -2172,6 +2180,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     label_column,
                                     positive_label,
                                     negative_label,
+                                    study_column=study_group_column,
                                 )
                                 model_bundle = train_toxicity_model(
                                     prepared_dataset,
@@ -2179,7 +2188,10 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     endpoint_definition=endpoint_definition,
                                     data_source=data_source,
                                     split_strategy=(
-                                        "scaffold" if split_strategy_label.startswith("Bemis") else "similarity_cluster" if split_strategy_label.startswith("Morgan") else "random_stratified"
+                                        "study" if split_strategy_label.startswith("Study") else
+                                        "scaffold" if split_strategy_label.startswith("Bemis") else
+                                        "similarity_cluster" if split_strategy_label.startswith("Morgan") else
+                                        "random_stratified"
                                     ),
                                     model_type=model_type,
                                     test_size=test_fraction,
