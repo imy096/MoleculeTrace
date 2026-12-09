@@ -4,6 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
+TOX_UI = (ROOT / "engine" / "chemistry" / "toxicology_workspace.py").read_text(encoding="utf-8")
 
 
 class HeaderNavigation096Tests(unittest.TestCase):
@@ -73,7 +74,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
     def test_toxicology_ai_workflow_is_imported_and_routed(self):
         self.assertIn("engine.chemistry.toxicity", APP)
         self.assertIn("render_toxicology_workspace", APP)
-        self.assertIn("train_toxicity_model", APP)
+        self.assertIn("train_toxicity_model", TOX_UI)
         self.assertIn('elif active_view == "Toxicology AI":', APP)
         self.assertIn("Molecular Learning Lab", APP)
 
