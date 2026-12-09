@@ -30,6 +30,7 @@ from engine.chemistry.toxicity import (
     train_toxicity_model,
 )
 from engine.chemistry.model_project import create_model_project, read_model_project
+from engine.chemistry.regression_project import create_regression_project, read_regression_project
 from engine.chemistry.toxicity_regression import (
     REGRESSION_AUTO_MODEL,
     REGRESSION_MODEL_NAMES,
@@ -1833,6 +1834,7 @@ elif active_view == "Reports & Export":
 
     regression_report_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
     regression_last_result = st.session_state.get("moleculetrace_toxicity_regression_last_prediction_v1")
+    regression_report_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
     if regression_report_bundle:
         has_output = True
         st.divider()
@@ -1854,6 +1856,23 @@ elif active_view == "Reports & Export":
             mime="application/json",
             key="download_regression_evaluation_json_v1",
         )
+        if regression_report_prepared:
+            try:
+                regression_project_bytes = create_regression_project(
+                    regression_report_prepared,
+                    regression_report_bundle,
+                    app_version=APP_VERSION,
+                )
+                st.download_button(
+                    "Save reproducible quantitative model project (.mtregproject)",
+                    data=regression_project_bytes,
+                    file_name="MoleculeTrace_quantitative_model_project.mtregproject",
+                    mime="application/zip",
+                    key="download_regression_project_v1",
+                    help="Stores curated numeric measurements and training settings, not executable Python objects. Restore it from Datasets to retrain.",
+                )
+            except Exception as regression_project_export_exc:
+                st.error(f"Regression project export failed: {regression_project_export_exc}")
     if regression_last_result and regression_last_result.get("valid"):
         has_output = True
         st.download_button(
@@ -2170,6 +2189,35 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             st.error(f"Dataset preparation or model training failed: {training_exc}")
             except Exception as dataset_exc:
                 st.error(f"Could not read the dataset: {dataset_exc}")
+
+        with st.expander("Restore a quantitative regression project", expanded=False):
+            st.caption("A .mtregproject archive contains curated numeric measurements and settings, not executable Python objects. Restore validates it and retrains the model.")
+            regression_project_upload = st.file_uploader(
+                "Open quantitative regression project (.mtregproject)",
+                type=["mtregproject"],
+                key="regression_project_restore_upload_v1",
+            )
+            if regression_project_upload is not None:
+                try:
+                    restored_regression_project = read_regression_project(regression_project_upload.getvalue())
+                    restored_regression_metadata = restored_regression_project["metadata"]
+                    st.caption(
+                        f"Project endpoint: {restored_regression_project['training_config']['endpoint_name']} · "
+                        f"Compounds: {restored_regression_metadata['curated_compounds']} · "
+                        f"Units: {restored_regression_project['training_config']['units']}."
+                    )
+                    if st.button("Restore project and retrain regression model", key="restore_regression_project_v1", use_container_width=True):
+                        with st.spinner("Validating the project and reproducing the quantitative regression workflow..."):
+                            restored_regression_bundle = train_regression_model(
+                                restored_regression_project["prepared_dataset"],
+                                **restored_regression_project["training_config"],
+                            )
+                        st.session_state["moleculetrace_toxicity_regression_model_v1"] = restored_regression_bundle
+                        st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = restored_regression_project["prepared_dataset"]
+                        st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
+                        st.success(f"Regression project restored. Selected algorithm: {restored_regression_bundle['model_type']}.")
+                except Exception as regression_project_exc:
+                    st.error(f"Could not restore this regression project: {regression_project_exc}")
 
         with st.expander("Quantitative endpoint regression (continuous experimental measurements)", expanded=False):
             st.caption(
