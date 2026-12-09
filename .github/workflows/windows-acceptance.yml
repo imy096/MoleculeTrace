@@ -1,0 +1,89 @@
+name: MoleculeTrace Windows acceptance
+
+on:
+  push:
+    branches: [main, release/reliability-hardening-0.9.8]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moleculetrace-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-acceptance:
+    name: Windows 10/11 x64 install, tests and app startup
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up validated Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Tesseract OCR
+        shell: powershell
+        run: choco install tesseract --yes --no-progress
+
+      - name: Run the actual Windows installer
+        shell: powershell
+        run: .\INSTALL_MOLECULETRACE.ps1
+
+      - name: Start the Streamlit application and check health endpoint
+        shell: powershell
+        run: |
+          $python = Join-Path $env:GITHUB_WORKSPACE ".venv\Scripts\python.exe"
+          $process = Start-Process -FilePath $python -ArgumentList @(
+            "-m", "streamlit", "run", "app.py",
+            "--server.headless", "true",
+            "--server.address", "127.0.0.1",
+            "--server.port", "8501"
+          ) -PassThru -WindowStyle Hidden
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 45; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $response = Invoke-WebRequest -Uri "http://127.0.0.1:8501/_stcore/health" -UseBasicParsing -TimeoutSec 3
+                if ($response.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
+              } catch {
+                if ($process.HasExited) {
+                  throw "Streamlit exited before the health endpoint became available."
+                }
+              }
+            }
+            if (-not $ready) {
+              throw "Streamlit did not become healthy within 90 seconds."
+            }
+            Write-Host "Streamlit health endpoint returned HTTP 200."
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
+
+      - name: Build release manifest, checksums and Windows source package
+        shell: powershell
+        run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
+
+      - name: Upload Windows acceptance package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoleculeTrace-Windows-0.9.8
+          path: |
+            MoleculeTrace-0.9.8-Windows-Source.zip
+            RELEASE_MANIFEST.json
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

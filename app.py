@@ -29,6 +29,7 @@ from engine.chemistry.toxicity import (
     toxicity_evidence_from_segments,
     train_toxicity_model,
 )
+from engine.chemistry.model_project import create_model_project, read_model_project
 from engine.extraction.document_loader import (
     SUPPORTED_EXTENSIONS,
     get_ocr_status,
@@ -58,7 +59,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.7"
+APP_VERSION = "0.9.8"
 
 
 st.set_page_config(
@@ -1798,6 +1799,26 @@ elif active_view == "Reports & Export":
                 use_container_width=True,
                 key="mt_export_curated_dataset_v096",
             )
+            try:
+                project_bytes = create_model_project(
+                    prepared_dataset,
+                    model_bundle,
+                    app_version=APP_VERSION,
+                )
+                st.download_button(
+                    "Save reproducible model project (.mtproject)",
+                    data=project_bytes,
+                    file_name="MoleculeTrace_research_model_project.mtproject",
+                    mime="application/zip",
+                    use_container_width=True,
+                    key="mt_export_model_project_v098",
+                    help="Stores the curated CSV and training settings, not executable Python objects. Restore it from Datasets to retrain the model.",
+                )
+                st.caption(
+                    "The project file supports reproducible retraining. It does not preserve a binary snapshot of the fitted estimator."
+                )
+            except Exception as project_export_exc:
+                st.error(f"Model project export failed: {project_export_exc}")
 
     if single_result and single_result.get("valid"):
         has_output = True
@@ -1914,6 +1935,46 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             "threshold before this binary-classification workflow. RDKit canonicalization does not perform "
             "full salt, tautomer, protonation-state or stereochemical standardization. Harmonize these in the source data."
         )
+        st.subheader("Restore a saved research model project")
+        st.caption(
+            "A .mtproject file contains the curated canonical dataset and explicit training settings. "
+            "It contains no executable model object; restoring it validates the archive and retrains the model."
+        )
+        model_project_upload = st.file_uploader(
+            "Open MoleculeTrace model project (.mtproject)",
+            type=["mtproject"],
+            key="model_project_restore_upload_v098",
+        )
+        if model_project_upload is not None:
+            try:
+                restored_project = read_model_project(model_project_upload.getvalue())
+                restored_metadata = restored_project["metadata"]
+                st.caption(
+                    f"Project endpoint: {restored_project['training_config']['endpoint_name']} · "
+                    f"Curated compounds: {restored_metadata['curated_compounds']} · "
+                    f"Saved with MoleculeTrace {restored_metadata.get('application_version', 'unknown')}."
+                )
+                if st.button(
+                    "Restore project and retrain model",
+                    key="restore_model_project_v098",
+                    use_container_width=True,
+                ):
+                    with st.spinner("Validating the saved project and reproducing its training run..."):
+                        restored_bundle = train_toxicity_model(
+                            restored_project["prepared_dataset"],
+                            **restored_project["training_config"],
+                        )
+                    st.session_state["moleculetrace_toxicity_model_v090"] = restored_bundle
+                    st.session_state["moleculetrace_toxicity_prepared_v090"] = restored_project["prepared_dataset"]
+                    clear_model_dependent_session_results(st.session_state)
+                    st.success(
+                        f"Project restored and model retrained. Selected algorithm: {restored_bundle['model_type']}."
+                    )
+            except Exception as project_exc:
+                st.error(f"Could not restore this model project: {project_exc}")
+
+        st.divider()
+        st.subheader("Train a new endpoint-specific model")
         toxicity_dataset_upload = st.file_uploader(
             "Upload labelled experimental compounds (CSV)",
             type=["csv"],

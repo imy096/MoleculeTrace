@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.7
+# MoleculeTrace 0.9.8
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -68,7 +68,7 @@ A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is c
 
 The workbench produces structured reports that retain endpoint provenance, label mapping, split design, calibration diagnostics, held-out metrics, external-validation results, and per-compound evidence where available.
 
-Available outputs include curated canonical-dataset CSV, single and batch prediction CSV, evaluation PDF and JSON, external-validation PDF/JSON/CSV, literature-toxicity evidence CSV, and document-session JSON.
+Available outputs include curated canonical-dataset CSV, single and batch prediction CSV, evaluation PDF and JSON, external-validation PDF/JSON/CSV, literature-toxicity evidence CSV, document-session JSON, and a portable .mtproject research archive.
 
 ## Quick start
 
@@ -85,7 +85,7 @@ No Streamlit secrets are required by the current application.
 Local execution is recommended for confidential, unpublished, or otherwise sensitive research material.
 
 1. Clone or download this repository.
-2. Use 64-bit Python 3.11–3.15.
+2. Use 64-bit Python 3.12 (the CI-validated release runtime).
 3. Run `INSTALL_MOLECULETRACE.cmd` and wait for dependency installation and regression tests.
 4. Run `RUN_MOLECULETRACE.cmd`.
 5. Open `http://localhost:8501` in your browser.
@@ -124,7 +124,8 @@ The installer creates a local `.venv`. Keep the command window open while using 
 7. Open **Toxicity Prediction** to run single-compound or batch screening with the trained model.
 8. Where possible, evaluate against a separate, independently sourced labelled dataset in **Model Evaluation**.
 9. Open **Reports & Export** to download the evaluation, prediction, and external-validation files.
-10. Preserve the original data, endpoint definition, and source provenance with every report.
+10. In Reports & Export, save a reproducible .mtproject archive. Later, open Datasets, upload the archive, and select Restore project and retrain model. The archive contains a curated CSV and JSON training settings—not executable Python objects—and retraining reproduces the workflow rather than loading a binary estimator snapshot.
+11. Preserve the original data, endpoint definition, and source provenance with every report.
 
 Do not combine unrelated assays or endpoints simply to increase dataset size. Continuous measurements such as IC50 are not directly supported by the current binary-classification workflow; a scientifically justified threshold is needed before binarization.
 
@@ -163,7 +164,7 @@ Session isolation is appropriate for a public research demonstration, but it is 
 - Page numbers are not available for every format; some formats use slide, sheet, row, paragraph, or segment anchors.
 - Extraction and QSAR outputs are not a safety assessment, regulatory classification, risk assessment, yield prediction, reproducibility determination, or experimental validation. Expert review remains essential.
 
-See [TOXICITY_MODELING_GUIDE.md](TOXICITY_MODELING_GUIDE.md) for dataset preparation, curation, modelling, conformal prediction, interpretation, and validation details.
+See [TOXICITY_MODELING_GUIDE.md](TOXICITY_MODELING_GUIDE.md) for dataset preparation, curation, modelling, conformal prediction, interpretation, validation, and reproducible project archives.
 
 ## Deployment and maintenance
 
@@ -173,9 +174,9 @@ The public web deployment uses Streamlit Community Cloud:
 - Linux OCR packages are declared in [packages.txt](packages.txt).
 - Streamlit server, upload, cache, and theme settings are in [.streamlit/config.toml](.streamlit/config.toml).
 - The app entrypoint is `app.py`.
-- GitHub Actions runs compilation, the unittest regression suite, and dependency checks on pushes and pull requests.
+- GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.6.md](DEPLOYMENT_READINESS_0.9.6.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.8.md](DEPLOYMENT_READINESS_0.9.8.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 

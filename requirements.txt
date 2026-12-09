@@ -1,4 +1,4 @@
-# Runtime dependencies for MoleculeTrace 0.9.6.
+# Runtime dependencies for MoleculeTrace 0.9.8.
 # This is the single dependency manifest for local and Streamlit Community Cloud installs.
 streamlit==1.67.0
 numpy>=2.0,<3

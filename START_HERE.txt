@@ -1,14 +1,17 @@
-MoleculeTrace 0.9.6 — START HERE
+MoleculeTrace 0.9.8 — START HERE
 
-1. Extract this ZIP into a normal Windows folder (for example C:\MoleculeTrace_0.9.6).
-2. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation and the regression tests.
-3. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
-4. Use the Menu/Hide button in the application header to show or close the illustrated left navigation.
-5. For toxicity modelling, open the Toxicity Research workspace and upload a CSV with SMILES plus one endpoint-specific binary label column.
-6. See TOXICITY_MODELING_GUIDE.md and README_USER_GUIDE.pdf before interpreting model results.
+1. Extract this ZIP into a normal Windows folder (for example C:\\MoleculeTrace_0.9.8).
+2. Use 64-bit Python 3.12 (the CI-validated runtime) and run INSTALL_MOLECULETRACE.cmd.
+3. Wait for dependency installation, compilation, all regression tests, and the dependency check to finish.
+4. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
+5. Use the Menu/Hide button to show or close the original illustrated navigation.
+6. For molecular analysis, open Molecular Analyzer. For document extraction, open Document Intelligence.
+7. For endpoint-specific research modelling, open Datasets and upload a properly curated labelled CSV with SMILES and one binary assay endpoint.
+8. In Reports & Export, save the reproducible model project (.mtproject). Later, open Datasets and restore that project to validate its checksum and retrain using the recorded settings.
+9. Read README.md, TOXICITY_MODELING_GUIDE.md, and DEPLOYMENT_GUIDE.md before sharing the application or interpreting model outputs.
 
-The ZIP intentionally excludes the old .venv directory. The installer creates a fresh virtual environment and installs the dependencies, including scikit-learn. Internet access is required for the first installation.
+The .mtproject file contains only JSON metadata and a curated CSV dataset. It does not contain executable pickle/joblib objects. Restoring a project retrains the model; it is not a binary snapshot of the fitted estimator. Keep the project file and original experimental source data together for reproducibility.
 
-No pre-trained toxicity model or fabricated experimental dataset is included. A public CC BY 4.0 Ames mutagenicity benchmark is linked in the app and guide. It is a mutagenicity endpoint, not a universal toxicity label.
+No pre-trained toxicity model or fabricated experimental dataset is included. Model results are endpoint-specific research estimates, not safety determinations or regulatory classifications.
 
-The fitted model stays in the active Streamlit session. PDF/JSON exports are evaluation reports, not reloadable model binaries. Use the new independent external-validation workspace to evaluate against a separate labelled dataset; exact structures already used in model development are excluded.
+The hosted anonymous Streamlit session is temporary. Download project files and reports before leaving. Use the local Windows application for confidential or unpublished data.
