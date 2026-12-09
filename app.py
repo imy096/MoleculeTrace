@@ -4,43 +4,12 @@ import base64
 import hashlib
 import io
 import json
-import math
 from collections import Counter
 from pathlib import Path
 
 import streamlit as st
 
-from engine.chemistry.molecular_tools import analyze_smiles, draw_molecule, draw_molecule_highlighted
-from engine.chemistry.research_validation import audit_research_dataset
-from engine.chemistry.toxicity import (
-    alert_template_csv,
-    csv_headers,
-    dataset_template_csv,
-    evaluate_external_dataset,
-    external_validation_csv,
-    evaluate_smarts_alerts,
-    parse_alert_csv,
-    parse_csv_bytes,
-    predict_batch,
-    predict_smiles,
-    prediction_results_csv,
-    prepared_dataset_csv,
-    prepare_binary_dataset,
-    toxicity_evidence_csv,
-    toxicity_evidence_from_segments,
-    train_toxicity_model,
-)
-from engine.chemistry.model_project import create_model_project, read_model_project
-from engine.chemistry.regression_project import create_regression_project, read_regression_project
-from engine.chemistry.toxicity_regression import (
-    REGRESSION_AUTO_MODEL,
-    REGRESSION_MODEL_NAMES,
-    evaluate_external_regression_dataset,
-    predict_regression,
-    prepare_regression_dataset,
-    regression_prediction_csv,
-    train_regression_model,
-)
+from engine.chemistry.molecular_tools import analyze_smiles, draw_molecule
 from engine.extraction.document_loader import (
     SUPPORTED_EXTENSIONS,
     get_ocr_status,
@@ -49,7 +18,6 @@ from engine.extraction.document_loader import (
 from engine.session import (
     SESSION_SCHEMA_VERSION,
     backfill_missing_structured_experiments,
-    clear_model_dependent_session_results,
     refresh_structured_experiments_if_older,
     restore_session_export,
 )
@@ -70,7 +38,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.11"
+APP_VERSION = "0.9.12"
 
 
 st.set_page_config(
@@ -150,9 +118,6 @@ NAV_ITEMS = [
     ("Workspace", "Workspace", "workspace.png"),
     ("Molecular Analysis", "Molecular Analyzer", "molecular_analysis.png"),
     ("Document Intelligence", "Document Intelligence", "document_intelligence.png"),
-    ("Toxicity Prediction", "Toxicity Prediction", "toxicity_prediction.png"),
-    ("Model Evaluation", "Model Evaluation", "model_evaluation.png"),
-    ("Datasets", "Datasets", "datasets.png"),
     ("Reports & Export", "Reports & Export", "reports_export.png"),
     ("About & Methods", "About & Methods", "about_methods.png"),
 ]
@@ -165,9 +130,6 @@ def _set_active_workspace(destination: str) -> None:
     destination_to_nav = {
         "Molecular Analysis": "Molecular Analysis",
         "Document Intelligence": "Document Intelligence",
-        "Toxicity Prediction": "Toxicity Prediction",
-        "Model Evaluation": "Model Evaluation",
-        "Datasets": "Datasets",
         "Reports & Export": "Reports & Export",
         "About & Methods": "About & Methods",
     }
@@ -748,7 +710,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-header_cols = st.columns([0.82, 2.35, 1, 1, 1, 1], gap="small")
+header_cols = st.columns([0.82, 2.35, 1, 1], gap="small")
 with header_cols[0]:
     with st.container(key="mt-topnav-toggle"):
         st.button(
@@ -771,16 +733,8 @@ top_navigation = [
         "mt-topnav-analyze", ":material/science:", {"Molecular Analysis"}
     ),
     (
-        header_cols[3], "Toxicity", "Toxicity Prediction", "mt_top_nav_toxicity_v096",
-        "mt-topnav-toxicity", ":material/biotech:", {"Toxicity Prediction"}
-    ),
-    (
-        header_cols[4], "Literature", "Document Intelligence", "mt_top_nav_literature_v096",
+        header_cols[3], "Literature", "Document Intelligence", "mt_top_nav_literature_v096",
         "mt-topnav-literature", ":material/menu_book:", {"Document Intelligence"}
-    ),
-    (
-        header_cols[5], "Evaluate", "Model Evaluation", "mt_top_nav_evaluate_v096",
-        "mt-topnav-evaluate", ":material/analytics:", {"Model Evaluation"}
     ),
 ]
 for column, label, destination, key, container_key, icon, active_labels in top_navigation:
@@ -799,7 +753,7 @@ for column, label, destination, key, container_key, icon, active_labels in top_n
 hero_meta = {
     "Workspace": (
         "Research Workspace",
-        "A practical starting point for molecular analysis, scientific documents, datasets, and model assessment.",
+        "A practical starting point for molecular structure analysis and scientific document review.",
     ),
     "Molecular Analyzer": (
         "Molecular Analysis",
@@ -809,21 +763,9 @@ hero_meta = {
         "Literature & Document Intelligence",
         "Extract experimental procedures and source-linked evidence from scientific documents.",
     ),
-    "Toxicity Prediction": (
-        "Toxicity Prediction",
-        "Apply a researcher-trained, endpoint-specific model to single compounds or batches.",
-    ),
-    "Model Evaluation": (
-        "Model Evaluation",
-        "Examine held-out performance, calibration diagnostics, and independent validation results.",
-    ),
-    "Datasets": (
-        "Datasets & Curation",
-        "Prepare labelled experimental data and train a model for one clearly defined endpoint.",
-    ),
     "Reports & Export": (
         "Reports & Export",
-        "Collect document evidence, model evaluations, predictions, and research-ready files.",
+        "Collect document evidence and prepare reproducible research files.",
     ),
     "About & Methods": (
         "About MoleculeTrace",
@@ -860,10 +802,7 @@ if active_view == "Workspace":
     workspace_cards = [
         ("Molecular analysis", "Validate a SMILES structure, calculate selected descriptors, and inspect its 2D depiction.", "Molecular Analysis", "mt_workspace_open_molecular"),
         ("Document intelligence", "Extract candidate procedures and source-linked evidence from papers, patents, and supporting files.", "Document Intelligence", "mt_workspace_open_documents"),
-        ("Datasets", "Prepare endpoint-labelled compounds and train a model from your own experimental data.", "Datasets", "mt_workspace_open_datasets"),
-        ("Toxicity prediction", "Use a model trained in this session for single-compound or batch screening.", "Toxicity Prediction", "mt_workspace_open_toxicity"),
-        ("Model evaluation", "Review held-out metrics and test a trained model on an independent dataset.", "Model Evaluation", "mt_workspace_open_evaluation"),
-        ("Reports and export", "Prepare PDF reports and download structured evidence and model results.", "Reports & Export", "mt_workspace_open_reports"),
+        ("Reports and export", "Prepare PDF reports and download structured document evidence.", "Reports & Export", "mt_workspace_open_reports"),
     ]
     for row_start in range(0, len(workspace_cards), 3):
         card_columns = st.columns(3, gap="large")
@@ -1006,16 +945,6 @@ elif active_view == "Molecular Analyzer":
                             "QED is a heuristic drug-likeness score (0–1), not a prediction of efficacy, "
                             "toxicity, clinical success or regulatory suitability."
                         )
-                        st.markdown(
-                            '<div class="mt-evidence-note"><strong>Toxicity Prediction</strong><br>'
-                            'A toxicity result is shown only after a researcher trains an endpoint-specific '
-                            'model from labelled experimental data. Descriptor values alone do not establish safety.</div>',
-                            unsafe_allow_html=True,
-                        )
-                        if st.session_state.get("moleculetrace_toxicity_model_v090"):
-                            st.caption("A trained endpoint-specific model is available in this session. Open Toxicity Prediction to evaluate the selected compound.")
-                        else:
-                            st.caption("No endpoint-specific model is currently trained in this session.")
                     st.markdown('<div class="mt-section-label">IDENTIFIERS & EXPORT</div>', unsafe_allow_html=True)
                     st.text_input(
                         "Original SMILES",
@@ -1056,16 +985,6 @@ elif active_view == "Molecular Analyzer":
         "MoleculeTrace separates structure parsing and calculated descriptors from experimental "
         "evidence. A valid SMILES string is not evidence of safety, activity, or toxicity."
     )
-    if st.session_state.get("moleculetrace_toxicity_model_v090"):
-        st.info(
-            "An endpoint-specific toxicity model is available in this local session. "
-            "Open Toxicity Prediction to run a prediction with its stated endpoint and limitations."
-        )
-    else:
-        st.caption(
-            "No endpoint-specific toxicity model is trained in this session. "
-            "Train one from a curated experimental dataset before interpreting toxicity predictions."
-        )
 
 elif active_view == "Document Intelligence":
     st.markdown('<div class="mt-page-kicker">02 / SOURCE DOCUMENTS</div>', unsafe_allow_html=True)
@@ -1234,351 +1153,6 @@ elif active_view == "Document Intelligence":
                     "that every table, image, or chemical diagram was interpreted."
                 )
 
-            toxicity_candidates = toxicity_evidence_from_segments(segments)
-            st.divider()
-            st.subheader("Candidate toxicity endpoint evidence")
-            st.caption(
-                "Rule-based literature screening for endpoint terms and toxicity-related keywords. "
-                "Values are only same-sentence candidates. Compound identity, assay context, "
-                "units, endpoint meaning and biological interpretation are not resolved automatically."
-            )
-            if toxicity_candidates:
-                st.success(f"Found {len(toxicity_candidates)} candidate evidence item(s). Review each quotation in the original source.")
-                st.dataframe(
-                    [
-                        {
-                            "Type": item["evidence_type"],
-                            "Endpoint / term": item["endpoint"],
-                            "Candidate value / unit": item.get("candidate_value_and_unit") or "—",
-                            "Source": item["source_location"],
-                            "Quotation": item["quote"],
-                        }
-                        for item in toxicity_candidates
-                    ],
-                    hide_index=True,
-                    use_container_width=True,
-                )
-                st.download_button(
-                    "⬇️ Download toxicity evidence register (CSV)",
-                    data=toxicity_evidence_csv(toxicity_candidates),
-                    file_name=f"{Path(uploaded.name).stem}_toxicity_evidence.csv",
-                    mime="text/csv",
-                    key=f"tox_evidence_csv_{document_digest}",
-                )
-                with st.expander("Inspect exact source quotations"):
-                    for index, item in enumerate(toxicity_candidates, start=1):
-                        st.markdown(
-                            f"**{index}. {item['endpoint']}** · {item['source_location']}"
-                        )
-                        st.write(f"“{item['quote']}”")
-                        if item.get("candidate_value_and_unit"):
-                            st.caption(
-                                "Candidate value/unit (same sentence only): "
-                                + item["candidate_value_and_unit"]
-                            )
-            else:
-                st.info("No supported toxicity endpoint or toxicity-keyword pattern was detected in the extracted text.")
-
-            with st.expander("Ingestion details"):
-                st.write("**Extraction modes**")
-                st.json(dict(modes))
-                st.write("**Source locations**")
-                st.write([s.get("location") for s in segments if s.get("location")])
-                st.write("**PDF reading-order methods**")
-                st.write({
-                    s.get("location") or f"Page {s.get('page')}": s.get("reading_order_method", "not applicable")
-                    for s in segments if s.get("page") is not None
-                })
-
-            st.divider()
-            st.subheader("Candidate Experimental Procedures")
-
-            if procedures:
-                st.success(
-                    f"{len(procedures)} candidate procedure(s) identified. "
-                    "Human verification is required."
-                )
-
-                for procedure in procedures:
-                    locations = procedure.get("source_locations") or []
-                    if not locations:
-                        locations = (
-                            [f"PDF page {p}" for p in procedure.get("source_pages", [])]
-                            or ["Document source"]
-                        )
-                    title = (
-                        f"{procedure['heading']}  ·  "
-                        f"{', '.join(locations[:3])}"
-                    )
-                    with st.expander(title, expanded=(len(procedures) == 1)):
-                        st.caption(
-                            "Detection method: "
-                            + procedure.get("detection_method", "unknown").replace("_", " ")
-                            + " · Human review required"
-                        )
-                        st.caption(
-                            "MoleculeTrace does not display extraction-accuracy percentages. "
-                            "Rule-based candidate signals are not scientific validation."
-                        )
-
-                        st.markdown("#### Extraction coverage")
-                        st.caption(
-                            "Coverage is measured only within this candidate procedure text. "
-                            "A field not detected here may still appear elsewhere in the article, "
-                            "tables or supplementary information."
-                        )
-                        visible_fields = [
-                            field for field in procedure.get("field_status", [])
-                            if field.get("field") != "solvent_or_reagent_mentions"
-                        ]
-                        cols = st.columns(3)
-                        for index, field in enumerate(visible_fields):
-                            with cols[index % 3]:
-                                if field["status"] == "detected":
-                                    st.success(
-                                        f"{field['label']} · {field['evidence_count']}"
-                                    )
-                                else:
-                                    st.warning(f"{field['label']}: not detected in candidate procedure text")
-
-                        characterization_status = procedure.get(
-                            "characterization_field_status", []
-                        )
-                        detected_characterization = [
-                            field for field in characterization_status
-                            if field["status"] == "detected"
-                        ]
-                        if detected_characterization:
-                            st.markdown("#### Product characterization coverage")
-                            st.caption(
-                                "These findings come from characterization text and are "
-                                "kept separate from operational reaction conditions."
-                            )
-                            char_cols = st.columns(3)
-                            for index, field in enumerate(detected_characterization):
-                                with char_cols[index % 3]:
-                                    st.info(
-                                        f"{field['label']} · {field['evidence_count']}"
-                                    )
-
-                        chemical_entities = procedure.get("chemical_entities", [])
-                        if chemical_entities:
-                            st.markdown("#### Recognized chemical mentions")
-                            st.dataframe(
-                                chemical_entities,
-                                hide_index=True,
-                                use_container_width=True,
-                            )
-                            st.caption(
-                                "Names are resolved only where an explicit alias is "
-                                "configured. Contextual roles are tentative, not verified identities."
-                            )
-                        else:
-                            st.caption(
-                                "No mentions matched the configured chemical-alias dictionary. "
-                                "This does not mean the procedure contains no chemicals. "
-                                "unlisted names and formulas are not resolved automatically."
-                            )
-
-                        structured_value = procedure.get("structured_experiment")
-                        structured = structured_value if isinstance(structured_value, dict) else {}
-                        if structured:
-                            st.markdown("#### Structured experimental information")
-                            st.caption(
-                                "Source-linked candidate relationships. These are extraction results, "
-                                "not verified experimental facts. Check each value against the original publication."
-                            )
-
-                            components = structured.get("reagents_and_components", [])
-                            if components:
-                                st.markdown("**Reagents and components**")
-                                for index, component in enumerate(components, start=1):
-                                    mention = component.get("mention") or "Unlabelled chemical mention"
-                                    canonical = component.get("canonical_name") or mention
-                                    role = component.get("contextual_role") or "Role not resolved"
-                                    amounts = component.get("quantities") or []
-                                    amount_text = ", ".join(
-                                        f"{amount.get('value')} {amount.get('unit')}"
-                                        for amount in amounts
-                                    ) or "No quantity explicitly linked"
-                                    location = component.get("source_location") or component.get("source_page") or "Source location unavailable"
-                                    st.markdown(f"**{index}. {mention}** — {canonical}")
-                                    st.caption(f"Contextual role: {role} · Amounts / equivalents: {amount_text} · Source: {location}")
-                                    _show_source_quote(f"Source evidence — {mention}", component, "evidence_quote")
-
-                            light = structured.get("light_conditions")
-                            if light:
-                                st.markdown("**Irradiation condition**")
-                                st.write(
-                                    f"Operation: {light.get('operation', 'not specified')} · "
-                                    f"Power: {light.get('power_w', 'not specified')} W · "
-                                    f"Source: {light.get('source', 'not specified')}"
-                                )
-                                st.caption(f"Source: {light.get('source_location') or light.get('source_page') or 'location unavailable'}")
-                                _show_source_quote("Source evidence — irradiation", light)
-
-                            sequence = structured.get("reaction_sequence") or []
-                            if sequence:
-                                st.markdown("**Atmosphere and gas-handling sequence**")
-                                st.caption(
-                                    "Events are shown in source order. MoleculeTrace does not infer the final reaction atmosphere from these events."
-                                )
-                                event_labels = {
-                                    "initial_atmosphere": "Initial atmosphere / condition",
-                                    "vessel_sealed": "Vessel sealed",
-                                    "gas_exchange": "Vacuum / gas-exchange operation",
-                                }
-                                for index, event in enumerate(sequence, start=1):
-                                    event_name = event_labels.get(event.get("event"), event.get("event", "Event"))
-                                    matched = event.get("matched_text") or "Event text unavailable"
-                                    st.markdown(f"**{index}. {event_name}:** {matched}")
-                                    _show_source_quote(f"Source evidence — sequence step {index}", event)
-                                st.info("Final atmosphere: not inferred. Verify the complete gas-handling procedure in the source.")
-
-                            purification = structured.get("purification") or []
-                            if purification:
-                                st.markdown("**Purification / eluent**")
-                                for index, item in enumerate(purification, start=1):
-                                    method = item.get("method") or "Purification method not resolved"
-                                    eluent = item.get("eluent_text") or "Eluent not specified"
-                                    ratio = item.get("ratio")
-                                    ratio_text = f" · Source-reported ratio: {':'.join(map(str, ratio))}" if ratio else ""
-                                    components_text = ", ".join(item.get("eluent_components") or [])
-                                    st.markdown(f"**{index}. {method}** — {eluent}{ratio_text}")
-                                    if components_text:
-                                        st.caption(f"Eluent components (source order): {components_text}")
-                                    _show_source_quote(f"Source evidence — purification {index}", item)
-
-                            workups = structured.get("workup_operations") or []
-                            if workups:
-                                st.markdown("**Work-up operations**")
-                                for index, item in enumerate(workups, start=1):
-                                    st.markdown(f"**{index}.** {item.get('operation') or 'Work-up operation not resolved'}")
-                                    _show_source_quote(f"Source evidence — work-up {index}", item)
-
-                            unlinked = structured.get("unlinked_quantities") or []
-                            if unlinked:
-                                st.markdown("**Unlinked quantities — intentionally not assigned**")
-                                for index, item in enumerate(unlinked, start=1):
-                                    st.markdown(f"**{index}. {item.get('matched_text', 'Quantity')}** · {item.get('source_location') or item.get('source_page') or 'Source location unavailable'}")
-                                    _show_source_quote(f"Source evidence — unlinked quantity {index}", item)
-
-                            if not any((components, light, sequence, purification, workups, unlinked)):
-                                st.info("No structured experimental relationships were detected in this candidate procedure.")
-                        elif isinstance(structured_value, dict):
-                            st.info("No structured experimental relationships were detected in this candidate procedure.")
-                        else:
-                            st.info("This saved session does not contain structured experimental information. Re-upload the original document to run the current extraction engine.")
-
-                        st.markdown("#### Human review and corrections")
-                        st.caption(
-                            "Edits are saved separately from the original machine extraction. "
-                            "Source quotations and automated evidence remain unchanged."
-                        )
-                        procedure_key = procedure["procedure_id"]
-                        original_procedure_text = procedure.get("procedure_text", "")
-                        edited_procedure_text = st.text_area(
-                            "Review/edit procedure text",
-                            value=procedure.get("reviewed_procedure_text") or original_procedure_text,
-                            height=230,
-                            key=f"reviewed_procedure_{document_digest}_{procedure_key}",
-                        )
-                        if edited_procedure_text != original_procedure_text:
-                            procedure["reviewed_procedure_text"] = edited_procedure_text
-                        else:
-                            procedure.pop("reviewed_procedure_text", None)
-
-                        characterization = procedure.get("characterization_text", "")
-                        if characterization:
-                            st.markdown("#### Product characterization text")
-                            edited_characterization = st.text_area(
-                                "Review/edit characterization and reported product data",
-                                value=procedure.get("reviewed_characterization_text") or characterization,
-                                height=160,
-                                key=f"reviewed_characterization_{document_digest}_{procedure_key}",
-                            )
-                            if edited_characterization != characterization:
-                                procedure["reviewed_characterization_text"] = edited_characterization
-                            else:
-                                procedure.pop("reviewed_characterization_text", None)
-
-                        review_status_options = [
-                            "pending_human_review",
-                            "verified_against_source",
-                            "needs_correction",
-                        ]
-                        review_status_labels = {
-                            "pending_human_review": "Pending human review",
-                            "verified_against_source": "Verified against original source by reviewer",
-                            "needs_correction": "Needs correction",
-                        }
-                        current_review_status = procedure.get("review_status", "pending_human_review")
-                        if current_review_status not in review_status_options:
-                            current_review_status = "pending_human_review"
-                        procedure["review_status"] = st.selectbox(
-                            "Review status",
-                            options=review_status_options,
-                            index=review_status_options.index(current_review_status),
-                            format_func=lambda value: review_status_labels[value],
-                            key=f"review_status_{document_digest}_{procedure_key}",
-                        )
-                        review_notes = st.text_area(
-                            "Reviewer notes (optional)",
-                            value=procedure.get("review_notes", ""),
-                            height=80,
-                            key=f"review_notes_{document_digest}_{procedure_key}",
-                        )
-                        if review_notes.strip():
-                            procedure["review_notes"] = review_notes
-                        else:
-                            procedure.pop("review_notes", None)
-
-                        related_context = procedure.get("related_document_context", [])
-                        if related_context:
-                            st.markdown("#### Related document-level methods")
-                            st.caption(
-                                "These mentions come from a labelled general-information/general-methods section. "
-                                "They retain their own source locations and are not confirmed conditions for this specific procedure."
-                            )
-                            for item in related_context:
-                                with st.expander(
-                                    f"{item['field']} · {item['matched_text']} · "
-                                    f"{item.get('source_location') or 'document context'}"
-                                ):
-                                    st.write(item["quote"])
-                                    st.caption(
-                                        f"Context type: {item.get('source_section')} | "
-                                        f"Page: {item.get('source_page') or 'not available'}"
-                                    )
-
-                        st.markdown("#### Evidence excerpts")
-                        evidence = procedure.get("evidence", [])
-                        if evidence:
-                            for item in evidence:
-                                label = (
-                                    f"{item['field']} · {item['matched_text']} · "
-                                    f"{item.get('source_location') or item.get('source_page') or 'source'}"
-                                )
-                                with st.expander(label):
-                                    st.write(item["quote"])
-                                    st.caption(
-                                        f"Section: {item.get('source_section', 'unknown')} | "
-                                        f"Page: {item.get('source_page') or 'not available'} | "
-                                        f"Location: {item.get('source_location') or 'not available'}"
-                                    )
-                        else:
-                            st.caption("No field-level evidence was detected.")
-
-                        if procedure.get("warnings"):
-                            for warning in procedure["warnings"]:
-                                st.warning(warning)
-
-            else:
-                st.warning(
-                    "No candidate procedure was detected by the current rules. "
-                    "This does not prove that the document contains no experimental procedure."
-                )
-
             with st.expander("Show full extracted document text"):
                 st.text_area(
                     "Extracted text with source markers",
@@ -1612,7 +1186,6 @@ elif active_view == "Document Intelligence":
                 },
                 "segments": segments,
                 "candidate_procedures": procedures,
-                "toxicity_evidence_candidates": toxicity_candidates,
             }
             st.session_state["moleculetrace_document_report_v096"] = {
                 "file_name": uploaded.name,
@@ -1633,29 +1206,20 @@ elif active_view == "Document Intelligence":
 
 
 elif active_view == "Reports & Export":
-    st.markdown('<div class="mt-page-kicker">06 / RESEARCH OUTPUTS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">04 / RESEARCH OUTPUTS</div>', unsafe_allow_html=True)
     st.subheader("Reports and export centre")
     st.write(
-        "Download the outputs created during this browser session. Document reports remain linked to the uploaded source, "
-        "while model reports retain the endpoint and evaluation settings used to produce them."
+        "Download document-review outputs created during this browser session. "
+        "Reports retain the uploaded source name and available source locations."
     )
     st.info(
-        "Document reports contain rule-based candidates and source-linked evidence. Verify every quotation and interpretation "
-        "against the original file before sharing or citing the report."
+        "Document reports contain rule-based candidates and source-linked evidence. "
+        "Verify every quotation and interpretation against the original file before sharing or citing the report."
     )
     document_report = st.session_state.get("moleculetrace_document_report_v096")
-    model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
-    prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
-    regression_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
-    regression_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
-    external_result = st.session_state.get("moleculetrace_external_validation_result_v091")
-    single_result = st.session_state.get("moleculetrace_toxicity_last_prediction_v090")
-    batch_results = st.session_state.get("moleculetrace_toxicity_batch_results_v090")
-    has_output = False
-
-    if document_report:
-        has_output = True
-        st.markdown("### Document intelligence")
+    if not document_report:
+        st.info("No document report is available yet. Upload and review a file in Document Intelligence first.")
+    else:
         st.caption(f"Source document: {document_report['file_name']}")
         pending_review_count = sum(
             procedure.get("review_status", "pending_human_review") != "verified_against_source"
@@ -1676,1707 +1240,70 @@ elif active_view == "Reports & Export":
             report_col1, report_col2 = st.columns(2)
             with report_col1:
                 report_mode = st.selectbox(
-                    "Report detail",
-                    ["Comprehensive", "Summary"],
-                    index=0,
-                    key="mt_report_mode_v096",
+                    "Report detail", ["Comprehensive", "Summary"], index=0, key="mt_report_mode_v096",
                     help="Comprehensive includes the full candidate procedure text. Summary is shorter.",
                 )
                 include_evidence = st.checkbox(
-                    "Include evidence quotations and source locations",
-                    value=True,
-                    key="mt_report_evidence_v096",
+                    "Include evidence quotations and source locations", value=True, key="mt_report_evidence_v096"
                 )
                 include_characterization = st.checkbox(
-                    "Include product characterization",
-                    value=True,
-                    key="mt_report_characterization_v096",
+                    "Include product characterization", value=True, key="mt_report_characterization_v096"
                 )
             with report_col2:
                 include_chemical_mentions = st.checkbox(
-                    "Include recognized chemical mentions",
-                    value=True,
-                    key="mt_report_chemicals_v096",
+                    "Include recognized chemical mentions", value=True, key="mt_report_chemicals_v096"
                 )
                 include_related_context = st.checkbox(
-                    "Include related general-methods context",
-                    value=True,
-                    key="mt_report_context_v096",
+                    "Include related general-methods context", value=True, key="mt_report_context_v096"
                 )
                 include_full_text = st.checkbox(
-                    "Append all extracted document text",
-                    value=False,
-                    key="mt_report_fulltext_v096",
+                    "Append all extracted document text", value=False, key="mt_report_fulltext_v096"
                 )
         if build_pdf_report is not None:
             try:
                 document_pdf = build_pdf_report(
-                    file_name=document_report["file_name"],
-                    prototype_version=APP_VERSION,
-                    extraction_engine_version=ENGINE_VERSION,
-                    document_summary=summary,
+                    file_name=document_report["file_name"], prototype_version=APP_VERSION,
+                    extraction_engine_version=ENGINE_VERSION, document_summary=summary,
                     candidate_procedures=document_report["candidate_procedures"],
-                    full_text=document_report["full_text"],
-                    report_mode=report_mode,
-                    include_evidence=include_evidence,
-                    include_characterization=include_characterization,
+                    full_text=document_report["full_text"], report_mode=report_mode,
+                    include_evidence=include_evidence, include_characterization=include_characterization,
                     include_related_context=include_related_context,
-                    include_chemical_mentions=include_chemical_mentions,
-                    include_full_text=include_full_text,
+                    include_chemical_mentions=include_chemical_mentions, include_full_text=include_full_text,
                 )
                 st.download_button(
-                    "Download document report (PDF)",
-                    data=document_pdf,
+                    "Download document report (PDF)", data=document_pdf,
                     file_name=f"{Path(document_report['file_name']).stem}_MoleculeTrace_report.pdf",
-                    mime="application/pdf",
-                    use_container_width=True,
-                    key="mt_export_document_pdf_v096",
+                    mime="application/pdf", use_container_width=True, key="mt_export_document_pdf_v096",
                 )
                 if build_evidence_csv is not None:
                     evidence_csv = build_evidence_csv(document_report["candidate_procedures"])
                     st.download_button(
-                        "Download source-linked evidence register (CSV)",
-                        data=evidence_csv,
+                        "Download source-linked evidence register (CSV)", data=evidence_csv,
                         file_name=f"{Path(document_report['file_name']).stem}_MoleculeTrace_evidence.csv",
-                        mime="text/csv",
-                        use_container_width=True,
-                        key="mt_export_document_csv_v096",
+                        mime="text/csv", use_container_width=True, key="mt_export_document_csv_v096",
                     )
             except Exception as report_exc:
                 st.error(f"Document report generation failed: {report_exc}")
         else:
-            st.warning(
-                "PDF reporting is unavailable in this environment. Install ReportLab to enable PDF exports."
-            )
+            st.warning("PDF reporting is unavailable in this environment. Install ReportLab to enable PDF exports.")
         st.download_button(
             "Download complete document review session (JSON)",
             data=json.dumps(document_report["export_result"], indent=2, ensure_ascii=False),
             file_name=f"{Path(document_report['file_name']).stem}_moleculetrace_session.json",
-            mime="application/json",
-            use_container_width=True,
-            key="mt_export_document_json_v096",
+            mime="application/json", use_container_width=True, key="mt_export_document_json_v096",
         )
-    else:
-        st.info("No document report is available yet. Upload and review a file in Document Intelligence first.")
-
-    if model_bundle:
-        has_output = True
-        st.divider()
-        st.markdown("### Toxicity model")
-        st.caption(
-            f"Endpoint: {model_bundle['endpoint_name']} · Model: {model_bundle['model_type']} · "
-            f"Split: {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}"
-        )
-        report_payload = {
-            key: model_bundle[key]
-            for key in [
-                "model_type", "endpoint_name", "endpoint_definition", "data_source",
-                "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
-                "split_strategy", "split_grouping_method", "split_group_count",
-                "train_split_groups", "calibration_split_groups", "test_split_groups",
-                "test_size_requested", "calibration_size_requested", "calibration_size",
-                "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
-                "random_state", "metrics", "baseline_metrics", "feature_importance",
-                "feature_method_note", "dataset_counts", "train_size", "test_size",
-                "train_class_counts", "test_class_counts", "test_predictions",
-            ]
-        }
-        model_col1, model_col2 = st.columns(2)
-        with model_col1:
-            st.download_button(
-                "Download model evaluation data (JSON)",
-                data=json.dumps(report_payload, indent=2, ensure_ascii=False),
-                file_name="MoleculeTrace_model_evaluation.json",
-                mime="application/json",
-                use_container_width=True,
-                key="mt_export_model_json_v096",
-            )
-        with model_col2:
-            if build_toxicity_pdf_report is not None:
-                try:
-                    model_pdf = build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)
-                    st.download_button(
-                        "Download model evaluation report (PDF)",
-                        data=model_pdf,
-                        file_name="MoleculeTrace_model_evaluation.pdf",
-                        mime="application/pdf",
-                        use_container_width=True,
-                        key="mt_export_model_pdf_v096",
-                    )
-                except Exception as model_pdf_exc:
-                    st.error(f"Model report generation failed: {model_pdf_exc}")
-        if prepared_dataset:
-            st.download_button(
-                "Download curated endpoint dataset (CSV)",
-                data=prepared_dataset_csv(prepared_dataset),
-                file_name="MoleculeTrace_curated_endpoint_dataset.csv",
-                mime="text/csv",
-                use_container_width=True,
-                key="mt_export_curated_dataset_v096",
-            )
-            try:
-                project_bytes = create_model_project(
-                    prepared_dataset,
-                    model_bundle,
-                    app_version=APP_VERSION,
-                )
-                st.download_button(
-                    "Save reproducible model project (.mtproject)",
-                    data=project_bytes,
-                    file_name="MoleculeTrace_research_model_project.mtproject",
-                    mime="application/zip",
-                    use_container_width=True,
-                    key="mt_export_model_project_v098",
-                    help="Stores the curated CSV and training settings, not executable Python objects. Restore it from Datasets to retrain the model.",
-                )
-                st.caption(
-                    "The project file supports reproducible retraining. It does not preserve a binary snapshot of the fitted estimator."
-                )
-            except Exception as project_export_exc:
-                st.error(f"Model project export failed: {project_export_exc}")
-
-    regression_report_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
-    regression_last_result = st.session_state.get("moleculetrace_toxicity_regression_last_prediction_v1")
-    regression_report_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
-    if regression_report_bundle:
-        has_output = True
-        st.divider()
-        st.markdown("### Quantitative endpoint regression")
-        regression_report_payload = {
-            key: regression_report_bundle.get(key)
-            for key in [
-                "model_type", "requested_model_type", "model_parameters", "model_selection",
-                "endpoint_name", "endpoint_definition", "units", "data_source",
-                "target_transform", "metric_scale", "split_strategy", "split_grouping_method", "split_group_count",
-                "random_state", "conformal_alpha", "conformal_interval", "metrics", "metrics_original_scale",
-                "baseline_metrics", "baseline_metrics_original_scale", "dataset_counts",
-                "train_size", "calibration_size", "test_size", "test_predictions", "warning",
-            ]
-        }
-        st.download_button(
-            "Download quantitative regression evaluation (JSON)",
-            data=json.dumps(regression_report_payload, indent=2, ensure_ascii=False),
-            file_name="MoleculeTrace_quantitative_regression_evaluation.json",
-            mime="application/json",
-            key="download_regression_evaluation_json_v1",
-        )
-        if regression_report_prepared:
-            try:
-                regression_project_bytes = create_regression_project(
-                    regression_report_prepared,
-                    regression_report_bundle,
-                    app_version=APP_VERSION,
-                )
-                st.download_button(
-                    "Save reproducible quantitative model project (.mtregproject)",
-                    data=regression_project_bytes,
-                    file_name="MoleculeTrace_quantitative_model_project.mtregproject",
-                    mime="application/zip",
-                    key="download_regression_project_v1",
-                    help="Stores curated numeric measurements and training settings, not executable Python objects. Restore it from Datasets to retrain.",
-                )
-            except Exception as regression_project_export_exc:
-                st.error(f"Regression project export failed: {regression_project_export_exc}")
-    if regression_last_result and regression_last_result.get("valid"):
-        has_output = True
-        st.download_button(
-            "Download quantitative endpoint prediction (CSV)",
-            data=regression_prediction_csv([regression_last_result]),
-            file_name="MoleculeTrace_quantitative_prediction.csv",
-            mime="text/csv",
-            key="export_regression_prediction_csv_v1",
-        )
-
-    if single_result and single_result.get("valid"):
-        has_output = True
-        st.divider()
-        st.markdown("### Single-compound prediction")
-        st.download_button(
-            "Download prediction record (CSV)",
-            data=prediction_results_csv([single_result]),
-            file_name="MoleculeTrace_single_prediction.csv",
-            mime="text/csv",
-            key="mt_export_single_prediction_v096",
-        )
-
-    if batch_results:
-        has_output = True
-        st.markdown("### Batch predictions")
-        st.download_button(
-            "Download batch prediction results (CSV)",
-            data=prediction_results_csv(batch_results),
-            file_name="MoleculeTrace_batch_predictions.csv",
-            mime="text/csv",
-            key="mt_export_batch_predictions_v096",
-        )
-
-    if external_result:
-        has_output = True
-        st.divider()
-        st.markdown("### Independent external validation")
-        external_columns = st.columns(3)
-        with external_columns[0]:
-            st.download_button(
-                "External predictions (CSV)",
-                data=external_validation_csv(external_result),
-                file_name="MoleculeTrace_external_validation_predictions.csv",
-                mime="text/csv",
-                use_container_width=True,
-                key="mt_export_external_csv_v096",
-            )
-        with external_columns[1]:
-            st.download_button(
-                "External report (JSON)",
-                data=json.dumps(external_result, indent=2, ensure_ascii=False),
-                file_name="MoleculeTrace_external_validation_report.json",
-                mime="application/json",
-                use_container_width=True,
-                key="mt_export_external_json_v096",
-            )
-        with external_columns[2]:
-            if build_external_validation_pdf_report is not None:
-                try:
-                    external_pdf = build_external_validation_pdf_report(external_result, application_version=APP_VERSION)
-                    st.download_button(
-                        "External report (PDF)",
-                        data=external_pdf,
-                        file_name="MoleculeTrace_external_validation_report.pdf",
-                        mime="application/pdf",
-                        use_container_width=True,
-                        key="mt_export_external_pdf_v096",
-                    )
-                except Exception as external_pdf_exc:
-                    st.error(f"External report generation failed: {external_pdf_exc}")
-
-    if not has_output:
-        st.info(
-            "No report files have been created in this session yet. Complete a document review or train a model, "
-            "then return here to collect the available outputs."
-        )
-
-elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
-    if active_view == "Datasets":
-        st.markdown('<div class="mt-page-kicker">03 / DATASETS & CURATION</div>', unsafe_allow_html=True)
-        st.subheader("Prepare a labelled research dataset")
-        st.write(
-            "Start with one clearly defined experimental endpoint. Map the structure and label columns, "
-            "record the source, and train a model using a documented evaluation split."
-        )
-        st.warning(
-            "This is a research workflow, not a validated toxicology or regulatory assessment tool. "
-            "MoleculeTrace does not ship with a trained toxicity model or fabricated labels. "
-            "You must provide endpoint-specific experimental data and verify its provenance."
-        )
-        st.caption(
-            "Public web privacy: uploaded datasets are processed on the hosting server and remain in the current session. "
-            "Download reports before leaving. Do not upload confidential or unpublished datasets."
-        )
-
-        template_col1, template_col2 = st.columns(2)
-        with template_col1:
-            st.download_button(
-                "⬇️ Download labelled dataset CSV template",
-                data=dataset_template_csv(),
-                file_name="MoleculeTrace_toxicity_dataset_template.csv",
-                mime="text/csv",
-            )
-        with template_col2:
-            st.download_button(
-                "⬇️ Download SMARTS alert library template",
-                data=alert_template_csv(),
-                file_name="MoleculeTrace_SMARTS_alert_template.csv",
-                mime="text/csv",
-            )
-        st.markdown(
-            "**Public benchmark dataset:** [Download the curated Ames mutagenicity dataset from Zenodo (CC BY 4.0)](https://zenodo.org/records/18937797/files/ames_dataset.csv?download=1). "
-            "This is a bacterial mutagenicity endpoint, not a universal toxicity label. The dataset record describes canonical SMILES and binary Ames labels, as well as an original train/validation/test subset. "
-            "MoleculeTrace currently creates the split selected below and does not automatically reproduce that embedded subset."
-        )
-
-        st.divider()
-        st.subheader("1. Prepare and train an endpoint-specific model")
-        st.caption(
-            "Required CSV fields: one SMILES column and one binary endpoint-label column. "
-            "Use a single, clearly defined assay endpoint. Do not mix unrelated endpoints or assay systems. "
-            "Continuous values such as IC50 must be curated and binarized using a scientifically justified "
-            "threshold before this binary-classification workflow. RDKit canonicalization does not perform "
-            "full salt, tautomer, protonation-state or stereochemical standardization. Harmonize these in the source data."
-        )
-        st.subheader("Restore a saved research model project")
-        st.caption(
-            "A .mtproject file contains the curated canonical dataset and explicit training settings. "
-            "It contains no executable model object; restoring it validates the archive and retrains the model."
-        )
-        model_project_upload = st.file_uploader(
-            "Open MoleculeTrace model project (.mtproject)",
-            type=["mtproject"],
-            key="model_project_restore_upload_v098",
-        )
-        if model_project_upload is not None:
-            try:
-                restored_project = read_model_project(model_project_upload.getvalue())
-                restored_metadata = restored_project["metadata"]
-                st.caption(
-                    f"Project endpoint: {restored_project['training_config']['endpoint_name']} · "
-                    f"Curated compounds: {restored_metadata['curated_compounds']} · "
-                    f"Saved with MoleculeTrace {restored_metadata.get('application_version', 'unknown')}."
-                )
-                if st.button(
-                    "Restore project and retrain model",
-                    key="restore_model_project_v098",
-                    use_container_width=True,
-                ):
-                    with st.spinner("Validating the saved project and reproducing its training run..."):
-                        restored_bundle = train_toxicity_model(
-                            restored_project["prepared_dataset"],
-                            **restored_project["training_config"],
-                        )
-                    st.session_state["moleculetrace_toxicity_model_v090"] = restored_bundle
-                    st.session_state["moleculetrace_toxicity_prepared_v090"] = restored_project["prepared_dataset"]
-                    clear_model_dependent_session_results(st.session_state)
-                    st.success(
-                        f"Project restored and model retrained. Selected algorithm: {restored_bundle['model_type']}."
-                    )
-            except Exception as project_exc:
-                st.error(f"Could not restore this model project: {project_exc}")
-
-        st.divider()
-        st.subheader("Train a new endpoint-specific model")
-        toxicity_dataset_upload = st.file_uploader(
-            "Upload labelled experimental compounds (CSV)",
-            type=["csv"],
-            key="toxicity_dataset_upload_v090",
-        )
-
-        if toxicity_dataset_upload is not None:
-            try:
-                dataset_bytes = toxicity_dataset_upload.getvalue()
-                dataset_headers = csv_headers(dataset_bytes)
-                smiles_candidates = [
-                    h for h in dataset_headers
-                    if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
-                ]
-                label_candidates = [
-                    h for h in dataset_headers
-                    if h.casefold() in {"label", "endpoint", "endpoint_label", "activity", "active", "toxicity", "toxicity_label", "class", "outcome", "y", "ames", "ames_label", "mutagenicity"}
-                ]
-                default_label_column = label_candidates[0] if label_candidates else dataset_headers[-1]
-                dataset_digest = hashlib.sha256(toxicity_dataset_upload.getvalue()).hexdigest()[:10]
-                label_column = st.selectbox(
-                    "Endpoint label column (choose the experimental class field)",
-                    dataset_headers,
-                    index=dataset_headers.index(default_label_column),
-                    key=f"toxicity_label_column_v090_{dataset_digest}",
-                )
-                label_rows = parse_csv_bytes(
-                    dataset_bytes, selected_columns={label_column}
-                )[1]
-                label_values = sorted({
-                    str(row.get(label_column, "")).strip()
-                    for row in label_rows
-                    if str(row.get(label_column, "")).strip()
-                })
-                if len(label_values) < 2:
-                    st.error("The selected dataset must contain at least two distinct endpoint labels.")
-                else:
-                    positive_guess = next(
-                        (value for value in label_values if value.casefold() in {"1", "true", "yes", "positive", "active", "toxic", "mutagenic", "ames positive"}),
-                        label_values[-1],
-                    )
-                    negative_guess = next(
-                        (value for value in label_values if value.casefold() in {"0", "false", "no", "negative", "inactive", "non-toxic", "nontoxic", "non-mutagenic", "ames negative"} and value != positive_guess),
-                        next((value for value in label_values if value != positive_guess), label_values[0]),
-                    )
-                    mapping_col1, mapping_col2, mapping_col3 = st.columns(3)
-                    with mapping_col1:
-                        smiles_column = st.selectbox(
-                            "SMILES column",
-                            dataset_headers,
-                            index=dataset_headers.index(smiles_candidates[0]) if smiles_candidates else 0,
-                            key=f"toxicity_smiles_column_v090_{dataset_digest}",
-                        )
-                    with mapping_col2:
-                        positive_label = st.selectbox(
-                            "Positive class label",
-                            label_values,
-                            index=label_values.index(positive_guess),
-                            key=f"toxicity_positive_label_v090_{dataset_digest}",
-                        )
-                    negative_options = [value for value in label_values if value != positive_label]
-                    negative_default = negative_guess if negative_guess in negative_options else negative_options[0]
-                    negative_widget_digest = hashlib.sha1(str(positive_label).encode("utf-8")).hexdigest()[:8]
-                    with mapping_col3:
-                        negative_label = st.selectbox(
-                            "Negative class label",
-                            negative_options,
-                            index=negative_options.index(negative_default),
-                            key=f"toxicity_negative_label_v090_{dataset_digest}_{negative_widget_digest}",
-                        )
-                    with st.form(f"toxicity_training_form_v090_{dataset_digest}"):
-                        st.markdown("**Endpoint definition and evaluation settings**")
-                        form_col1, form_col2 = st.columns(2)
-                        with form_col1:
-                            endpoint_name = st.text_input(
-                                "Endpoint name",
-                                placeholder="e.g. Ames mutagenicity (binary)",
-                            )
-                            endpoint_definition = st.text_area(
-                                "Endpoint / assay definition",
-                                placeholder="Describe the bacterial reverse-mutation assay, positive/negative label definition and any study-specific protocol details.",
-                                height=100,
-                            )
-                            data_source = st.text_input(
-                                "Dataset source / DOI / URL",
-                                placeholder="e.g. Zenodo DOI: 10.5281/zenodo.18937797",
-                            )
-                        with form_col2:
-                            model_type = st.selectbox(
-                                "Model selection",
-                                [
-                                    "Auto (compare & tune all)",
-                                    "Random Forest",
-                                    "Extra Trees",
-                                    "Logistic Regression",
-                                    "Support Vector Machine",
-                                    "HistGradientBoosting",
-                                    "Gradient Boosting",
-                                ],
-                                help="Auto compares six classifier families using training-only cross-validation, tunes each candidate, and selects by mean ROC-AUC. The held-out test set remains untouched.",
-                            )
-                            split_strategy_label = st.selectbox(
-                                "Evaluation split",
-                                ["Study-level grouped split", "Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random stratified split"],
-                                help="Study-level mode keeps compounds from the same publication together and conservatively links studies sharing a compound. It requires complete study IDs and enough independent components. Morgan clustering is limited to 2,000 compounds.",
-                            )
-                            study_column_candidates = [header for header in dataset_headers if header.casefold() in {"study", "study_id", "publication", "publication_id", "source_id", "doi", "reference", "dataset_id"}]
-                            study_group_column = st.selectbox(
-                                "Study / publication ID column (required for study-level split)",
-                                [None, *dataset_headers],
-                                index=(dataset_headers.index(study_column_candidates[0]) + 1) if study_column_candidates else 0,
-                                format_func=lambda value: "Not supplied" if value is None else value,
-                                help="Use a stable identifier for the independent experimental study or publication, not a compound name or assay label.",
-                            )
-                            test_fraction = st.slider("Held-out test fraction", 0.15, 0.40, 0.25, 0.05)
-                            conformal_alpha = st.slider(
-                                "Conformal error level (α)",
-                                0.05, 0.25, 0.10, 0.05,
-                                help="Class-conditional split-conformal prediction sets. Lower alpha generally produces larger sets.",
-                            )
-                        train_model_button = st.form_submit_button(
-                            "🧪 Curate dataset and train model",
-                            use_container_width=True,
-                        )
-
-                    if train_model_button:
-                        try:
-                            with st.spinner("Standardizing structures, comparing algorithms, tuning parameters and calibrating the selected model..."):
-                                dataset_rows = parse_csv_bytes(
-                                    dataset_bytes,
-                                    selected_columns={smiles_column, label_column} | ({study_group_column} if study_group_column else set()),
-                                )[1]
-                                prepared_dataset = prepare_binary_dataset(
-                                    dataset_rows,
-                                    smiles_column,
-                                    label_column,
-                                    positive_label,
-                                    negative_label,
-                                    study_column=study_group_column,
-                                )
-                                model_bundle = train_toxicity_model(
-                                    prepared_dataset,
-                                    endpoint_name=endpoint_name or "Unspecified endpoint",
-                                    endpoint_definition=endpoint_definition,
-                                    data_source=data_source,
-                                    split_strategy=(
-                                        "study" if split_strategy_label.startswith("Study") else
-                                        "scaffold" if split_strategy_label.startswith("Bemis") else
-                                        "similarity_cluster" if split_strategy_label.startswith("Morgan") else
-                                        "random_stratified"
-                                    ),
-                                    model_type=model_type,
-                                    test_size=test_fraction,
-                                    conformal_alpha=conformal_alpha,
-                                )
-                            st.session_state["moleculetrace_toxicity_model_v090"] = model_bundle
-                            st.session_state["moleculetrace_toxicity_prepared_v090"] = prepared_dataset
-                            clear_model_dependent_session_results(st.session_state)
-                            st.success(f"Training and held-out evaluation completed. Selected algorithm: {model_bundle['model_type']}.")
-                        except Exception as training_exc:
-                            st.error(f"Dataset preparation or model training failed: {training_exc}")
-            except Exception as dataset_exc:
-                st.error(f"Could not read the dataset: {dataset_exc}")
-
-        with st.expander("Research dataset provenance and consistency audit", expanded=False):
-            st.caption(
-                "Run a separate quality-control screen before modelling. This checks metadata completeness, "
-                "structure duplicates, cross-study compound overlap, conflicting binary labels, assay identifiers "
-                "and measurement units. It does not train a model or certify scientific validity."
-            )
-            audit_upload = st.file_uploader(
-                "Upload a research dataset for audit (CSV)",
-                type=["csv"],
-                key="research_dataset_audit_upload_v1",
-            )
-            if audit_upload is not None:
-                try:
-                    audit_bytes = audit_upload.getvalue()
-                    audit_headers = csv_headers(audit_bytes)
-                    audit_digest = hashlib.sha256(audit_bytes).hexdigest()[:10]
-                    audit_col1, audit_col2 = st.columns(2)
-                    with audit_col1:
-                        audit_endpoint_type = st.selectbox(
-                            "Endpoint data type",
-                            ["binary", "continuous"],
-                            key=f"audit_endpoint_type_{audit_digest}",
-                            help="Binary values are compared as labels; continuous values are checked as finite numeric measurements.",
-                        )
-                        audit_smiles_column = st.selectbox(
-                            "Molecular structure column",
-                            audit_headers,
-                            index=next((i for i, h in enumerate(audit_headers) if h.casefold() in {"smiles", "canonical_smiles", "isomeric_smiles", "structure", "mol"}), 0),
-                            key=f"audit_smiles_column_{audit_digest}",
-                        )
-                    with audit_col2:
-                        audit_endpoint_candidates = [
-                            h for h in audit_headers
-                            if h.casefold() in ({"label", "endpoint", "endpoint_label", "toxicity", "class", "outcome", "ames"} if audit_endpoint_type == "binary" else {"value", "measurement", "endpoint_value", "result", "ic50", "ec50", "lc50", "ld50", "target"})
-                        ]
-                        audit_endpoint_default = audit_endpoint_candidates[0] if audit_endpoint_candidates else audit_headers[-1]
-                        audit_endpoint_column = st.selectbox(
-                            "Endpoint label / measurement column",
-                            audit_headers,
-                            index=audit_headers.index(audit_endpoint_default),
-                            key=f"audit_endpoint_column_{audit_digest}_{audit_endpoint_type}",
-                        )
-                    optional_candidates = {
-                        "Study / source grouping column": [None, *audit_headers],
-                        "Assay / protocol column": [None, *audit_headers],
-                        "Measurement unit column": [None, *audit_headers],
-                        "Publication / dataset reference column": [None, *audit_headers],
-                    }
-                    optional_selected = {}
-                    optional_keys = [
-                        ("study", "Study / source grouping column"),
-                        ("assay", "Assay / protocol column"),
-                        ("unit", "Measurement unit column"),
-                        ("source", "Publication / dataset reference column"),
-                    ]
-                    optional_cols = st.columns(2)
-                    for index, (key_name, label) in enumerate(optional_keys):
-                        with optional_cols[index % 2]:
-                            optional_selected[key_name] = st.selectbox(
-                                label,
-                                optional_candidates[label],
-                                format_func=lambda value: "Not supplied" if value is None else value,
-                                key=f"audit_{key_name}_{audit_digest}",
-                            )
-                    if st.button(
-                        "Audit dataset provenance and consistency",
-                        key=f"run_research_audit_{audit_digest}",
-                        use_container_width=True,
-                    ):
-                        selected = {audit_smiles_column, audit_endpoint_column}
-                        selected.update(value for value in optional_selected.values() if value)
-                        _, audit_rows = parse_csv_bytes(audit_bytes, selected_columns=selected)
-                        audit_result = audit_research_dataset(
-                            audit_rows,
-                            audit_smiles_column,
-                            audit_endpoint_column,
-                            endpoint_type=audit_endpoint_type,
-                            study_column=optional_selected["study"],
-                            assay_column=optional_selected["assay"],
-                            unit_column=optional_selected["unit"],
-                            source_column=optional_selected["source"],
-                        )
-                        st.session_state["moleculetrace_research_dataset_audit_v1"] = {"digest": audit_digest, "result": audit_result}
-                    audit_state = st.session_state.get("moleculetrace_research_dataset_audit_v1")
-                    audit_result = audit_state.get("result") if audit_state and audit_state.get("digest") == audit_digest else None
-                    if audit_result:
-                        st.markdown("**Audit summary**")
-                        st.caption(f"Status: {audit_result['status']} · Audit version: {audit_result['audit_version']}")
-                        st.dataframe(
-                            [{"Quality-control item": key.replace("_", " "), "Count": value}
-                             for key, value in audit_result["counts"].items()],
-                            hide_index=True,
-                            use_container_width=True,
-                        )
-                        if audit_result["warnings"]:
-                            for warning in audit_result["warnings"]:
-                                st.warning(warning)
-                        else:
-                            st.success("No obvious metadata or structure flags were detected. This is not scientific validation.")
-                        st.info(audit_result["interpretation"])
-                except Exception as audit_exc:
-                    st.error(f"Research dataset audit failed: {audit_exc}")
-
-        with st.expander("Restore a quantitative regression project", expanded=False):
-            st.caption("A .mtregproject archive contains curated numeric measurements and settings, not executable Python objects. Restore validates it and retrains the model.")
-            regression_project_upload = st.file_uploader(
-                "Open quantitative regression project (.mtregproject)",
-                type=["mtregproject"],
-                key="regression_project_restore_upload_v1",
-            )
-            if regression_project_upload is not None:
-                try:
-                    restored_regression_project = read_regression_project(regression_project_upload.getvalue())
-                    restored_regression_metadata = restored_regression_project["metadata"]
-                    st.caption(
-                        f"Project endpoint: {restored_regression_project['training_config']['endpoint_name']} · "
-                        f"Compounds: {restored_regression_metadata['curated_compounds']} · "
-                        f"Units: {restored_regression_project['training_config']['units']}."
-                    )
-                    if st.button("Restore project and retrain regression model", key="restore_regression_project_v1", use_container_width=True):
-                        with st.spinner("Validating the project and reproducing the quantitative regression workflow..."):
-                            restored_regression_bundle = train_regression_model(
-                                restored_regression_project["prepared_dataset"],
-                                **restored_regression_project["training_config"],
-                            )
-                        st.session_state["moleculetrace_toxicity_regression_model_v1"] = restored_regression_bundle
-                        st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = restored_regression_project["prepared_dataset"]
-                        st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
-                        st.session_state.pop("moleculetrace_toxicity_regression_external_result_v1", None)
-                        st.success(f"Regression project restored. Selected algorithm: {restored_regression_bundle['model_type']}.")
-                except Exception as regression_project_exc:
-                    st.error(f"Could not restore this regression project: {regression_project_exc}")
-
-        with st.expander("Quantitative endpoint regression (continuous experimental measurements)", expanded=False):
-            st.caption(
-                "Use one harmonized endpoint, assay context and unit. This workflow compares six regression "
-                "families and reserves separate calibration and held-out test partitions. It does not ship a "
-                "pre-trained model or convert units automatically."
-            )
-            regression_upload = st.file_uploader(
-                "Upload numeric endpoint measurements (CSV)",
-                type=["csv"],
-                key="toxicity_regression_dataset_upload_v099",
-            )
-            if regression_upload is not None:
-                try:
-                    regression_bytes = regression_upload.getvalue()
-                    regression_headers = csv_headers(regression_bytes)
-                    regression_digest = hashlib.sha256(regression_bytes).hexdigest()[:10]
-                    regression_smiles_candidates = [
-                        h for h in regression_headers
-                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
-                    ]
-                    regression_value_candidates = [
-                        h for h in regression_headers
-                        if h.casefold() in {"value", "measurement", "endpoint_value", "result", "ic50", "ec50", "lc50", "ld50", "target", "y"}
-                    ]
-                    regression_smiles_column = st.selectbox(
-                        "Regression SMILES column",
-                        regression_headers,
-                        index=regression_headers.index(regression_smiles_candidates[0]) if regression_smiles_candidates else 0,
-                        key=f"regression_smiles_{regression_digest}",
-                    )
-                    regression_value_default = regression_value_candidates[0] if regression_value_candidates else regression_headers[-1]
-                    regression_value_column = st.selectbox(
-                        "Numeric measurement column",
-                        regression_headers,
-                        index=regression_headers.index(regression_value_default),
-                        key=f"regression_value_{regression_digest}",
-                    )
-                    with st.form(f"regression_training_form_{regression_digest}"):
-                        st.markdown("**Endpoint provenance and evaluation settings**")
-                        reg_col1, reg_col2 = st.columns(2)
-                        with reg_col1:
-                            regression_endpoint_name = st.text_input(
-                                "Continuous endpoint name",
-                                placeholder="e.g. assay-specific IC50 measurement",
-                            )
-                            regression_endpoint_definition = st.text_area(
-                                "Assay definition and measurement context",
-                                placeholder="Specify assay, biological system, exposure conditions and inclusion criteria.",
-                                height=90,
-                            )
-                            regression_units = st.text_input(
-                                "Measurement units (required)",
-                                placeholder="e.g. µM, mg/L, log10(mol/L)",
-                            )
-                            regression_source = st.text_input(
-                                "Dataset source / DOI",
-                                placeholder="Publication, curated dataset or DOI",
-                            )
-                        with reg_col2:
-                            regression_model_type = st.selectbox(
-                                "Regression model selection",
-                                [REGRESSION_AUTO_MODEL, *REGRESSION_MODEL_NAMES],
-                                help="Auto compares six regressor families using training-only cross-validation and selects by mean MAE.",
-                            )
-                            regression_split_label = st.selectbox(
-                                "Regression evaluation split",
-                                ["Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random split"],
-                                help="Morgan similarity-cluster mode groups close analogues using Morgan radius-2 fingerprints and Butina Tanimoto 0.60. Limited to 2,000 compounds because pairwise distances require quadratic memory.",
-                            )
-                            regression_transform = st.selectbox(
-                                "Target transformation",
-                                ["none", "log10"],
-                                help="log10 is applied only to positive numeric values. Unit conversion is not automatic.",
-                            )
-                            regression_test_fraction = st.slider(
-                                "Held-out regression test fraction", 0.10, 0.35, 0.20, 0.05
-                            )
-                            regression_alpha = st.slider(
-                                "Regression interval error level (α)", 0.05, 0.25, 0.10, 0.05
-                            )
-                        train_regression_button = st.form_submit_button(
-                            "Train and compare regression models",
-                            use_container_width=True,
-                        )
-                    if train_regression_button:
-                        try:
-                            with st.spinner("Curating numeric measurements, comparing regressors and evaluating the held-out partition..."):
-                                regression_rows = parse_csv_bytes(
-                                    regression_bytes,
-                                    selected_columns={regression_smiles_column, regression_value_column},
-                                )[1]
-                                regression_prepared = prepare_regression_dataset(
-                                    regression_rows,
-                                    regression_smiles_column,
-                                    regression_value_column,
-                                    target_transform=regression_transform,
-                                )
-                                regression_model_bundle = train_regression_model(
-                                    regression_prepared,
-                                    endpoint_name=regression_endpoint_name,
-                                    endpoint_definition=regression_endpoint_definition,
-                                    units=regression_units,
-                                    data_source=regression_source,
-                                    split_strategy="scaffold" if regression_split_label.startswith("Bemis") else "similarity_cluster" if regression_split_label.startswith("Morgan") else "random",
-                                    model_type=regression_model_type,
-                                    test_size=regression_test_fraction,
-                                    conformal_alpha=regression_alpha,
-                                )
-                            st.session_state["moleculetrace_toxicity_regression_model_v1"] = regression_model_bundle
-                            st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = regression_prepared
-                            st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
-                            st.session_state.pop("moleculetrace_toxicity_regression_external_result_v1", None)
-                            st.success(
-                                f"Regression training completed. Selected algorithm: {regression_model_bundle['model_type']}."
-                            )
-                        except Exception as regression_exc:
-                            st.error(f"Quantitative regression training failed: {regression_exc}")
-                except Exception as regression_upload_exc:
-                    st.error(f"Could not read the regression dataset: {regression_upload_exc}")
-
-
-    elif active_view == "Toxicity Prediction":
-        st.markdown('<div class="mt-page-kicker">04 / TOXICITY PREDICTION</div>', unsafe_allow_html=True)
-        st.subheader("Screen compounds with a trained endpoint model")
-        st.write(
-            "Use the model trained from your own labelled dataset to inspect one compound or process a batch. "
-            "You can also screen structures against a SMARTS alert library with traceable sources."
-        )
-        st.warning(
-            "A model score or structural alert is a research signal, not proof of toxicity or safety. "
-            "Check the endpoint, assay context, training data, and nearest-neighbour evidence before interpretation."
-        )
-        st.download_button(
-            "Download SMARTS alert library template",
-            data=alert_template_csv(),
-            file_name="MoleculeTrace_SMARTS_alert_template.csv",
-            mime="text/csv",
-        )
-    else:
-        st.markdown('<div class="mt-page-kicker">05 / MODEL EVALUATION</div>', unsafe_allow_html=True)
-        st.subheader("Assess model performance")
-        st.write(
-            "Review the held-out test results, compare the model with a simple baseline, inspect reliability diagnostics, "
-            "and evaluate the model against a separate labelled dataset when one is available."
-        )
-    model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
-    prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
-    regression_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
-    regression_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
-    
-
-    if active_view == "Datasets":
-        if prepared_dataset:
-            st.divider()
-            st.subheader("Curated dataset in this session")
-            if model_bundle:
-                st.caption(f"Endpoint: {model_bundle['endpoint_name']}")
-            st.dataframe(
-                [{"Quality-control item": key.replace("_", " "), "Count": value}
-                 for key, value in prepared_dataset["counts"].items()],
-                hide_index=True,
-                use_container_width=True,
-            )
-            st.download_button(
-                "Download curated canonical dataset (CSV)",
-                data=prepared_dataset_csv(prepared_dataset),
-                file_name="MoleculeTrace_curated_endpoint_dataset.csv",
-                mime="text/csv",
-            )
-        else:
-            st.info("After training, the curated dataset summary and export will appear here.")
-
-    if active_view == "Toxicity Prediction":
-        if model_bundle:
-            st.caption(f"Active endpoint: {model_bundle['endpoint_name']}. Model: {model_bundle['model_type']}.")
-        else:
-            st.info("No model is trained in this session yet. Open Datasets to prepare labelled data and train one.")
-
-    if active_view == "Model Evaluation":
-        if model_bundle:
-            st.divider()
-            st.subheader("1. Held-out model evaluation")
-            st.markdown(
-                f"**Endpoint:** {model_bundle['endpoint_name']}  \n"
-                f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}  ·  "
-                f"**Train/calibration/test:** {model_bundle['train_size']}/{model_bundle['calibration_size']}/{model_bundle['test_size']}"
-            )
-            if model_bundle.get("endpoint_definition"):
-                st.caption("Endpoint definition: " + model_bundle["endpoint_definition"])
-            if model_bundle.get("data_source"):
-                st.caption("Dataset source: " + model_bundle["data_source"])
-            else:
-                st.warning("No dataset source was recorded. Add a publication, database release or other provenance before scientific reuse.")
-
-            if prepared_dataset:
-                st.markdown("**Curation summary**")
-                st.dataframe(
-                    [{"Quality-control item": key.replace("_", " "), "Count": value}
-                     for key, value in prepared_dataset["counts"].items()],
-                    hide_index=True,
-                    use_container_width=True,
-                )
-                if model_bundle.get("split_strategy") == "scaffold" and prepared_dataset["counts"].get("acyclic_compounds_with_individual_scaffold_keys", 0):
-                    st.info(
-                        "Acyclic molecules are assigned individual scaffold keys because their Bemis–Murcko scaffold is empty. "
-                        "Structurally related acyclic analogues may therefore still occur on both sides of a scaffold split. "
-                        "Consider Morgan similarity-cluster evaluation as a complementary split."
-                    )
-                st.download_button(
-                    "⬇️ Download curated canonical dataset (CSV)",
-                    data=prepared_dataset_csv(prepared_dataset),
-                    file_name="MoleculeTrace_curated_endpoint_dataset.csv",
-                    mime="text/csv",
-                )
-
-            metrics = model_bundle["metrics"]
-            baseline = model_bundle["baseline_metrics"]
-            selection = model_bundle.get("model_selection") or {}
-            if selection.get("candidate_results"):
-                st.markdown("**Cross-validated algorithm comparison and hyperparameter tuning**")
-                st.caption(
-                    f"Selection used {selection.get('cv_folds')} folds of "
-                    f"{selection.get('cv_strategy')} on the development training partition only. "
-                    "The calibration and held-out test partitions were excluded."
-                )
-                st.dataframe(
-                    [
-                        {
-                            "Algorithm": item["model"],
-                            "CV ROC-AUC (mean)": round(item["cv_roc_auc_mean"], 4),
-                            "CV ROC-AUC (SD)": round(item["cv_roc_auc_std"], 4),
-                            "CV balanced accuracy": round(item["cv_balanced_accuracy_mean"], 4),
-                            "CV average precision": round(item["cv_average_precision_mean"], 4),
-                            "Selected": item["model"] == selection.get("selected_model"),
-                            "Best parameters": item["best_params"],
-                        }
-                        for item in selection["candidate_results"]
-                    ],
-                    hide_index=True,
-                    use_container_width=True,
-                )
-                if selection.get("failed_candidates"):
-                    st.warning(
-                        "Some candidate algorithms could not be fitted: "
-                        + "; ".join(
-                            f"{item['model']}: {item['reason']}"
-                            for item in selection["failed_candidates"]
-                        )
-                    )
-                st.caption(selection.get("interpretation_note", ""))
-                st.caption("Probability calibration: " + model_bundle.get("probability_calibration", "Not recorded."))
-
-            metric_columns = st.columns(4)
-            metric_columns[0].metric("ROC-AUC", f"{metrics['roc_auc']:.3f}" if metrics["roc_auc"] is not None else "N/A")
-            metric_columns[1].metric("Balanced accuracy", f"{metrics['balanced_accuracy']:.3f}")
-            metric_columns[2].metric("MCC", f"{metrics['mcc']:.3f}")
-            metric_columns[3].metric("Brier score", f"{metrics['brier_score']:.3f}")
-            conformal_metrics = model_bundle["conformal_metrics"]
-            st.markdown("**Split-conformal reliability diagnostics (held-out test set)**")
-            st.caption(
-                "The conformal predictor returns a set of endpoint classes rather than a second probability score. "
-                "A two-class set is ambiguous. An empty set means neither class passed the selected conformal threshold."
-            )
-            conformal_columns = st.columns(4)
-            conformal_columns[0].metric(
-                "Empirical coverage",
-                f"{conformal_metrics['empirical_coverage']:.3f}" if conformal_metrics["empirical_coverage"] is not None else "N/A",
-            )
-            conformal_columns[1].metric(
-                "Mean set size",
-                f"{conformal_metrics['mean_prediction_set_size']:.2f}" if conformal_metrics["mean_prediction_set_size"] is not None else "N/A",
-            )
-            conformal_columns[2].metric(
-                "Singleton sets",
-                f"{conformal_metrics['singleton_fraction']:.3f}" if conformal_metrics["singleton_fraction"] is not None else "N/A",
-            )
-            conformal_columns[3].metric("Target α", f"{model_bundle['conformal_alpha']:.2f}")
-            minimum_conformal_calibration = math.ceil(2.0 / model_bundle["conformal_alpha"] - 1)
-            if min(model_bundle["calibration_class_counts"].values()) < minimum_conformal_calibration:
-                st.warning(
-                    f"The calibration partition has fewer than about {minimum_conformal_calibration} compounds in at least one class for the selected α. "
-                    "At the selected alpha, conformal thresholds may be maximally conservative and prediction sets may be uninformative. "
-                    "Use a larger, endpoint-consistent dataset."
-                )
-            st.caption(
-                "Coverage is measured on the held-out test partition. It is not a guarantee under chemical distribution shift. "
-                "scaffold splits can violate the exchangeability assumption used by standard split-conformal prediction."
-            )
-            st.dataframe(
-                [
-                    {
-                        "Class": model_bundle["negative_label"],
-                        "Calibration compounds": model_bundle["calibration_class_counts"]["negative"],
-                        "Held-out class-conditional coverage": conformal_metrics["class_conditional_coverage"]["0"],
-                        "Conformal threshold": model_bundle["conformal_thresholds"]["0"],
-                    },
-                    {
-                        "Class": model_bundle["positive_label"],
-                        "Calibration compounds": model_bundle["calibration_class_counts"]["positive"],
-                        "Held-out class-conditional coverage": conformal_metrics["class_conditional_coverage"]["1"],
-                        "Conformal threshold": model_bundle["conformal_thresholds"]["1"],
-                    },
-                ],
-                hide_index=True,
-                use_container_width=True,
-            )
-            st.caption(
-                "All metrics above are calculated on the held-out test set. Compare against the dummy baseline. "
-                "small or imbalanced datasets can produce unstable estimates. A scaffold split is more demanding "
-                "than a random split but is not a substitute for independent external validation."
-            )
-            metric_names = [
-                ("ROC-AUC", "roc_auc"),
-                ("Average precision", "average_precision"),
-                ("Balanced accuracy", "balanced_accuracy"),
-                ("Accuracy", "accuracy"),
-                ("Precision", "precision"),
-                ("Sensitivity / recall", "recall_sensitivity"),
-                ("Specificity", "specificity"),
-                ("F1", "f1"),
-                ("Matthews correlation coefficient", "mcc"),
-                ("Brier score", "brier_score"),
-            ]
-            st.dataframe(
-                [
-                    {
-                        "Metric": label,
-                        "Trained model": f"{metrics[key]:.4f}" if metrics.get(key) is not None else "N/A",
-                        "Dummy baseline": f"{baseline[key]:.4f}" if baseline.get(key) is not None else "N/A",
-                    }
-                    for label, key in metric_names
-                ],
-                hide_index=True,
-                use_container_width=True,
-            )
-            st.markdown("**Held-out confusion matrix**")
-            cm = metrics["confusion_matrix"]
-            st.dataframe(
-                [
-                    {"Actual class": model_bundle["negative_label"], "Predicted negative": cm["tn"], "Predicted positive": cm["fp"]},
-                    {"Actual class": model_bundle["positive_label"], "Predicted negative": cm["fn"], "Predicted positive": cm["tp"]},
-                ],
-                hide_index=True,
-                use_container_width=True,
-            )
-            if model_bundle.get("feature_importance"):
-                st.markdown("**Most influential candidate features (permutation analysis)**")
-                st.dataframe(model_bundle["feature_importance"], hide_index=True, use_container_width=True)
-                st.caption(model_bundle["feature_method_note"])
-
-            report_payload = {
-                key: model_bundle[key]
-                for key in [
-                    "model_type", "requested_model_type", "model_selection", "probability_calibration",
-                    "endpoint_name", "endpoint_definition", "data_source",
-                    "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
-                    "split_strategy", "test_size_requested", "calibration_size_requested", "calibration_size",
-                    "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
-                    "random_state", "metrics",
-                    "baseline_metrics", "feature_importance", "feature_method_note",
-                    "dataset_counts", "train_size", "test_size", "train_class_counts",
-                    "test_class_counts", "test_predictions",
-                ]
-            }
-            st.download_button(
-                "⬇️ Download model evaluation report (JSON)",
-                data=json.dumps(report_payload, indent=2, ensure_ascii=False),
-                file_name="MoleculeTrace_toxicity_model_evaluation.json",
-                mime="application/json",
-            )
-            if build_toxicity_pdf_report is not None:
-                try:
-                    toxicity_pdf = build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)
-                    st.download_button(
-                        "📄 Download toxicity model evaluation report (PDF)",
-                        data=toxicity_pdf,
-                        file_name="MoleculeTrace_toxicity_model_evaluation.pdf",
-                        mime="application/pdf",
-                    )
-                except Exception as toxicity_pdf_exc:
-                    st.error(f"Toxicity PDF report generation failed: {toxicity_pdf_exc}")
-        else:
-            st.info("No model is trained in this session. Open Datasets to upload a labelled CSV and train an endpoint-specific model. No pre-trained toxicity model is bundled.")
-
-
-    if active_view == "Toxicity Prediction":
-        st.divider()
-        st.subheader("1. Single-molecule prediction")
-        if model_bundle:
-            with st.form("toxicity_single_prediction_form_v090"):
-                query_smiles = st.text_input("Query SMILES", placeholder="Paste a valid molecular SMILES")
-                prediction_threshold = st.slider(
-                    "Positive-class decision threshold",
-                    min_value=0.10,
-                    max_value=0.90,
-                    value=0.50,
-                    step=0.05,
-                    help="This changes the displayed class decision. The underlying model score is unchanged.",
-                )
-                similarity_threshold = st.slider(
-                    "Nearest-neighbour similarity screen",
-                    min_value=0.10,
-                    max_value=1.00,
-                    value=0.50,
-                    step=0.05,
-                    help="A transparent Tanimoto screening threshold against training compounds, not a validated applicability-domain boundary.",
-                )
-                predict_button = st.form_submit_button("Predict endpoint class", use_container_width=True)
-            if predict_button:
-                try:
-                    result = predict_smiles(
-                        model_bundle,
-                        query_smiles,
-                        similarity_threshold=similarity_threshold,
-                        classification_threshold=prediction_threshold,
-                    )
-                    st.session_state["moleculetrace_toxicity_last_prediction_v090"] = result
-                except Exception as prediction_exc:
-                    st.error(f"Prediction failed: {prediction_exc}")
-            result = st.session_state.get("moleculetrace_toxicity_last_prediction_v090")
-            if result:
-                if not result.get("valid"):
-                    st.error(result.get("error", "Invalid molecular structure."))
-                else:
-                    result_columns = st.columns(3)
-                    result_columns[0].metric("Predicted class", result["predicted_class"])
-                    result_columns[1].metric("Positive-class model score", f"{result['model_score_positive_class']:.3f}")
-                    result_columns[2].metric(
-                        "Nearest training similarity",
-                        f"{result['nearest_training_similarity']:.3f}" if result["nearest_training_similarity"] is not None else "N/A",
-                    )
-                    st.write("**Canonical SMILES:**", result["canonical_smiles"])
-                    st.write("**Nearest training compound:**", result["nearest_training_smiles"] or "Not available")
-                    st.write("**Nearest training class:**", result["nearest_training_class"] or "Not available")
-                    st.write("**Similarity screen:**", result["similarity_screen"])
-                    st.write(
-                        f"**Conformal prediction set (α={result['conformal_alpha']:.2f}):**",
-                        ", ".join(result["conformal_prediction_set_labels"]) if result["conformal_prediction_set_labels"] else "Empty set — neither class passed the conformal threshold",
-                    )
-                    st.write(
-                        "**Ensemble tree disagreement (standard deviation):**",
-                        f"{result['ensemble_tree_disagreement_sd']:.3f}" if result["ensemble_tree_disagreement_sd"] is not None else "Not available",
-                    )
-                    molecule_image = draw_molecule(result["canonical_smiles"])
-                    if molecule_image is not None:
-                        st.image(molecule_image, caption="RDKit 2D depiction of query compound", width=420)
-                    st.warning(result["warning"])
-                    st.download_button(
-                        "⬇️ Download prediction record (CSV)",
-                        data=prediction_results_csv([result]),
-                        file_name="MoleculeTrace_single_prediction.csv",
-                        mime="text/csv",
-                    )
-        else:
-            st.caption("Open Datasets to train an endpoint-specific model before using this workflow.")
-
-        st.divider()
-        st.subheader("Quantitative endpoint prediction")
-        if regression_bundle:
-            st.caption(
-                f"Active quantitative endpoint: {regression_bundle['endpoint_name']} · "
-                f"Model: {regression_bundle['model_type']} · Units: {regression_bundle['units']}."
-            )
-            with st.form("toxicity_regression_single_prediction_form_v1"):
-                regression_query_smiles = st.text_input(
-                    "SMILES for continuous endpoint estimate",
-                    placeholder="Paste a valid molecular SMILES",
-                    key="regression_query_smiles_v1",
-                )
-                regression_similarity_threshold = st.slider(
-                    "Regression nearest-neighbour similarity screen",
-                    0.10, 1.00, 0.50, 0.05,
-                    key="regression_similarity_threshold_v1",
-                    help="A screening aid, not a validated applicability-domain boundary.",
-                )
-                run_regression_prediction = st.form_submit_button(
-                    "Estimate endpoint measurement",
-                    use_container_width=True,
-                )
-            if run_regression_prediction:
-                try:
-                    regression_result = predict_regression(
-                        regression_bundle,
-                        regression_query_smiles,
-                        similarity_threshold=regression_similarity_threshold,
-                    )
-                    st.session_state["moleculetrace_toxicity_regression_last_prediction_v1"] = regression_result
-                except Exception as regression_prediction_exc:
-                    st.error(f"Quantitative prediction failed: {regression_prediction_exc}")
-            regression_result = st.session_state.get("moleculetrace_toxicity_regression_last_prediction_v1")
-            if regression_result:
-                if not regression_result.get("valid"):
-                    st.error(regression_result.get("error", "Invalid molecular structure."))
-                else:
-                    st.metric(
-                        f"Estimated {regression_bundle['endpoint_name']}",
-                        f"{regression_result['predicted_value']:.5g} {regression_result['units']}",
-                    )
-                    if regression_result.get("interval"):
-                        st.caption(
-                            f"Split-conformal interval (α={regression_result['interval_alpha']:.2f}): "
-                            f"{regression_result['interval']['lower']:.5g} – "
-                            f"{regression_result['interval']['upper']:.5g} {regression_result['units']}"
-                        )
-                    else:
-                        st.warning("The calibration sample was too small to produce a finite conformal interval.")
-                    st.write("**Nearest training similarity:**", regression_result.get("nearest_training_similarity"))
-                    st.write("**Nearest training structure:**", regression_result.get("nearest_training_smiles"))
-                    st.write("**Similarity screen:**", regression_result.get("similarity_screen"))
-                    st.write(
-                        "**Training-set similarity reference (5th percentile):**",
-                        regression_result.get("training_similarity_reference_p05"),
-                    )
-                    st.write("**Applicability-domain screen:**", regression_result.get("applicability_domain_screen"))
-                    st.warning(regression_result.get("warning", "Research estimate only; verify the assay and data provenance."))
-                    st.download_button(
-                        "Download quantitative prediction (CSV)",
-                        data=regression_prediction_csv([regression_result]),
-                        file_name="MoleculeTrace_quantitative_prediction.csv",
-                        mime="text/csv",
-                        key="download_regression_prediction_v1",
-                    )
-        else:
-            st.caption("Train a quantitative endpoint model in Datasets to enable continuous-value estimates.")
-
-        st.divider()
-        st.subheader("2. Batch prediction")
-        if model_bundle:
-            batch_upload = st.file_uploader(
-                "Upload a CSV containing query SMILES",
-                type=["csv"],
-                key="toxicity_batch_upload_v090",
-            )
-            if batch_upload is not None:
-                try:
-                    batch_data = batch_upload.getvalue()
-                    batch_digest = hashlib.sha256(batch_data).hexdigest()[:10]
-                    if st.session_state.get("moleculetrace_toxicity_batch_digest_v090") != batch_digest:
-                        st.session_state.pop("moleculetrace_toxicity_batch_results_v090", None)
-                        st.session_state["moleculetrace_toxicity_batch_digest_v090"] = batch_digest
-                    batch_headers = csv_headers(batch_data)
-                    batch_smiles_candidates = [
-                        h for h in batch_headers
-                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
-                    ]
-                    with st.form(f"toxicity_batch_prediction_form_v090_{batch_digest}"):
-                        batch_smiles_column = st.selectbox(
-                            "Batch SMILES column",
-                            batch_headers,
-                            index=batch_headers.index(batch_smiles_candidates[0]) if batch_smiles_candidates else 0,
-                            key=f"toxicity_batch_smiles_column_v090_{batch_digest}",
-                        )
-                        batch_similarity_threshold = st.slider(
-                            "Batch similarity screen threshold",
-                            0.10, 1.00, 0.50, 0.05,
-                        )
-                        batch_classification_threshold = st.slider(
-                            "Batch positive-class decision threshold",
-                            0.10, 0.90, 0.50, 0.05,
-                        )
-                        run_batch = st.form_submit_button("Run batch predictions", use_container_width=True)
-                    if run_batch:
-                        with st.spinner("Predicting compounds in the batch..."):
-                            batch_rows = parse_csv_bytes(
-                                batch_data,
-                                selected_columns={batch_smiles_column},
-                            )[1]
-                            batch_results = predict_batch(
-                                model_bundle,
-                                [row.get(batch_smiles_column, "") for row in batch_rows],
-                                similarity_threshold=batch_similarity_threshold,
-                                classification_threshold=batch_classification_threshold,
-                            )
-                        st.session_state["moleculetrace_toxicity_batch_results_v090"] = batch_results
-                except Exception as batch_exc:
-                    st.error(f"Batch file could not be processed: {batch_exc}")
-            batch_results = st.session_state.get("moleculetrace_toxicity_batch_results_v090")
-            if batch_results:
-                st.dataframe(batch_results, hide_index=True, use_container_width=True)
-                st.download_button(
-                    "⬇️ Download batch prediction results (CSV)",
-                    data=prediction_results_csv(batch_results),
-                    file_name="MoleculeTrace_batch_predictions.csv",
-                    mime="text/csv",
-                )
-        else:
-            st.caption("Train a model before using batch prediction.")
-
-
-
-    if active_view == "Model Evaluation" and regression_bundle:
-        st.divider()
-        st.subheader("Quantitative regression evaluation")
-        st.caption(
-            f"Endpoint: {regression_bundle['endpoint_name']} · Units: {regression_bundle['units']} · "
-            f"Model: {regression_bundle['model_type']} · Split: {regression_bundle.get('split_grouping_method', regression_bundle['split_strategy'])}"
-        )
-        st.caption(
-            "Held-out metrics are reported both on the original measurement scale and, when selected, on the log10 model scale. "
-            "Predictions and conformal interval bounds are back-transformed to the original units."
-        )
-        original_metrics = regression_bundle.get("metrics_original_scale", regression_bundle["metrics"])
-        original_baseline_metrics = regression_bundle.get("baseline_metrics_original_scale", regression_bundle["baseline_metrics"])
-        st.markdown(f"**Held-out metrics in original measurement units ({regression_bundle['units']})**")
-        st.dataframe(
-            [
-                {"Metric": "MAE", "Held-out result": original_metrics.get("mae")},
-                {"Metric": "RMSE", "Held-out result": original_metrics.get("rmse")},
-                {"Metric": "R²", "Held-out result": original_metrics.get("r2")},
-                {"Metric": "Spearman correlation", "Held-out result": original_metrics.get("spearman_r")},
-                {"Metric": "Median absolute error", "Held-out result": original_metrics.get("median_absolute_error")},
-                {"Metric": "Median-baseline MAE", "Held-out result": original_baseline_metrics.get("mae")},
-            ],
-            hide_index=True,
-            use_container_width=True,
-        )
-        if regression_bundle.get("target_transform") == "log10":
-            st.markdown("**Additional metrics on the log10 model scale**")
-            st.dataframe(
-                [
-                    {"Metric": "MAE", "Held-out result": regression_bundle["metrics"].get("mae")},
-                    {"Metric": "RMSE", "Held-out result": regression_bundle["metrics"].get("rmse")},
-                    {"Metric": "R²", "Held-out result": regression_bundle["metrics"].get("r2")},
-                    {"Metric": "Spearman correlation", "Held-out result": regression_bundle["metrics"].get("spearman_r")},
-                    {"Metric": "Median-baseline MAE", "Held-out result": regression_bundle["baseline_metrics"].get("mae")},
-                ],
-                hide_index=True,
-                use_container_width=True,
-            )
-        st.markdown("**Cross-validated regressor comparison**")
-        st.dataframe(regression_bundle["model_selection"]["candidate_results"], hide_index=True, use_container_width=True)
-        interval = regression_bundle.get("conformal_interval", {})
-        st.caption(
-            "Conformal interval diagnostics — "
-            f"test coverage: {interval.get('empirical_coverage') if interval.get('empirical_coverage') is not None else 'not available'}; "
-            f"mean interval width in {regression_bundle['units']}: {interval.get('mean_interval_width_original_scale') if interval.get('mean_interval_width_original_scale') is not None else 'not available'}."
-        )
-        st.write(regression_bundle.get("warning", "Research estimates only."))
-
-        with st.expander("Independent external regression validation", expanded=False):
-            st.caption("Use a separate experimental dataset with the same endpoint, assay definition and measurement units.")
-            regression_external_upload = st.file_uploader(
-                "Upload independent numeric endpoint CSV",
-                type=["csv"],
-                key="regression_external_upload_v1",
-            )
-            if regression_external_upload is not None:
-                try:
-                    reg_external_bytes = regression_external_upload.getvalue()
-                    reg_external_headers = csv_headers(reg_external_bytes)
-                    reg_external_digest = hashlib.sha256(reg_external_bytes).hexdigest()[:10]
-                    reg_external_smiles_candidates = [
-                        h for h in reg_external_headers
-                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
-                    ]
-                    reg_external_value_candidates = [
-                        h for h in reg_external_headers
-                        if h.casefold() in {"value", "measurement", "endpoint_value", "result", "target", "y"}
-                    ]
-                    reg_external_smiles = st.selectbox(
-                        "External regression SMILES column",
-                        reg_external_headers,
-                        index=reg_external_headers.index(reg_external_smiles_candidates[0]) if reg_external_smiles_candidates else 0,
-                        key=f"reg_external_smiles_{reg_external_digest}",
-                    )
-                    reg_external_value_default = reg_external_value_candidates[0] if reg_external_value_candidates else reg_external_headers[-1]
-                    reg_external_value = st.selectbox(
-                        "External numeric measurement column",
-                        reg_external_headers,
-                        index=reg_external_headers.index(reg_external_value_default),
-                        key=f"reg_external_value_{reg_external_digest}",
-                    )
-                    reg_external_source = st.text_input(
-                        "External regression dataset source / DOI",
-                        key=f"reg_external_source_{reg_external_digest}",
-                    )
-                    if st.button("Evaluate external regression dataset", key=f"run_reg_external_{reg_external_digest}"):
-                        reg_external_rows = parse_csv_bytes(
-                            reg_external_bytes,
-                            selected_columns={reg_external_smiles, reg_external_value},
-                        )[1]
-                        reg_external_result = evaluate_external_regression_dataset(
-                            regression_bundle,
-                            reg_external_rows,
-                            reg_external_smiles,
-                            reg_external_value,
-                            data_source=reg_external_source,
-                        )
-                        st.session_state["moleculetrace_toxicity_regression_external_result_v1"] = reg_external_result
-                        st.success("External regression evaluation completed. Confirm endpoint, assay and source independence.")
-                except Exception as reg_external_exc:
-                    st.error(f"External regression evaluation failed: {reg_external_exc}")
-            reg_external_result = st.session_state.get("moleculetrace_toxicity_regression_external_result_v1")
-            if reg_external_result:
-                st.caption(f"External metrics are calculated on the {reg_external_result.get('metric_scale', 'original measurement scale')}.")
-                st.markdown(f"**External metrics in original units ({reg_external_result['units']})**")
-                st.dataframe(
-                    [{"Metric": key, "External result": value} for key, value in reg_external_result.get("metrics_original_scale", reg_external_result["metrics"]).items()],
-                    hide_index=True,
-                    use_container_width=True,
-                )
-                if reg_external_result.get("target_transform") == "log10":
-                    st.markdown("**External metrics on the log10 model scale**")
-                    st.dataframe(
-                        [{"Metric": key, "External result": value} for key, value in reg_external_result["metrics"].items()],
-                        hide_index=True,
-                        use_container_width=True,
-                    )
-                st.caption(
-                    f"External compounds sharing a development Bemis–Murcko scaffold: "
-                    f"{reg_external_result['counts'].get('external_compounds_sharing_development_scaffold', 0)}"
-                )
-                st.write("Nearest-training Morgan similarity summary:")
-                st.json(reg_external_result.get("nearest_training_similarity_summary", {}))
-                st.write(reg_external_result["interpretation_note"])
-                st.download_button(
-                    "Download external regression results (JSON)",
-                    data=json.dumps(reg_external_result, indent=2, ensure_ascii=False),
-                    file_name="MoleculeTrace_external_regression_validation.json",
-                    mime="application/json",
-                    key="download_external_regression_v1",
-                )
-
-    if active_view == "Model Evaluation":
-        st.divider()
-        st.subheader("2. Independent external validation")
-        st.caption(
-            "Evaluate the trained model on a separate labelled dataset. MoleculeTrace excludes "
-            "canonical structures already used anywhere in model development (training, calibration "
-            "or internal test). This prevents exact-compound leakage, but does not guarantee independence "
-            "of study design, assay protocol, publication source or chemical scaffold."
-        )
-        if model_bundle:
-            external_upload = st.file_uploader(
-                "Upload an independent labelled external-validation CSV",
-                type=["csv"],
-                key="toxicity_external_validation_upload_v091",
-            )
-            if external_upload is not None:
-                try:
-                    external_bytes = external_upload.getvalue()
-                    external_digest = hashlib.sha256(external_bytes).hexdigest()[:10]
-                    if st.session_state.get("moleculetrace_external_validation_digest_v091") != external_digest:
-                        st.session_state.pop("moleculetrace_external_validation_result_v091", None)
-                        st.session_state["moleculetrace_external_validation_digest_v091"] = external_digest
-
-                    external_headers = csv_headers(external_bytes)
-                    external_smiles_candidates = [
-                        h for h in external_headers
-                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
-                    ]
-                    external_label_candidates = [
-                        h for h in external_headers
-                        if h.casefold() in {"label", "endpoint", "endpoint_label", "activity", "active", "toxicity", "toxicity_label", "class", "outcome", "y", "ames", "ames_label", "mutagenicity"}
-                    ]
-                    external_default_label = (
-                        external_label_candidates[0] if external_label_candidates else external_headers[-1]
-                    )
-                    external_label_column = st.selectbox(
-                        "External endpoint-label column",
-                        external_headers,
-                        index=external_headers.index(external_default_label),
-                        key=f"external_label_column_v091_{external_digest}",
-                    )
-                    external_label_rows = parse_csv_bytes(
-                        external_bytes, selected_columns={external_label_column}
-                    )[1]
-                    external_label_values = sorted({
-                        str(row.get(external_label_column, "")).strip()
-                        for row in external_label_rows
-                        if str(row.get(external_label_column, "")).strip()
-                    })
-
-                    if len(external_label_values) < 2:
-                        st.error("The external dataset must contain at least two distinct endpoint labels.")
-                    else:
-                        trained_positive = str(model_bundle.get("positive_label") or "")
-                        trained_negative = str(model_bundle.get("negative_label") or "")
-                        external_positive_guess = (
-                            trained_positive if trained_positive in external_label_values
-                            else next(
-                                (value for value in external_label_values if value.casefold() in {"1", "true", "yes", "positive", "active", "toxic", "mutagenic", "ames positive"}),
-                                external_label_values[-1],
-                            )
-                        )
-                        external_negative_options = [
-                            value for value in external_label_values if value != external_positive_guess
-                        ]
-                        external_negative_guess = (
-                            trained_negative if trained_negative in external_negative_options
-                            else next(
-                                (value for value in external_negative_options if value.casefold() in {"0", "false", "no", "negative", "inactive", "non-toxic", "nontoxic", "non-mutagenic", "ames negative"}),
-                                external_negative_options[0],
-                            )
-                        )
-                        external_map_col1, external_map_col2, external_map_col3 = st.columns(3)
-                        with external_map_col1:
-                            external_smiles_column = st.selectbox(
-                                "External SMILES column",
-                                external_headers,
-                                index=external_headers.index(external_smiles_candidates[0]) if external_smiles_candidates else 0,
-                                key=f"external_smiles_column_v091_{external_digest}",
-                            )
-                        with external_map_col2:
-                            external_positive_label = st.selectbox(
-                                "External positive class",
-                                external_label_values,
-                                index=external_label_values.index(external_positive_guess),
-                                key=f"external_positive_label_v091_{external_digest}",
-                            )
-                        external_negative_options = [
-                            value for value in external_label_values if value != external_positive_label
-                        ]
-                        external_negative_default = (
-                            external_negative_guess if external_negative_guess in external_negative_options
-                            else external_negative_options[0]
-                        )
-                        with external_map_col3:
-                            external_negative_label = st.selectbox(
-                                "External negative class",
-                                external_negative_options,
-                                index=external_negative_options.index(external_negative_default),
-                                key=f"external_negative_label_v091_{external_digest}_{hashlib.sha1(str(external_positive_label).encode('utf-8')).hexdigest()[:8]}",
-                            )
-
-                        with st.form(f"external_validation_form_v091_{external_digest}"):
-                            external_source = st.text_input(
-                                "External dataset source / DOI",
-                                placeholder="Independent publication, database release or DOI",
-                            )
-                            external_threshold_col1, external_threshold_col2 = st.columns(2)
-                            with external_threshold_col1:
-                                external_classification_threshold = st.slider(
-                                    "Positive-class decision threshold",
-                                    0.10, 0.90, 0.50, 0.05,
-                                    key=f"external_class_threshold_v091_{external_digest}",
-                                )
-                            with external_threshold_col2:
-                                external_similarity_threshold = st.slider(
-                                    "Nearest-training similarity screen",
-                                    0.10, 1.00, 0.50, 0.05,
-                                    key=f"external_similarity_threshold_v091_{external_digest}",
-                                )
-                            run_external_validation = st.form_submit_button(
-                                "Evaluate independent dataset",
-                                use_container_width=True,
-                            )
-
-                        if run_external_validation:
-                            try:
-                                with st.spinner("Checking overlap and evaluating external compounds..."):
-                                    external_rows = parse_csv_bytes(
-                                        external_bytes,
-                                        selected_columns={external_smiles_column, external_label_column},
-                                    )[1]
-                                    external_result = evaluate_external_dataset(
-                                        model_bundle,
-                                        external_rows,
-                                        external_smiles_column,
-                                        external_label_column,
-                                        external_positive_label,
-                                        external_negative_label,
-                                        data_source=external_source,
-                                        classification_threshold=external_classification_threshold,
-                                        similarity_threshold=external_similarity_threshold,
-                                    )
-                                st.session_state["moleculetrace_external_validation_result_v091"] = external_result
-                                st.success("External validation completed. Review dataset overlap and assay comparability before interpreting the metrics.")
-                            except Exception as external_exc:
-                                st.error(f"External validation failed: {external_exc}")
-
-                    external_result = st.session_state.get("moleculetrace_external_validation_result_v091")
-                    if external_result:
-                        st.markdown("**Independent external-validation results**")
-                        if external_result.get("data_source"):
-                            st.caption("Source: " + external_result["data_source"])
-                        external_counts = external_result["counts"]
-                        if external_counts.get("overlap_with_development_compounds", 0):
-                            st.warning(
-                                f"{external_counts['overlap_with_development_compounds']} row(s) matched exact canonical structures "
-                                "already used during model development and were excluded."
-                            )
-                        st.dataframe(
-                            [
-                                {"Curation item": key.replace("_", " "), "Count": value}
-                                for key, value in external_counts.items()
-                            ],
-                            hide_index=True,
-                            use_container_width=True,
-                        )
-                        external_metrics = external_result["metrics"]
-                        external_conformal = external_result.get("conformal_metrics") or {}
-                        ext_metric_cols = st.columns(4)
-                        ext_metric_cols[0].metric(
-                            "External ROC-AUC",
-                            f"{external_metrics['roc_auc']:.3f}" if external_metrics.get("roc_auc") is not None else "N/A",
-                        )
-                        ext_metric_cols[1].metric("Balanced accuracy", f"{external_metrics['balanced_accuracy']:.3f}")
-                        ext_metric_cols[2].metric("MCC", f"{external_metrics['mcc']:.3f}")
-                        ext_metric_cols[3].metric(
-                            "Conformal coverage",
-                            f"{external_conformal['empirical_coverage']:.3f}"
-                            if external_conformal.get("empirical_coverage") is not None else "N/A",
-                        )
-                        st.dataframe(
-                            [
-                                {
-                                    "Metric": label,
-                                    "External result": f"{external_metrics[key]:.4f}" if external_metrics.get(key) is not None else "N/A",
-                                }
-                                for label, key in [
-                                    ("ROC-AUC", "roc_auc"),
-                                    ("Average precision", "average_precision"),
-                                    ("Balanced accuracy", "balanced_accuracy"),
-                                    ("Accuracy", "accuracy"),
-                                    ("Precision", "precision"),
-                                    ("Sensitivity / recall", "recall_sensitivity"),
-                                    ("Specificity", "specificity"),
-                                    ("F1", "f1"),
-                                    ("Matthews correlation coefficient", "mcc"),
-                                    ("Brier score", "brier_score"),
-                                ]
-                            ],
-                            hide_index=True,
-                            use_container_width=True,
-                        )
-                        similarity_summary = external_result["similarity_summary"]
-                        st.caption(
-                            "Nearest-training similarity — "
-                            f"mean: {similarity_summary['mean']:.3f}" if similarity_summary["mean"] is not None
-                            else "Nearest-training similarity summary unavailable."
-                        )
-                        st.write(external_result["interpretation_note"])
-                        st.dataframe(external_result["results"], hide_index=True, use_container_width=True)
-                        st.download_button(
-                            "⬇️ Download external-validation predictions (CSV)",
-                            data=external_validation_csv(external_result),
-                            file_name="MoleculeTrace_external_validation_predictions.csv",
-                            mime="text/csv",
-                        )
-                        st.download_button(
-                            "⬇️ Download external-validation report (JSON)",
-                            data=json.dumps(external_result, indent=2, ensure_ascii=False),
-                            file_name="MoleculeTrace_external_validation_report.json",
-                            mime="application/json",
-                        )
-                        if build_external_validation_pdf_report is not None:
-                            try:
-                                external_pdf = build_external_validation_pdf_report(external_result)
-                                st.download_button(
-                                    "📄 Download external-validation report (PDF)",
-                                    data=external_pdf,
-                                    file_name="MoleculeTrace_external_validation_report.pdf",
-                                    mime="application/pdf",
-                                )
-                            except Exception as external_pdf_exc:
-                                st.error(f"External-validation PDF report generation failed: {external_pdf_exc}")
-                except Exception as external_upload_exc:
-                    st.error(f"Could not read the external-validation CSV: {external_upload_exc}")
-        else:
-            st.caption("Train an endpoint-specific model in Datasets before running independent external validation.")
-
-
-    if active_view == "Toxicity Prediction":
-        st.divider()
-        st.subheader("3. Source-attributed structural alert screening")
-        st.caption(
-            "Upload a SMARTS alert library that you have permission to use and that includes source references. "
-            "MoleculeTrace deliberately does not invent or ship an unvalidated toxicophore library. "
-            "A substructure match is a screening flag, not proof of toxicity."
-        )
-        alert_upload = st.file_uploader(
-            "Upload SMARTS alert library (CSV)",
-            type=["csv"],
-            key="toxicity_alert_library_upload_v090",
-        )
-        alert_query_smiles = st.text_input(
-            "SMILES to screen against your alert library",
-            placeholder="Enter a valid SMILES",
-            key="toxicity_alert_query_smiles_v090",
-        )
-        if alert_upload is not None and st.button("Check structural alerts", key="run_alert_screen_v090"):
-            try:
-                alert_rows = parse_alert_csv(alert_upload.getvalue())
-                alert_results = evaluate_smarts_alerts(alert_query_smiles, alert_rows)
-                st.session_state["moleculetrace_toxicity_alert_results_v090"] = alert_results
-            except Exception as alert_exc:
-                st.error(f"Structural alert screening failed: {alert_exc}")
-        alert_results = st.session_state.get("moleculetrace_toxicity_alert_results_v090")
-        if alert_results is not None:
-            if alert_results:
-                st.dataframe(alert_results, hide_index=True, use_container_width=True)
-                matched_alerts = [
-                    item for item in alert_results
-                    if item.get("status") == "matched" and item.get("matched_atom_indices")
-                ]
-                if matched_alerts:
-                    st.markdown("**Visual inspection of matched substructures**")
-                    st.caption(
-                        "Highlighted atoms are the SMARTS substructure match. A match is a screening flag, "
-                        "not evidence that the fragment causes toxicity."
-                    )
-                    for item in matched_alerts:
-                        atom_indices = sorted({
-                            atom_index
-                            for match in item.get("matched_atom_indices", [])
-                            for atom_index in match
-                        })
-                        highlighted = draw_molecule_highlighted(alert_query_smiles, atom_indices)
-                        if highlighted is not None:
-                            st.image(
-                                highlighted,
-                                caption=f"{item['alert_name']} · {len(atom_indices)} matched atom(s)",
-                                use_container_width=True,
-                            )
-                        st.caption(
-                            f"Source: {item.get('source') or 'Not supplied'}"
-                            + (f" · Notes: {item['notes']}" if item.get("notes") else "")
-                        )
-                else:
-                    st.info("No supplied SMARTS alert matched the query structure.")
-            else:
-                st.info("The uploaded alert library contains no valid alert rows.")
-
 
 elif active_view == "About & Methods":
-    st.markdown('<div class="mt-page-kicker">07 / PROJECT SCOPE & METHODS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">05 / PROJECT SCOPE & METHODS</div>', unsafe_allow_html=True)
     st.subheader("About MoleculeTrace")
     st.write(
-        "MoleculeTrace is a research workbench for examining molecular structures, extracting experimental information "
-        "from scientific documents, and evaluating endpoint-specific models. It brings these tasks into one place while "
-        "keeping the source of each result visible."
+        "MoleculeTrace is a research workbench for examining molecular structures and extracting "
+        "experimental information from scientific documents. It keeps source material and review status visible."
     )
     st.write(
-        "The application is designed for individual research sessions. It does not require an account, and it does not "
-        "replace laboratory records, published evidence, specialist judgement, or independent scientific review."
+        "The application is designed for individual research sessions. It does not require an account, "
+        "and it does not replace laboratory records, published evidence, specialist judgement, or independent review."
     )
-
     st.markdown("### The workbench")
     capability_columns = st.columns(2, gap="large")
     with capability_columns[0]:
@@ -3386,91 +1313,53 @@ elif active_view == "About & Methods":
                 "Enter a SMILES string and use RDKit to check whether the structure can be parsed. "
                 "The analyser returns molecular identifiers, selected physicochemical descriptors, and a 2D depiction."
             )
+    with capability_columns[1]:
         with st.container(border=True):
             st.markdown("#### Scientific document intelligence")
             st.write(
-                "Upload a paper, patent, or supporting file. MoleculeTrace identifies candidate procedures and other "
-                "experimental details, then retains quotations and source locations where the file format makes them available."
+                "Upload a paper, patent, or supporting file. MoleculeTrace identifies candidate procedures "
+                "and experimental details, then retains quotations and source locations where available."
             )
-    with capability_columns[1]:
-        with st.container(border=True):
-            st.markdown("#### Endpoint-specific toxicity research")
-            st.write(
-                "Prepare a labelled dataset for one defined endpoint and train a binary classifier. The workflow combines "
-                "molecular fingerprints, selected descriptors, model comparison, similarity context, and researcher-supplied structural alerts."
-            )
-        with st.container(border=True):
-            st.markdown("#### Evaluation and reporting")
-            st.write(
-                "Inspect held-out performance, compare results with a baseline, and run external validation with a separate dataset. "
-                "Download evaluation reports, prediction tables, and source-linked document evidence."
-            )
-
     st.divider()
     st.markdown("### A typical research session")
-    workflow_columns = st.columns(4, gap="medium")
+    workflow_columns = st.columns(3, gap="medium")
     workflow_steps = [
-        ("01", "Prepare", "Choose a structure, source document, or endpoint-labelled dataset."),
+        ("01", "Prepare", "Choose a molecular structure or source document."),
         ("02", "Inspect", "Review the parsed structure or extracted information against the original input."),
-        ("03", "Evaluate", "Check model performance, data quality, similarity, and the limits of each result."),
-        ("04", "Record", "Download the report and keep the source material with your research records."),
+        ("03", "Record", "Download the report and keep the source material with your research records."),
     ]
     for column, (number, title, description) in zip(workflow_columns, workflow_steps):
         with column:
             with st.container(border=True):
                 st.markdown(f"**{number} · {title}**")
                 st.write(description)
-
     st.divider()
     st.markdown("### Scientific interpretation")
     st.info(
-        "MoleculeTrace reports calculated descriptors, extraction candidates, and model outputs. Document extraction uses "
-        "deterministic, rule-based patterns. It proposes candidates and source-linked matches, but it does not independently "
-        "verify the scientific meaning of each claim. These outputs are not interchangeable with experimental observations. "
-        "A valid SMILES string does not establish identity in every chemical context. An extracted procedure must be checked "
-        "against its source. A toxicity prediction is specific to the endpoint and data used to train the model."
+        "MoleculeTrace reports calculated descriptors and extraction candidates. Document extraction uses "
+        "deterministic, rule-based patterns. It proposes candidates and source-linked matches, but it does not "
+        "independently verify the scientific meaning of each claim. These outputs are not interchangeable with "
+        "experimental observations. Every extracted procedure must be checked against its source."
     )
-
     st.markdown("### Known boundaries")
     with st.expander("Chemical structures and descriptors"):
         st.write(
-            "RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, or stereochemical "
-            "standardization. QED is a heuristic drug-likeness measure. It is not a prediction of efficacy or safety."
-        )
-    with st.expander("Toxicity models and structural alerts"):
-        st.write(
-            "No pre-trained universal toxicity model is included. The current workflow supports binary classification from "
-            "researcher-supplied labels. Model scores are not calibrated probabilities of harm. Conformal coverage may change "
-            "under chemical distribution shift. A nearest-neighbour similarity value is a screening aid, not a validated "
-            "applicability-domain boundary. A SMARTS match is a flag for review, not proof of toxicity."
+            "RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, "
+            "or stereochemical standardization. QED is a heuristic drug-likeness measure. It is not a prediction "
+            "of efficacy or safety."
         )
     with st.expander("Scientific documents and extraction"):
         st.write(
-            "Extraction identifies candidates and can miss or misread complex tables, reaction schemes, chemical drawings, "
-            "spectra, plots, handwriting, and malformed files. OCR for scanned pages requires Tesseract and the relevant language data. "
-            "Every extracted value should be checked against the original document."
+            "Extraction identifies candidates and can miss or misread complex tables, reaction schemes, chemical "
+            "drawings, spectra, plots, handwriting, and malformed files. OCR for scanned pages requires Tesseract "
+            "and the relevant language data. Every extracted value should be checked against the original document."
         )
     with st.expander("Sessions, storage, and privacy"):
         st.write(
-            "The public app does not provide researcher accounts or a permanent project archive. Uploaded files are processed "
-            "on the hosting server, and working results remain in the active session. Session data may be lost when the session "
-            "ends or the app restarts. Use the local installation for confidential or unpublished material."
+            "The public app does not provide researcher accounts or a permanent project archive. Uploaded files "
+            "are processed on the hosting server, and working results remain in the active session. Session data "
+            "may be lost when the session ends or the app restarts. Use the local installation for confidential "
+            "or unpublished material."
         )
-
-    st.divider()
-    st.markdown("### Research context")
-    st.write(
-        "The modelling workflow draws on established research themes in toxic-endpoint prediction, read-across, structural alerts, "
-        "interpretability, and prediction reliability. Its combination of model results, source-attributed alerts, nearest-neighbour "
-        "evidence, and conformal prediction is conceptually related to topics discussed by the Volkamer Lab and its KnowTox project. "
-        "MoleculeTrace is an independent project. It does not reproduce KnowTox, use the Volkamer Lab's trained models, or have an "
-        "affiliation with or endorsement from the Volkamer Lab or Saarland University."
-    )
-    st.markdown(
-        "[Volkamer Lab machine-learning research](https://volkamerlab.org/research/machine-learning/) · "
-        "[KnowTox project](https://volkamerlab.org/projects/knowtox/) · "
-        "[ECHA QSAR guidance](https://echa.europa.eu/support/registration/how-to-avoid-unnecessary-testing-on-animals/qsar-models) · "
-        "[OECD QSAR Toolbox](https://www.oecd.org/en/data/tools/oecd-qsar-toolbox.html)"
-    )
     st.divider()
     st.caption(f"MoleculeTrace v{APP_VERSION} · Extraction engine {ENGINE_VERSION}")
