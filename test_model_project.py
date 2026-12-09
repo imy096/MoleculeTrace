@@ -48,6 +48,7 @@ def make_bundle():
         "negative_label": "inactive",
         "smiles_column": "smiles",
         "label_column": "endpoint",
+        "study_column": None,
     }
 
 
@@ -96,6 +97,28 @@ class ModelProjectTests(unittest.TestCase):
                 sorted(archive.namelist()), ["dataset.csv", "project.json"]
             )
             self.assertEqual(json.loads(archive.read("project.json"))["restore_mode"], "retrain_from_curated_dataset")
+
+
+    def test_study_level_project_round_trip_preserves_study_ids(self):
+        rows = [
+            {"smiles": row["smiles"], "endpoint": row["endpoint"], "study_id": f"PUB-{index // 3}"}
+            for index, row in enumerate(ROWS)
+        ]
+        prepared = prepare_binary_dataset(
+            rows, "smiles", "endpoint", "active", "inactive", study_column="study_id"
+        )
+        bundle = make_bundle()
+        bundle["split_strategy"] = "study"
+        bundle["study_column"] = "study_id"
+        archive_bytes = create_model_project(prepared, bundle, app_version="0.9.11")
+        restored = read_model_project(archive_bytes)
+        self.assertEqual(restored["prepared_dataset"]["study_column"], "study_id")
+        self.assertEqual(restored["training_config"]["split_strategy"], "study")
+        self.assertEqual(
+            [record["study_ids"] for record in restored["prepared_dataset"]["records"]],
+            [record["study_ids"] for record in prepared["records"]],
+        )
+        self.assertEqual(restored["training_config"]["random_state"], 42)
 
     def test_modified_dataset_is_rejected_by_checksum(self):
         original = create_model_project(
