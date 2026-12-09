@@ -1511,15 +1511,15 @@ elif active_view == "About & Methods":
     st.markdown('<div class="mt-page-kicker">06 / PROJECT SCOPE & METHODS</div>', unsafe_allow_html=True)
     st.subheader("About MoleculeTrace")
     st.write(
-        "MoleculeTrace is a research workbench for examining molecular structures and extracting "
-        "experimental information from scientific documents. It keeps source material and review status visible."
+        "MoleculeTrace is a research workbench for examining molecular structures, extracting toxicity-related "
+        "evidence from scientific documents, and developing endpoint-specific QSAR models from experimental data."
     )
     st.write(
         "The application is designed for individual research sessions. It does not require an account, "
         "and it does not replace laboratory records, published evidence, specialist judgement, or independent review."
     )
     st.markdown("### The workbench")
-    capability_columns = st.columns(3, gap="large")
+    capability_columns = st.columns(4, gap="large")
     with capability_columns[0]:
         with st.container(border=True):
             st.markdown("#### Molecular analysis")
@@ -1535,10 +1535,17 @@ elif active_view == "About & Methods":
             )
     with capability_columns[2]:
         with st.container(border=True):
+            st.markdown("#### Toxicology AI")
+            st.write(
+                "Audit experimental endpoint datasets, train binary and quantitative QSAR models, compare algorithms, "
+                "and inspect source-linked literature evidence."
+            )
+    with capability_columns[3]:
+        with st.container(border=True):
             st.markdown("#### Scientific document intelligence")
             st.write(
                 "Upload a paper, patent, or supporting file. MoleculeTrace identifies candidate procedures "
-                "and experimental details, then retains quotations and source locations where available."
+                "and toxicity-related endpoint mentions, retaining quotations and source locations where available."
             )
     st.divider()
     st.markdown("### A typical research session")
@@ -1556,10 +1563,10 @@ elif active_view == "About & Methods":
     st.divider()
     st.markdown("### Scientific interpretation")
     st.info(
-        "MoleculeTrace reports calculated descriptors and extraction candidates. Document extraction uses "
-        "deterministic, rule-based patterns. It proposes candidates and source-linked matches, but it does not "
-        "independently verify the scientific meaning of each claim. These outputs are not interchangeable with "
-        "experimental observations. Every extracted procedure must be checked against its source."
+        "MoleculeTrace reports calculated descriptors, source-linked extraction candidates, and endpoint-specific "
+        "QSAR estimates trained from researcher-supplied experimental data. Document extraction uses deterministic "
+        "patterns; QSAR validity depends on endpoint definition, dataset quality, split design and independent "
+        "validation. Neither output replaces experimental observations or expert review."
     )
     st.markdown("### Known boundaries")
     with st.expander("Chemical structures and descriptors"):
@@ -1567,6 +1574,14 @@ elif active_view == "About & Methods":
             "RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, "
             "or stereochemical standardization. QED is a heuristic drug-likeness measure. It is not a prediction "
             "of efficacy or safety."
+        )
+    with st.expander("Toxicology AI and QSAR"):
+        st.write(
+            "No universal pre-trained toxicity model is bundled. Binary and quantitative QSAR workflows require "
+            "researcher-supplied experimental labels or measurements for one defined endpoint and assay. "
+            "Training, calibration and held-out test partitions are kept separate; external validation is a separate step. "
+            "Model scores are endpoint-specific research estimates, not probabilities of real-world harm, safety "
+            "determinations, or regulatory classifications. Dataset audits identify metadata issues but do not certify validity."
         )
     with st.expander("Molecular Learning Lab"):
         st.write(
