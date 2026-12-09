@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import math
 import unittest
 import zipfile
 
@@ -26,7 +27,7 @@ def make_prepared():
         {"smiles": smiles, "measurement": str(0.5 + index * 0.2)}
         for index, smiles in enumerate(SMILES)
     ]
-    return prepare_regression_dataset(rows, "smiles", "measurement")
+    return prepare_regression_dataset(rows, "smiles", "measurement", target_transform="log10")
 
 
 def make_bundle():
@@ -38,7 +39,7 @@ def make_bundle():
         "split_strategy": "similarity_cluster",
         "requested_model_type": "Elastic Net",
         "model_type": "Elastic Net",
-        "target_transform": "none",
+        "target_transform": "log10",
         "test_size_requested": 0.2,
         "calibration_size_requested": 0.15,
         "conformal_alpha": 0.1,
@@ -65,6 +66,11 @@ class RegressionProjectTests(unittest.TestCase):
         self.assertEqual(restored["training_config"]["units"], "test units")
         self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
         self.assertEqual(restored["prepared_dataset"]["value_column"], "measurement")
+        self.assertAlmostEqual(
+            restored["prepared_dataset"]["records"][0]["target"],
+            math.log10(restored["prepared_dataset"]["records"][0]["raw_target"]),
+            places=12,
+        )
         self.assertEqual(
             restored["prepared_dataset"]["records"][0]["original_smiles"],
             SMILES[0],
