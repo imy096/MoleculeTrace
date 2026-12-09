@@ -30,6 +30,15 @@ from engine.chemistry.toxicity import (
     train_toxicity_model,
 )
 from engine.chemistry.model_project import create_model_project, read_model_project
+from engine.chemistry.toxicity_regression import (
+    REGRESSION_AUTO_MODEL,
+    REGRESSION_MODEL_NAMES,
+    evaluate_external_regression_dataset,
+    predict_regression,
+    prepare_regression_dataset,
+    regression_prediction_csv,
+    train_regression_model,
+)
 from engine.extraction.document_loader import (
     SUPPORTED_EXTENSIONS,
     get_ocr_status,
@@ -1635,6 +1644,8 @@ elif active_view == "Reports & Export":
     document_report = st.session_state.get("moleculetrace_document_report_v096")
     model_bundle = st.session_state.get("moleculetrace_toxicity_model_v090")
     prepared_dataset = st.session_state.get("moleculetrace_toxicity_prepared_v090")
+    regression_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
+    regression_prepared = st.session_state.get("moleculetrace_toxicity_regression_prepared_v1")
     external_result = st.session_state.get("moleculetrace_external_validation_result_v091")
     single_result = st.session_state.get("moleculetrace_toxicity_last_prediction_v090")
     batch_results = st.session_state.get("moleculetrace_toxicity_batch_results_v090")
@@ -1819,6 +1830,39 @@ elif active_view == "Reports & Export":
                 )
             except Exception as project_export_exc:
                 st.error(f"Model project export failed: {project_export_exc}")
+
+    regression_report_bundle = st.session_state.get("moleculetrace_toxicity_regression_model_v1")
+    regression_last_result = st.session_state.get("moleculetrace_toxicity_regression_last_prediction_v1")
+    if regression_report_bundle:
+        has_output = True
+        st.divider()
+        st.markdown("### Quantitative endpoint regression")
+        regression_report_payload = {
+            key: regression_report_bundle.get(key)
+            for key in [
+                "model_type", "requested_model_type", "model_parameters", "model_selection",
+                "endpoint_name", "endpoint_definition", "units", "data_source",
+                "target_transform", "split_strategy", "random_state", "conformal_alpha",
+                "conformal_interval", "metrics", "baseline_metrics", "dataset_counts",
+                "train_size", "calibration_size", "test_size", "test_predictions", "warning",
+            ]
+        }
+        st.download_button(
+            "Download quantitative regression evaluation (JSON)",
+            data=json.dumps(regression_report_payload, indent=2, ensure_ascii=False),
+            file_name="MoleculeTrace_quantitative_regression_evaluation.json",
+            mime="application/json",
+            key="download_regression_evaluation_json_v1",
+        )
+    if regression_last_result and regression_last_result.get("valid"):
+        has_output = True
+        st.download_button(
+            "Download quantitative endpoint prediction (CSV)",
+            data=regression_prediction_csv([regression_last_result]),
+            file_name="MoleculeTrace_quantitative_prediction.csv",
+            mime="text/csv",
+            key="export_regression_prediction_csv_v1",
+        )
 
     if single_result and single_result.get("valid"):
         has_output = True
@@ -2126,6 +2170,125 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             st.error(f"Dataset preparation or model training failed: {training_exc}")
             except Exception as dataset_exc:
                 st.error(f"Could not read the dataset: {dataset_exc}")
+
+        with st.expander("Quantitative endpoint regression (continuous experimental measurements)", expanded=False):
+            st.caption(
+                "Use one harmonized endpoint, assay context and unit. This workflow compares six regression "
+                "families and reserves separate calibration and held-out test partitions. It does not ship a "
+                "pre-trained model or convert units automatically."
+            )
+            regression_upload = st.file_uploader(
+                "Upload numeric endpoint measurements (CSV)",
+                type=["csv"],
+                key="toxicity_regression_dataset_upload_v099",
+            )
+            if regression_upload is not None:
+                try:
+                    regression_bytes = regression_upload.getvalue()
+                    regression_headers = csv_headers(regression_bytes)
+                    regression_digest = hashlib.sha256(regression_bytes).hexdigest()[:10]
+                    regression_smiles_candidates = [
+                        h for h in regression_headers
+                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
+                    ]
+                    regression_value_candidates = [
+                        h for h in regression_headers
+                        if h.casefold() in {"value", "measurement", "endpoint_value", "result", "ic50", "ec50", "lc50", "ld50", "target", "y"}
+                    ]
+                    regression_smiles_column = st.selectbox(
+                        "Regression SMILES column",
+                        regression_headers,
+                        index=regression_headers.index(regression_smiles_candidates[0]) if regression_smiles_candidates else 0,
+                        key=f"regression_smiles_{regression_digest}",
+                    )
+                    regression_value_default = regression_value_candidates[0] if regression_value_candidates else regression_headers[-1]
+                    regression_value_column = st.selectbox(
+                        "Numeric measurement column",
+                        regression_headers,
+                        index=regression_headers.index(regression_value_default),
+                        key=f"regression_value_{regression_digest}",
+                    )
+                    with st.form(f"regression_training_form_{regression_digest}"):
+                        st.markdown("**Endpoint provenance and evaluation settings**")
+                        reg_col1, reg_col2 = st.columns(2)
+                        with reg_col1:
+                            regression_endpoint_name = st.text_input(
+                                "Continuous endpoint name",
+                                placeholder="e.g. assay-specific IC50 measurement",
+                            )
+                            regression_endpoint_definition = st.text_area(
+                                "Assay definition and measurement context",
+                                placeholder="Specify assay, biological system, exposure conditions and inclusion criteria.",
+                                height=90,
+                            )
+                            regression_units = st.text_input(
+                                "Measurement units (required)",
+                                placeholder="e.g. µM, mg/L, log10(mol/L)",
+                            )
+                            regression_source = st.text_input(
+                                "Dataset source / DOI",
+                                placeholder="Publication, curated dataset or DOI",
+                            )
+                        with reg_col2:
+                            regression_model_type = st.selectbox(
+                                "Regression model selection",
+                                [REGRESSION_AUTO_MODEL, *REGRESSION_MODEL_NAMES],
+                                help="Auto compares six regressor families using training-only cross-validation and selects by mean MAE.",
+                            )
+                            regression_split_label = st.selectbox(
+                                "Regression evaluation split",
+                                ["Bemis–Murcko scaffold split", "Random split"],
+                                help="Scaffold mode keeps Bemis–Murcko groups disjoint across train, calibration and test partitions.",
+                            )
+                            regression_transform = st.selectbox(
+                                "Target transformation",
+                                ["none", "log10"],
+                                help="log10 is applied only to positive numeric values. Unit conversion is not automatic.",
+                            )
+                            regression_test_fraction = st.slider(
+                                "Held-out regression test fraction", 0.10, 0.35, 0.20, 0.05
+                            )
+                            regression_alpha = st.slider(
+                                "Regression interval error level (α)", 0.05, 0.25, 0.10, 0.05
+                            )
+                        train_regression_button = st.form_submit_button(
+                            "Train and compare regression models",
+                            use_container_width=True,
+                        )
+                    if train_regression_button:
+                        try:
+                            with st.spinner("Curating numeric measurements, comparing regressors and evaluating the held-out partition..."):
+                                regression_rows = parse_csv_bytes(
+                                    regression_bytes,
+                                    selected_columns={regression_smiles_column, regression_value_column},
+                                )[1]
+                                regression_prepared = prepare_regression_dataset(
+                                    regression_rows,
+                                    regression_smiles_column,
+                                    regression_value_column,
+                                    target_transform=regression_transform,
+                                )
+                                regression_model_bundle = train_regression_model(
+                                    regression_prepared,
+                                    endpoint_name=regression_endpoint_name,
+                                    endpoint_definition=regression_endpoint_definition,
+                                    units=regression_units,
+                                    data_source=regression_source,
+                                    split_strategy="scaffold" if regression_split_label.startswith("Bemis") else "random",
+                                    model_type=regression_model_type,
+                                    test_size=regression_test_fraction,
+                                    conformal_alpha=regression_alpha,
+                                )
+                            st.session_state["moleculetrace_toxicity_regression_model_v1"] = regression_model_bundle
+                            st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = regression_prepared
+                            st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
+                            st.success(
+                                f"Regression training completed. Selected algorithm: {regression_model_bundle['model_type']}."
+                            )
+                        except Exception as regression_exc:
+                            st.error(f"Quantitative regression training failed: {regression_exc}")
+                except Exception as regression_upload_exc:
+                    st.error(f"Could not read the regression dataset: {regression_upload_exc}")
 
 
     elif active_view == "Toxicity Prediction":
@@ -2461,6 +2624,70 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             st.caption("Open Datasets to train an endpoint-specific model before using this workflow.")
 
         st.divider()
+        st.subheader("Quantitative endpoint prediction")
+        if regression_bundle:
+            st.caption(
+                f"Active quantitative endpoint: {regression_bundle['endpoint_name']} · "
+                f"Model: {regression_bundle['model_type']} · Units: {regression_bundle['units']}."
+            )
+            with st.form("toxicity_regression_single_prediction_form_v1"):
+                regression_query_smiles = st.text_input(
+                    "SMILES for continuous endpoint estimate",
+                    placeholder="Paste a valid molecular SMILES",
+                    key="regression_query_smiles_v1",
+                )
+                regression_similarity_threshold = st.slider(
+                    "Regression nearest-neighbour similarity screen",
+                    0.10, 1.00, 0.50, 0.05,
+                    key="regression_similarity_threshold_v1",
+                    help="A screening aid, not a validated applicability-domain boundary.",
+                )
+                run_regression_prediction = st.form_submit_button(
+                    "Estimate endpoint measurement",
+                    use_container_width=True,
+                )
+            if run_regression_prediction:
+                try:
+                    regression_result = predict_regression(
+                        regression_bundle,
+                        regression_query_smiles,
+                        similarity_threshold=regression_similarity_threshold,
+                    )
+                    st.session_state["moleculetrace_toxicity_regression_last_prediction_v1"] = regression_result
+                except Exception as regression_prediction_exc:
+                    st.error(f"Quantitative prediction failed: {regression_prediction_exc}")
+            regression_result = st.session_state.get("moleculetrace_toxicity_regression_last_prediction_v1")
+            if regression_result:
+                if not regression_result.get("valid"):
+                    st.error(regression_result.get("error", "Invalid molecular structure."))
+                else:
+                    st.metric(
+                        f"Estimated {regression_bundle['endpoint_name']}",
+                        f"{regression_result['predicted_value']:.5g} {regression_result['units']}",
+                    )
+                    if regression_result.get("interval"):
+                        st.caption(
+                            f"Split-conformal interval (α={regression_result['interval_alpha']:.2f}): "
+                            f"{regression_result['interval']['lower']:.5g} – "
+                            f"{regression_result['interval']['upper']:.5g} {regression_result['units']}"
+                        )
+                    else:
+                        st.warning("The calibration sample was too small to produce a finite conformal interval.")
+                    st.write("**Nearest training similarity:**", regression_result.get("nearest_training_similarity"))
+                    st.write("**Nearest training structure:**", regression_result.get("nearest_training_smiles"))
+                    st.write("**Similarity screen:**", regression_result.get("similarity_screen"))
+                    st.warning(regression_result.get("warning", "Research estimate only; verify the assay and data provenance."))
+                    st.download_button(
+                        "Download quantitative prediction (CSV)",
+                        data=regression_prediction_csv([regression_result]),
+                        file_name="MoleculeTrace_quantitative_prediction.csv",
+                        mime="text/csv",
+                        key="download_regression_prediction_v1",
+                    )
+        else:
+            st.caption("Train a quantitative endpoint model in Datasets to enable continuous-value estimates.")
+
+        st.divider()
         st.subheader("2. Batch prediction")
         if model_bundle:
             batch_upload = st.file_uploader(
@@ -2524,6 +2751,104 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             st.caption("Train a model before using batch prediction.")
 
 
+
+    if active_view == "Model Evaluation" and regression_bundle:
+        st.divider()
+        st.subheader("Quantitative regression evaluation")
+        st.caption(
+            f"Endpoint: {regression_bundle['endpoint_name']} · Units: {regression_bundle['units']} · "
+            f"Model: {regression_bundle['model_type']} · Split: {regression_bundle['split_strategy']}"
+        )
+        st.dataframe(
+            [
+                {"Metric": "MAE", "Held-out result": regression_bundle["metrics"].get("mae")},
+                {"Metric": "RMSE", "Held-out result": regression_bundle["metrics"].get("rmse")},
+                {"Metric": "R²", "Held-out result": regression_bundle["metrics"].get("r2")},
+                {"Metric": "Spearman correlation", "Held-out result": regression_bundle["metrics"].get("spearman_r")},
+                {"Metric": "Median absolute error", "Held-out result": regression_bundle["metrics"].get("median_absolute_error")},
+                {"Metric": "Median-baseline MAE", "Held-out result": regression_bundle["baseline_metrics"].get("mae")},
+            ],
+            hide_index=True,
+            use_container_width=True,
+        )
+        st.markdown("**Cross-validated regressor comparison**")
+        st.dataframe(regression_bundle["model_selection"]["candidate_results"], hide_index=True, use_container_width=True)
+        interval = regression_bundle.get("conformal_interval", {})
+        st.caption(
+            "Conformal interval diagnostics — "
+            f"test coverage: {interval.get('empirical_coverage') if interval.get('empirical_coverage') is not None else 'not available'}; "
+            f"mean interval width: {interval.get('mean_interval_width') if interval.get('mean_interval_width') is not None else 'not available'}."
+        )
+        st.write(regression_bundle.get("warning", "Research estimates only."))
+
+        with st.expander("Independent external regression validation", expanded=False):
+            st.caption("Use a separate experimental dataset with the same endpoint, assay definition and measurement units.")
+            regression_external_upload = st.file_uploader(
+                "Upload independent numeric endpoint CSV",
+                type=["csv"],
+                key="regression_external_upload_v1",
+            )
+            if regression_external_upload is not None:
+                try:
+                    reg_external_bytes = regression_external_upload.getvalue()
+                    reg_external_headers = csv_headers(reg_external_bytes)
+                    reg_external_digest = hashlib.sha256(reg_external_bytes).hexdigest()[:10]
+                    reg_external_smiles_candidates = [
+                        h for h in reg_external_headers
+                        if h.casefold() in {"smiles", "canonical_smiles", "canonical smiles", "isomeric_smiles", "structure", "mol"}
+                    ]
+                    reg_external_value_candidates = [
+                        h for h in reg_external_headers
+                        if h.casefold() in {"value", "measurement", "endpoint_value", "result", "target", "y"}
+                    ]
+                    reg_external_smiles = st.selectbox(
+                        "External regression SMILES column",
+                        reg_external_headers,
+                        index=reg_external_headers.index(reg_external_smiles_candidates[0]) if reg_external_smiles_candidates else 0,
+                        key=f"reg_external_smiles_{reg_external_digest}",
+                    )
+                    reg_external_value_default = reg_external_value_candidates[0] if reg_external_value_candidates else reg_external_headers[-1]
+                    reg_external_value = st.selectbox(
+                        "External numeric measurement column",
+                        reg_external_headers,
+                        index=reg_external_headers.index(reg_external_value_default),
+                        key=f"reg_external_value_{reg_external_digest}",
+                    )
+                    reg_external_source = st.text_input(
+                        "External regression dataset source / DOI",
+                        key=f"reg_external_source_{reg_external_digest}",
+                    )
+                    if st.button("Evaluate external regression dataset", key=f"run_reg_external_{reg_external_digest}"):
+                        reg_external_rows = parse_csv_bytes(
+                            reg_external_bytes,
+                            selected_columns={reg_external_smiles, reg_external_value},
+                        )[1]
+                        reg_external_result = evaluate_external_regression_dataset(
+                            regression_bundle,
+                            reg_external_rows,
+                            reg_external_smiles,
+                            reg_external_value,
+                            data_source=reg_external_source,
+                        )
+                        st.session_state["moleculetrace_toxicity_regression_external_result_v1"] = reg_external_result
+                        st.success("External regression evaluation completed. Confirm endpoint, assay and source independence.")
+                except Exception as reg_external_exc:
+                    st.error(f"External regression evaluation failed: {reg_external_exc}")
+            reg_external_result = st.session_state.get("moleculetrace_toxicity_regression_external_result_v1")
+            if reg_external_result:
+                st.dataframe(
+                    [{"Metric": key, "External result": value} for key, value in reg_external_result["metrics"].items()],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+                st.write(reg_external_result["interpretation_note"])
+                st.download_button(
+                    "Download external regression results (JSON)",
+                    data=json.dumps(reg_external_result, indent=2, ensure_ascii=False),
+                    file_name="MoleculeTrace_external_regression_validation.json",
+                    mime="application/json",
+                    key="download_external_regression_v1",
+                )
 
     if active_view == "Model Evaluation":
         st.divider()
