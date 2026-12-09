@@ -80,9 +80,9 @@ jobs:
       - name: Upload Windows acceptance package
         uses: actions/upload-artifact@v4
         with:
-          name: MoleculeTrace-Windows-0.9.8
+          name: MoleculeTrace-Windows-0.9.10
           path: |
-            MoleculeTrace-0.9.8-Windows-Source.zip
+            MoleculeTrace-0.9.10-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
           if-no-files-found: error
