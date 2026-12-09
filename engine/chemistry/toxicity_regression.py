@@ -242,6 +242,35 @@ def _regressor_search_space(name: str, seed: int):
     raise ValueError(f"Unsupported regression model: {name}")
 
 
+def _training_similarity_reference(fingerprints, *, random_state: int = 42) -> dict[str, Any]:
+    """Describe leave-one-out nearest-neighbour support within the training set.
+
+    The fifth percentile is a dataset-specific screening reference, not a
+    validated applicability-domain boundary or a guarantee of prediction quality.
+    """
+    if len(fingerprints) < 2:
+        return {"n": 0, "p05": None, "median": None, "method": "insufficient training structures"}
+    indices = np.arange(len(fingerprints))
+    if len(indices) > 2000:
+        rng = np.random.default_rng(random_state)
+        indices = np.sort(rng.choice(indices, size=2000, replace=False))
+    nearest = []
+    for index in indices:
+        candidates = fingerprints[:int(index)] + fingerprints[int(index) + 1:]
+        similarities = DataStructs.BulkTanimotoSimilarity(fingerprints[int(index)], candidates)
+        if similarities:
+            nearest.append(float(max(similarities)))
+    if not nearest:
+        return {"n": 0, "p05": None, "median": None, "method": "no leave-one-out neighbours"}
+    return {
+        "n": int(len(nearest)),
+        "p05": float(np.quantile(nearest, 0.05)),
+        "median": float(np.median(nearest)),
+        "method": "leave-one-out nearest Morgan radius-2 Tanimoto similarity within the training partition",
+        "interpretation": "Dataset-specific screening reference only; not a validated applicability-domain boundary.",
+    }
+
+
 def _regression_metrics(y_true: np.ndarray, predicted: np.ndarray) -> dict[str, Any]:
     y_true = np.asarray(y_true, dtype=float)
     predicted = np.asarray(predicted, dtype=float)
@@ -361,6 +390,7 @@ def train_regression_model(
         interval_metrics["mean_interval_width"] = float(2 * q)
 
     training_fingerprints = [_MORGAN.GetFingerprint(records[i]["molecule"]) for i in train_idx]
+    applicability_domain = _training_similarity_reference(training_fingerprints, random_state=random_state)
     training_smiles = [records[i]["canonical_smiles"] for i in train_idx]
     training_targets = [float(y[i]) for i in train_idx]
     return {
@@ -403,6 +433,7 @@ def train_regression_model(
         "train_smiles": training_smiles,
         "train_targets": training_targets,
         "train_fingerprints": training_fingerprints,
+        "applicability_domain": applicability_domain,
         "development_smiles": [item["canonical_smiles"] for item in records],
         "test_predictions": [
             {
@@ -440,6 +471,8 @@ def predict_regression(model_bundle: dict[str, Any], smiles: str, similarity_thr
     if not 0 <= threshold <= 1:
         raise ValueError("Similarity threshold must be between 0 and 1.")
     q = model_bundle.get("conformal_interval", {}).get("residual_quantile")
+    domain_reference = model_bundle.get("applicability_domain", {})
+    domain_p05 = domain_reference.get("p05")
     interval = (
         {"lower": prediction - float(q), "upper": prediction + float(q)}
         if q is not None else None
@@ -464,6 +497,14 @@ def predict_regression(model_bundle: dict[str, Any], smiles: str, similarity_thr
         "interval_alpha": model_bundle.get("conformal_alpha"),
         "nearest_training_similarity": nearest_similarity,
         "nearest_training_smiles": nearest_smiles,
+        "training_similarity_reference_p05": domain_p05,
+        "applicability_domain_screen": (
+            "Below the training-set leave-one-out 5th-percentile similarity reference; extrapolation caution"
+            if nearest_similarity is not None and domain_p05 is not None and nearest_similarity < domain_p05
+            else "At or above the training-set similarity reference; this is not a guarantee of validity"
+            if nearest_similarity is not None and domain_p05 is not None
+            else "Applicability-domain reference unavailable"
+        ),
         "similarity_screen": (
             "Within the user-selected similarity screen"
             if nearest_similarity is not None and nearest_similarity >= threshold
