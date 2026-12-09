@@ -118,6 +118,8 @@ def extract_molecules_from_segments(segments: Iterable[dict[str, Any]]) -> dict[
         matches: list[tuple[int, str, str]] = []
         for match in _SMILES_LABEL.finditer(text):
             matches.append((match.start(1), match.group(1), "SMILES"))
+        for match in _INCHI.finditer(text):
+            matches.append((match.start(), match.group(0), "InChI"))
         for match in _INCHI_LABEL.finditer(text):
             matches.append((match.start(1), match.group(1), "InChI"))
         # De-duplicate same-position detections and process in source order.
