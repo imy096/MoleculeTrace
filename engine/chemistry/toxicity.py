@@ -153,6 +153,8 @@ def prepare_binary_dataset(
     label_column: str,
     positive_label: str,
     negative_label: str,
+    *,
+    study_column: str | None = None,
 ) -> dict[str, Any]:
     """Validate, standardize and deduplicate a user-labelled binary endpoint dataset.
 
@@ -165,7 +167,10 @@ def prepare_binary_dataset(
         raise ValueError("Choose two distinct, non-empty positive and negative labels.")
     if smiles_column == label_column:
         raise ValueError("The SMILES column and endpoint-label column must be different.")
-    missing = {smiles_column, label_column} - set(rows[0])
+    selected_columns = {smiles_column, label_column}
+    if study_column:
+        selected_columns.add(study_column)
+    missing = selected_columns - set(rows[0])
     if missing:
         raise ValueError(f"Missing selected CSV column(s): {', '.join(sorted(missing))}")
 
@@ -195,6 +200,7 @@ def prepare_binary_dataset(
             "molecule": molecule,
             "label": label,
             "raw_label": raw_label,
+            "study_id": str(row.get(study_column, "") or "").strip() if study_column else "",
             "scaffold": _scaffold_key(molecule, canonical),
         })
 
@@ -208,7 +214,9 @@ def prepare_binary_dataset(
         if len(labels) > 1:
             counts["conflicting_duplicate_rows"] += len(duplicates)
             continue
-        clean.append(duplicates[0])
+        record = dict(duplicates[0])
+        record["study_ids"] = sorted({item["study_id"] for item in duplicates if item.get("study_id")})
+        clean.append(record)
         counts["duplicate_same_label_rows"] += max(0, len(duplicates) - 1)
 
     clean.sort(key=lambda item: item["row_number"])
@@ -217,6 +225,8 @@ def prepare_binary_dataset(
     counts["positive_compounds"] = sum(item["label"] == 1 for item in clean)
     counts["negative_compounds"] = sum(item["label"] == 0 for item in clean)
     counts["unique_scaffolds"] = len({item["scaffold"] for item in clean})
+    counts["unique_studies"] = len({study_id for item in clean for study_id in item.get("study_ids", [])})
+    counts["compounds_without_study_id"] = sum(not item.get("study_ids") for item in clean) if study_column else 0
     counts["acyclic_compounds_with_individual_scaffold_keys"] = sum(
         str(item["scaffold"]).startswith("ACYCLIC::") for item in clean
     )
@@ -237,6 +247,7 @@ def prepare_binary_dataset(
         "negative_label": str(negative_label).strip(),
         "smiles_column": smiles_column,
         "label_column": label_column,
+        "study_column": study_column,
     }
 
 
@@ -335,6 +346,48 @@ def morgan_similarity_cluster_groups(
     return labels
 
 
+def _study_group_keys(records: list[dict[str, Any]]) -> np.ndarray:
+    """Build conservative connected components from shared study IDs."""
+    parent = list(range(len(records)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            parent[root_right] = root_left
+
+    first_by_study: dict[str, int] = {}
+    for index, record in enumerate(records):
+        study_ids = record.get("study_ids") or (
+            [record["study_id"]] if record.get("study_id") else []
+        )
+        if not study_ids:
+            raise ValueError(
+                "Study-level splitting requires a non-empty study/publication identifier "
+                "for every retained compound. Select a complete study-ID column or use "
+                "scaffold/similarity-cluster evaluation."
+            )
+        for study_id in study_ids:
+            normalized = str(study_id).strip()
+            if not normalized:
+                continue
+            if normalized in first_by_study:
+                union(index, first_by_study[normalized])
+            else:
+                first_by_study[normalized] = index
+
+    compact: dict[int, str] = {}
+    return np.asarray(
+        [compact.setdefault(find(index), f"study_component_{len(compact) + 1:04d}") for index in range(len(records))],
+        dtype=object,
+    )
+
+
 def _make_three_way_split(
     y: np.ndarray,
     groups: np.ndarray,
@@ -371,11 +424,11 @@ def _make_three_way_split(
             ) from exc
         return train_idx, calibration_idx, test_idx
 
-    if strategy not in {"scaffold", "similarity_cluster"}:
-        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster' or 'random_stratified'.")
+    if strategy not in {"scaffold", "similarity_cluster", "study"}:
+        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster', 'study' or 'random_stratified'.")
 
     if len(set(groups)) < 4:
-        group_name = "Morgan similarity clusters" if strategy == "similarity_cluster" else "Bemis–Murcko scaffold groups"
+        group_name = ("Morgan similarity clusters" if strategy == "similarity_cluster" else "study-linked components" if strategy == "study" else "Bemis–Murcko scaffold groups")
         raise ValueError(
             f"At least four distinct {group_name} are needed for a three-way grouped split."
         )
@@ -545,10 +598,14 @@ def train_toxicity_model(
             morgan_similarity_cluster_groups(item["molecule"] for item in records),
             dtype=object,
         )
+    elif split_strategy == "study":
+        if not prepared.get("study_column"):
+            raise ValueError("Select a study/publication identifier column to use study-level splitting.")
+        split_groups = _study_group_keys(records)
     elif split_strategy in {"scaffold", "random_stratified"}:
         split_groups = scaffold_groups
     else:
-        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster' or 'random_stratified'.")
+        raise ValueError("Split strategy must be 'scaffold', 'similarity_cluster', 'study' or 'random_stratified'.")
     X = featurize_molecules(item["molecule"] for item in records)
     train_idx, calibration_idx, test_idx = _make_three_way_split(
         y, split_groups, split_strategy, test_size, calibration_size, random_state
@@ -559,7 +616,7 @@ def train_toxicity_model(
         requested_model_type,
         X[train_idx],
         y[train_idx],
-        groups=(split_groups[train_idx] if split_strategy in {"scaffold", "similarity_cluster"} else None),
+        groups=(split_groups[train_idx] if split_strategy in {"scaffold", "similarity_cluster", "study"} else None),
         split_strategy=split_strategy,
         random_state=random_state,
     )
@@ -635,9 +692,11 @@ def train_toxicity_model(
             if split_strategy == "similarity_cluster"
             else "Bemis–Murcko scaffold groups"
             if split_strategy == "scaffold"
+            else "Study-linked connected components (shared study IDs and cross-study compounds)"
+            if split_strategy == "study"
             else "Random stratified compound split"
         ),
-        "split_group_count": int(len(set(split_groups))) if split_strategy in {"scaffold", "similarity_cluster"} else None,
+        "split_group_count": int(len(set(split_groups))) if split_strategy in {"scaffold", "similarity_cluster", "study"} else None,
         "test_size_requested": float(test_size),
         "calibration_size_requested": float(calibration_size),
         "conformal_alpha": float(conformal_alpha),
