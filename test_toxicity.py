@@ -98,6 +98,8 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertIn("nearest_training_similarity", result)
         self.assertIn("conformal_prediction_set_labels", result)
+        self.assertIsNotNone(result["ensemble_tree_disagreement_sd"])
+        self.assertIn("sigmoid-calibrated", result["warning"])
         self.assertGreaterEqual(result["conformal_set_size"], 0)
         self.assertLessEqual(result["conformal_set_size"], 2)
         batch = predict_batch(bundle, ["CCO", "invalid-smiles"])
@@ -128,8 +130,8 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertEqual(bundle["model_selection"]["selected_model"], "Logistic Regression")
         prediction = predict_smiles(bundle, "CCO")
         self.assertTrue(prediction["valid"])
-        self.assertGreaterEqual(prediction["positive_class_model_score"], 0.0)
-        self.assertLessEqual(prediction["positive_class_model_score"], 1.0)
+        self.assertGreaterEqual(prediction["model_score_positive_class"], 0.0)
+        self.assertLessEqual(prediction["model_score_positive_class"], 1.0)
 
     def test_independent_external_validation_excludes_development_overlap(self):
         prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")

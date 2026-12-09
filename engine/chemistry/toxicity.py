@@ -548,6 +548,7 @@ def train_toxicity_model(
 
     return {
         "model": model,
+        "base_estimator": base_estimator,
         "model_type": model_type,
         "requested_model_type": requested_model_type,
         "model_parameters": dict(model_selection["best_params"]),
@@ -848,11 +849,15 @@ def predict_smiles(
         1: model_bundle.get("positive_label", "Positive endpoint"),
     }
     tree_scores = []
-    for estimator in getattr(model, "estimators_", []):
+    base_estimator = model_bundle.get("base_estimator", model)
+    if hasattr(base_estimator, "named_steps"):
+        base_estimator = base_estimator.named_steps.get("classifier", base_estimator)
+    for estimator in np.asarray(getattr(base_estimator, "estimators_", []), dtype=object).ravel():
+        if not hasattr(estimator, "predict_proba") or not hasattr(estimator, "classes_"):
+            continue
         classes = list(estimator.classes_)
-        tree_scores.append(
-            float(estimator.predict_proba(X)[0, classes.index(1)]) if 1 in classes else 0.0
-        )
+        if 1 in classes:
+            tree_scores.append(float(estimator.predict_proba(X)[0, classes.index(1)]))
     disagreement = float(np.std(tree_scores)) if tree_scores else None
 
     query_fp = _MORGAN.GetFingerprint(molecule)
@@ -878,6 +883,7 @@ def predict_smiles(
         "input_smiles": smiles,
         "canonical_smiles": canonical,
         "model_score_positive_class": score,
+        "probability_calibration": model_bundle.get("probability_calibration"),
         "predicted_class": (
             model_bundle.get("positive_label", "Positive endpoint")
             if score >= class_threshold else model_bundle.get("negative_label", "Negative endpoint")
@@ -903,7 +909,8 @@ def predict_smiles(
             else "Low similarity to available training compounds"
         ),
         "warning": (
-            "The positive-class model score is not a calibrated probability of harm. The "
+            "The positive-class score is sigmoid-calibrated from out-of-fold training predictions, "
+            "but it is not a probability of real-world harm or a safety determination. The "
             "class-conditional conformal set is calibrated on a separate subset and its "
             "coverage can deteriorate under distribution shift, especially across chemical "
             "scaffolds. Tree disagreement is not a calibrated uncertainty interval. Check "
