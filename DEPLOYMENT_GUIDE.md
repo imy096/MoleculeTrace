@@ -38,7 +38,8 @@ Use non-sensitive test material only.
 6. **Toxicity Research:** download the dataset template; use a properly curated endpoint-specific labelled dataset; train and inspect the held-out metrics. Do not use fabricated labels as a scientific benchmark.
 7. **External validation:** use a separate labelled dataset and verify endpoint, assay, source, and scaffold independence before interpreting the results.
 8. **Session isolation:** open two separate browser sessions; upload different test documents and verify that each session shows only its own work.
-9. **Project persistence:** save a .mtproject archive from Reports & Export, upload it from Datasets in a fresh session, and confirm that checksum validation and retraining complete.\n10. **Download and reconnect:** download reports and project files, close one session, and confirm that a new session starts cleanly. Other session results are not a permanent archive.
+9. **Project persistence:** save a .mtproject archive from Reports & Export, upload it from Datasets in a fresh session, and confirm that checksum validation and retraining complete.
+10. **Download and reconnect:** download reports and project files, close one session, and confirm that a new session starts cleanly. Other session results are not a permanent archive.
 
 ## 4. Privacy model — read before sharing the public URL
 
