@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title MoleculeTrace 0.9.8
+title MoleculeTrace 0.9.9
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
@@ -24,7 +24,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Starting MoleculeTrace 0.9.8...
+echo Starting MoleculeTrace 0.9.9...
 echo Keep this window open while using the application.
 echo The application will open at http://localhost:8501
 echo To stop it, press CTRL+C in this window.

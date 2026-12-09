@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.7 — Endpoint-specific toxicity workflow guide
+# MoleculeTrace 0.9.9 — Endpoint-specific toxicity modelling guide
 
 ## Purpose
 
@@ -47,6 +47,28 @@ The algorithm-selection table reports cross-validated ROC-AUC (mean and standard
 
 MoleculeTrace also reserves a separate calibration partition (15% by default) and builds class-conditional split-conformal prediction sets. For a selected error level α, a query may return the positive class, negative class, both classes (ambiguous) or an empty set. The report gives held-out empirical coverage, mean set size and class-conditional coverage. Small calibration classes can produce maximally conservative, uninformative sets; the interface warns when the calibration sample is too small for a useful finite-sample quantile (about 19 examples per class at α=0.10). Coverage is not guaranteed under chemical distribution shift, and scaffold splits can violate the exchangeability assumption behind standard split-conformal guarantees. Internal held-out performance remains distinct from independent external validation.
 
+## 2A. Quantitative endpoint regression
+
+Use the separate **Quantitative endpoint regression** expander in Datasets when the experimental endpoint is a continuous numeric measurement rather than a binary class. Upload a UTF-8 CSV containing a SMILES column and a numeric measurement column. Record the endpoint name, assay definition, source/DOI, and one consistent unit.
+
+The regression workflow:
+- Rejects invalid SMILES, missing/non-numeric values, non-finite values and non-positive values when log10 transformation is selected.
+- Canonicalizes structures and collapses repeated measurements for the same canonical structure using the median. Replicate count, range and standard deviation are retained in the curated export.
+- Supports the optional log10 transform for positive measurements. The app does not infer or convert units. Metrics are calculated on the modelled scale; predictions and intervals are back-transformed to the original measurement scale when log10 is selected.
+- Compares six regressor families: Random Forest, Extra Trees, Gradient Boosting, HistGradientBoosting, Support Vector Regression and Elastic Net.
+- Tunes compact, predeclared parameter grids using only the development training partition. Auto mode selects by mean cross-validated MAE.
+- Uses GroupKFold with Bemis–Murcko groups for scaffold evaluation or KFold for the explicitly selected random evaluation.
+- Reserves separate training, calibration and held-out test partitions. Calibration and test data are not used for model selection.
+- Reports held-out MAE, RMSE, R², Spearman correlation and median absolute error, alongside a median-prediction baseline.
+- Uses absolute calibration residuals to construct a split-conformal prediction interval. If the calibration sample is too small for a finite-sample quantile at the selected alpha, the app reports that no finite interval is available rather than inventing one.
+- Provides single-structure predictions with nearest-training Tanimoto similarity context. It also reports the fifth percentile of leave-one-out nearest-neighbour similarities within the training partition as a dataset-specific screening reference; this is not a validated applicability-domain boundary or a guarantee of prediction quality.
+- Supports independent external regression evaluation. Exact canonical structures already present in the development dataset are excluded; this does not establish study-, assay-, publication- or scaffold-level independence.
+
+The numeric endpoint, assay context and measurement units must be harmonized before training. Do not mix IC50 values from different biological systems, exposure times, protocols or units without a documented conversion and scientific justification. A model trained on one endpoint does not become a universal toxicity model. A predicted numeric value is a research estimate, not a safety determination or an experimental result.
+
+### Quantitative regression project archive
+
+After training, Reports & Export can save a .mtregproject archive. It contains a curated numeric dataset and JSON training settings with a SHA-256 integrity check. It contains no executable pickle/joblib object. Restore it from Datasets to validate the archive and retrain the model. It preserves the curated measurements and configuration, not the fitted estimator binary or excluded raw rows.
 ## 3. Independent external validation in Model Evaluation
 
 After training, upload a separate labelled CSV from an independent experiment, publication or dataset release. Select its SMILES and label columns and map the external positive/negative labels to the model endpoint. MoleculeTrace canonicalizes structures and excludes exact canonical SMILES already present anywhere in the model development dataset (training, calibration or internal test). Same-label duplicates are collapsed; conflicting duplicate structures are excluded. The report includes held-out metrics, conformal prediction-set coverage, nearest-training Tanimoto similarity and per-compound predictions. Exact-structure exclusion does not establish study-level, assay-level, source-level or scaffold-level independence. Researchers must verify endpoint harmonization and provenance. Small external datasets produce unstable estimates.
@@ -85,13 +107,14 @@ Document Intelligence can identify candidate mentions of terms such as IC50, EC5
 
 ## 8. Exported files
 
-- Curated dataset CSV: canonical structures, binary labels and scaffold keys after the stated curation rules.
+- Curated classification dataset CSV: canonical structures, binary labels and scaffold keys after the stated curation rules.
+- Curated regression dataset CSV: canonical structures, original numeric measurements, replicate summaries and scaffold keys.
 - Model evaluation JSON/PDF: endpoint metadata, label mapping, model parameters, held-out metrics, baseline metrics and test-set predictions.
 - Independent external-validation PDF/JSON/CSV: overlap counts, external metrics, conformal coverage diagnostics, similarity summaries and per-compound results.
 - Single/batch prediction CSV: model scores, class decisions, nearest-neighbour information and warnings.
 - Literature toxicity evidence CSV: candidate endpoint/keyword mentions with quotations and source locations.
 
-The fitted estimator remains in the active Streamlit session. The evaluation JSON/PDF exports are reports, not reloadable model binaries; after restarting the app, upload the dataset and train again.
+Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation JSON/PDF exports are reports, not fitted estimators.
 
 ## 9. Scientific limitations
 
@@ -110,7 +133,7 @@ MoleculeTrace is an independent project and is not affiliated with or endorsed b
 The combination of machine-learning output, source-attributed structural alerts, nearest-neighbour read-across and conformal prediction is conceptually aligned with the complementary strategy described for KnowTox; MoleculeTrace does not reproduce the KnowTox pipeline or its trained models.
 
 
-## Reproducible model project files (0.9.8)
+## Reproducible model project files (0.9.9)
 
 After training, open Reports & Export and select "Save reproducible model project (.mtproject)". The archive contains:
 
@@ -122,3 +145,7 @@ The archive deliberately contains JSON and CSV only. It does not deserialize Pyt
 The project archive preserves the curated training input and training configuration. It does not preserve excluded invalid rows, conflicting duplicates, the original raw upload, or the fitted model binary. Keep the original experimental dataset and source publication separately. Reproducibility across different library versions or platforms is not guaranteed; use the Python version and dependency versions recorded by the release, and compare the newly generated held-out metrics with the saved report.
 
 A saved project is a research workflow record, not evidence that the model is scientifically valid. External validation on a separate, appropriately curated dataset remains necessary.
+
+## Quantitative regression archive format
+
+The .mtregproject archive contains project.json and dataset.csv only. The manifest records the application version, schema version, dataset SHA-256, curated compound count, curation counts, endpoint metadata, units, transform, model family, split fractions, conformal alpha and random seed. Restoring checks the archive member list, size limits, compression ratio, ZIP integrity, schema, checksum, curated row count and settings before retraining. No Python object deserialization is performed.

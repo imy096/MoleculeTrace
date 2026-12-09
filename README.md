@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.8
+# MoleculeTrace 0.9.9
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -41,7 +41,7 @@ Exports include structured JSON sessions, CSV evidence registers, and PDF report
 
 ### 3. Endpoint-specific toxicity research
 
-MoleculeTrace provides an **endpoint-specific binary classification workflow**. It does not include a pre-trained universal toxicity model or fabricated experimental labels. Researchers supply a labelled experimental CSV and define the endpoint, assay context, positive/negative labels, and source.
+MoleculeTrace provides two researcher-supplied, endpoint-specific modelling workflows: **binary classification** for experimentally defined classes and **quantitative regression** for continuous measurements. It does not include a pre-trained universal toxicity model or fabricated experimental labels. Researchers supply the experimental CSV and define the endpoint, assay context, measurement units or class labels, and source.
 
 The current workflow includes:
 
@@ -61,6 +61,13 @@ The current workflow includes:
 - Single-compound and batch prediction.
 - Independent external validation using a separate labelled dataset.
 - Researcher-supplied, source-attributed SMARTS structural-alert libraries with matched-atom highlighting.
+- Quantitative regression for continuous measurements, with six candidate families: Random Forest, Extra Trees, Gradient Boosting, HistGradientBoosting, Support Vector Regression and Elastic Net.
+- Regression model comparison and compact hyperparameter search using only the development training partition; selection is based on cross-validated MAE.
+- Separate training, calibration and held-out test partitions, with scaffold-aware or explicitly selected random evaluation.
+- Regression metrics include MAE, RMSE, R², Spearman correlation and a median baseline.
+- Split-conformal residual intervals are reported when the calibration sample supports a finite interval.
+- Single-structure quantitative estimates, nearest-training Tanimoto similarity warnings, a training-derived leave-one-out similarity reference for applicability screening, and independent external regression evaluation. The reference is descriptive, not a validated domain boundary.
+- Reproducible .mtregproject archives store curated measurements and settings as JSON/CSV, then validate and retrain on restore.
 
 A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is context, not a validated applicability-domain boundary. Model scores are not calibrated probabilities of harm. Conformal coverage can deteriorate under chemical distribution shift.
 
@@ -68,7 +75,7 @@ A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is c
 
 The workbench produces structured reports that retain endpoint provenance, label mapping, split design, calibration diagnostics, held-out metrics, external-validation results, and per-compound evidence where available.
 
-Available outputs include curated canonical-dataset CSV, single and batch prediction CSV, evaluation PDF and JSON, external-validation PDF/JSON/CSV, literature-toxicity evidence CSV, document-session JSON, and a portable .mtproject research archive.
+Available outputs include curated classification and regression dataset CSVs, single and batch prediction CSV, classification evaluation PDF/JSON, regression evaluation JSON, external-validation PDF/JSON/CSV, literature-toxicity evidence CSV, document-session JSON, and portable .mtproject / .mtregproject research archives.
 
 ## Quick start
 
@@ -127,7 +134,7 @@ The installer creates a local `.venv`. Keep the command window open while using 
 10. In Reports & Export, save a reproducible .mtproject archive. Later, open Datasets, upload the archive, and select Restore project and retrain model. The archive contains a curated CSV and JSON training settings—not executable Python objects—and retraining reproduces the workflow rather than loading a binary estimator snapshot.
 11. Preserve the original data, endpoint definition, and source provenance with every report.
 
-Do not combine unrelated assays or endpoints simply to increase dataset size. Continuous measurements such as IC50 are not directly supported by the current binary-classification workflow; a scientifically justified threshold is needed before binarization.
+Do not combine unrelated assays or endpoints simply to increase dataset size. Use binary classification only when a scientifically justified threshold and class definition exist. Use the quantitative regression workflow when continuous measurements are available and comparable; specify one measurement unit and do not mix assay systems without a defensible harmonization protocol.
 
 ### Structural alerts
 
@@ -152,7 +159,7 @@ Session isolation is appropriate for a public research demonstration, but it is 
 ## Scientific scope and limitations
 
 - No pre-trained toxicity model or fabricated experimental dataset is bundled.
-- Toxicity modelling currently supports endpoint-specific binary classification, not continuous endpoint regression.
+- Toxicity modelling supports endpoint-specific binary classification and quantitative regression, but not a universal toxicity score or a pre-trained universal model.
 - RDKit canonicalization is not complete salt, tautomer, protonation-state, or stereochemical standardization.
 - Model scores are not calibrated probabilities of harm; tree disagreement is not a calibrated uncertainty interval.
 - Conformal coverage is empirical and may deteriorate under chemical distribution shift; scaffold splits can violate exchangeability assumptions.
@@ -164,7 +171,7 @@ Session isolation is appropriate for a public research demonstration, but it is 
 - Page numbers are not available for every format; some formats use slide, sheet, row, paragraph, or segment anchors.
 - Extraction and QSAR outputs are not a safety assessment, regulatory classification, risk assessment, yield prediction, reproducibility determination, or experimental validation. Expert review remains essential.
 
-See [TOXICITY_MODELING_GUIDE.md](TOXICITY_MODELING_GUIDE.md) for dataset preparation, curation, modelling, conformal prediction, interpretation, validation, and reproducible project archives.
+See [TOXICITY_MODELING_GUIDE.md](TOXICITY_MODELING_GUIDE.md) for dataset preparation, curation, classification, quantitative regression, conformal prediction, interpretation, validation, and reproducible project archives.
 
 ## Deployment and maintenance
 
@@ -176,7 +183,7 @@ The public web deployment uses Streamlit Community Cloud:
 - The app entrypoint is `app.py`.
 - GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.8.md](DEPLOYMENT_READINESS_0.9.8.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.9.md](DEPLOYMENT_READINESS_0.9.9.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 

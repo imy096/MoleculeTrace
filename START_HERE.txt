@@ -1,4 +1,4 @@
-MoleculeTrace 0.9.8 — START HERE
+MoleculeTrace 0.9.9 — START HERE
 
 1. Extract this ZIP into a normal Windows folder (for example C:\\MoleculeTrace_0.9.8).
 2. Use 64-bit Python 3.12 (the CI-validated runtime) and run INSTALL_MOLECULETRACE.cmd.
@@ -6,11 +6,11 @@ MoleculeTrace 0.9.8 — START HERE
 4. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
 5. Use the Menu/Hide button to show or close the original illustrated navigation.
 6. For molecular analysis, open Molecular Analyzer. For document extraction, open Document Intelligence.
-7. For endpoint-specific research modelling, open Datasets and upload a properly curated labelled CSV with SMILES and one binary assay endpoint.
-8. In Reports & Export, save the reproducible model project (.mtproject). Later, open Datasets and restore that project to validate its checksum and retrain using the recorded settings.
+7. For endpoint-specific research modelling, open Datasets and upload a properly curated dataset with SMILES and one binary endpoint or continuous numeric measurement.
+8. In Reports & Export, save the reproducible binary project (.mtproject) or quantitative project (.mtregproject). Later, open Datasets and restore the matching project to validate its checksum and retrain using the recorded settings.
 9. Read README.md, TOXICITY_MODELING_GUIDE.md, and DEPLOYMENT_GUIDE.md before sharing the application or interpreting model outputs.
 
-The .mtproject file contains only JSON metadata and a curated CSV dataset. It does not contain executable pickle/joblib objects. Restoring a project retrains the model; it is not a binary snapshot of the fitted estimator. Keep the project file and original experimental source data together for reproducibility.
+The .mtproject and .mtregproject files contain only JSON metadata and curated CSV datasets. It does not contain executable pickle/joblib objects. Restoring a project retrains the model; these archives are not binary snapshots of fitted estimators. Keep the project file and original experimental source data together for reproducibility.
 
 No pre-trained toxicity model or fabricated experimental dataset is included. Model results are endpoint-specific research estimates, not safety determinations or regulatory classifications.
 
