@@ -129,9 +129,10 @@ def prepare_regression_dataset(
             "target": float(np.median(values)),
             "raw_target": float(np.median(raw_values)),
             "replicate_count": int(len(values)),
-            "replicate_min": float(np.min(values)),
-            "replicate_max": float(np.max(values)),
-            "replicate_sd": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
+            "replicate_min": float(np.min(raw_values)),
+            "replicate_max": float(np.max(raw_values)),
+            "replicate_sd": float(np.std(raw_values, ddof=1)) if len(raw_values) > 1 else 0.0,
+            "replicate_sd_model_scale": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
         })
         counts["replicate_rows_collapsed"] += max(0, len(replicates) - 1)
 
