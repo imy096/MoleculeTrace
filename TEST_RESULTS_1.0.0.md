@@ -1,18 +1,19 @@
 # MoleculeTrace 1.0.0 — Automated test results
 
-**Validated source commit:** 3f1f480657642d5b71b5df2d28f8f0f7e8ffe1b8
+**Validated release code commit:** 098d7897092f9e3ed8109c7f0ce6bf80328c3366
 
 | Check | Result |
 |---|---:|
-| Linux Python 3.12 regression suite | 70/70 passed |
-| Windows 11 Python 3.12 regression suite | 70/70 passed |
+| Linux Python 3.12 regression suite | 73/73 passed |
+| Windows 11 Python 3.12 regression suite | 73/73 passed |
 | Dependency vulnerability audit | Passed |
 | CodeQL security analysis | Passed |
-| Loader safety and benchmark unit tests | 26/26 passed |
+| Loader safety and benchmark unit tests | 29/29 passed |
 | Randomized public PDF ingestion benchmark | 20/20 passed |
 | Readable-page coverage | 100% |
 | Source-page anchors | Passed |
 | Repeated-ingestion consistency | Passed |
+| Publisher URL allowlist and redirect checks | Passed |
 
 ## What the checks cover
 
@@ -23,6 +24,7 @@
 - Streamlit workspace navigation and session-state separation.
 - Source-hash, reviewer-note, original-text, and export metadata handling.
 - PDF, CSV, and JSON report generation.
+- Exact-host HTTPS allowlisting and redirect validation for the CI-only public-PDF benchmark.
 - Python dependency consistency and known-vulnerability audit.
 - Static security analysis with CodeQL.
 

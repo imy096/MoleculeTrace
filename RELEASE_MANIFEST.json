@@ -2,7 +2,7 @@
   "application": "MoleculeTrace",
   "application_version": "1.0.0",
   "release_type": "General scientific document workbench",
-  "release_commit": "3f1f480657642d5b71b5df2d28f8f0f7e8ffe1b8",
+  "release_commit": "098d7897092f9e3ed8109c7f0ce6bf80328c3366",
   "runtime": {
     "python": "3.12",
     "framework": "Streamlit",
@@ -33,16 +33,18 @@
     "persistent_private_database": false
   },
   "automated_validation": {
-    "github_actions_regression_run": 48295750860,
-    "linux_python_3_12_tests": "70/70 passed",
-    "windows_11_python_3_12_tests": "70/70 passed",
+    "github_actions_regression_run": 48297032050,
+    "linux_python_3_12_tests": "73/73 passed",
+    "windows_11_python_3_12_tests": "73/73 passed",
     "dependency_audit": "passed",
-    "codeql_security_analysis_run": 48295750843,
+    "codeql_security_analysis_run": 48297031863,
     "codeql_security_analysis": "passed",
+    "loader_safety_and_benchmark_unit_tests": "29/29 passed",
     "randomized_loader_only_pdf_benchmark": "20/20 passed",
     "readable_page_coverage": "100%",
     "source_page_anchors": "valid",
-    "repeatability": "passed"
+    "repeatability": "passed",
+    "benchmark_publisher_url_and_redirect_allowlist": "passed"
   },
   "deployment": {
     "streamlit_url": "https://imy096-moleculetrace-app-yj7fez.streamlit.app/",
