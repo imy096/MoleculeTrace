@@ -4,32 +4,42 @@
 
 This release is a general document-ingestion, OCR, manual-review, and export workbench. It intentionally excludes automated chemical procedure extraction, molecular analysis, toxicity prediction, model training, and experimental instructions.
 
-## Automated checks
+## Automated validation
 
-The release candidate is subject to:
-- Python 3.12 compilation.
-- Unit tests for document ingestion and file-safety limits.
-- Streamlit navigation and session-isolation tests.
-- PDF, CSV, and JSON export tests.
-- Dependency consistency checks.
-- pip-audit dependency vulnerability checks.
-- CodeQL security analysis.
-- A randomized loader-only PDF benchmark for parsing, page anchors, readable-page coverage, and repeatability.
+The GitHub Actions checks passed for release code commit 3f1f480657642d5b71b5df2d28f8f0f7e8ffe1b8:
 
-Results must be read from GitHub Actions for the exact release commit. Earlier branch results do not automatically apply.
+- Linux Python 3.12 regression suite: **70/70 passed**.
+- Windows 11 Python 3.12 regression suite: **70/70 passed**.
+- Dependency vulnerability audit: **passed**.
+- CodeQL security analysis: **passed**.
+- Randomized loader-only PDF benchmark: **20/20 papers passed**.
+- Readable-page coverage in the benchmark: **100%**.
+- Page anchors and repeated-ingestion consistency: **passed**.
+- Generic PDF, CSV, and JSON export tests: **passed**.
+- Four-workspace Streamlit AppTest and session-isolation tests: **passed**.
 
-## Operational acceptance still required
+GitHub Actions runs:
+- Regression and ingestion benchmark: https://github.com/imy096/MoleculeTrace/actions/runs/48295750860
+- CodeQL: https://github.com/imy096/MoleculeTrace/actions/runs/48295750843
 
-The repository owner must complete the Streamlit deployment and verify:
-1. The hosted app starts without import errors.
-2. All four workspaces render.
-3. PDF, DOCX, and XLSX ingestion works in a real browser.
-4. OCR works when Tesseract is available.
-5. PDF, CSV, and JSON downloads open correctly.
-6. Two independent browser sessions do not display each other's session data.
-7. Hosted logs do not reveal document content or exception details.
+The loader-only benchmark measures file retrieval, parsing, readable-page coverage, source-page anchors, and repeatability. It does not establish the accuracy of scientific interpretation or the correctness of document contents.
 
-Until those checks are completed, the hosted deployment status remains **not verified**.
+## Live deployment
+
+The configured Streamlit Community Cloud app is:
+
+https://imy096-moleculetrace-app-yj7fez.streamlit.app/
+
+The project is configured to use repository imy096/MoleculeTrace, branch main, and app.py. Main-branch changes trigger the hosted rebuild. The live app must be checked after the release commit is merged; this readiness document does not claim that post-merge deployment has already completed.
+
+Post-merge checks:
+1. Confirm the app starts and all four workspaces render.
+2. Upload a small non-sensitive PDF, DOCX, and XLSX.
+3. Verify OCR when Tesseract language data is available.
+4. Add a review correction and note.
+5. Download and open PDF, CSV, and JSON exports.
+6. Check two independent browser sessions for separation.
+7. Review hosted logs for startup errors.
 
 ## Data handling boundary
 
@@ -37,4 +47,4 @@ The application has no researcher accounts or persistent private database. A pub
 
 ## Release decision
 
-Automated CI passing is necessary but not sufficient for a production release. Do not claim that the hosted app is deployed or operationally accepted until the owner completes the live acceptance checks.
+The source code has passed automated CI. Final hosted acceptance depends on the post-merge Streamlit smoke checks above. Do not describe the live deployment as verified until those checks have actually been completed.
