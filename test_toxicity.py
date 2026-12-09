@@ -153,6 +153,21 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertFalse(train_groups & test_groups)
         self.assertFalse(calibration_groups & test_groups)
 
+    def test_study_split_rejects_incomplete_study_metadata(self):
+        rows = [
+            {"smiles": smiles, "endpoint": str(index % 2), "study_id": "" if index == 0 else f"STUDY-{index // 4}"}
+            for index, smiles in enumerate(SMILES)
+        ]
+        prepared = prepare_binary_dataset(
+            rows, "smiles", "endpoint", "1", "0", study_column="study_id"
+        )
+        self.assertEqual(prepared["counts"]["rows_missing_study_id"], 1)
+        with self.assertRaisesRegex(ValueError, "non-empty study ID on every retained source row"):
+            train_toxicity_model(
+                prepared, endpoint_name="synthetic software test only",
+                split_strategy="study", model_type="Random Forest",
+            )
+
     def test_random_split_and_small_class_failure(self):
         prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
         bundle = train_toxicity_model(
