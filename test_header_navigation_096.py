@@ -24,9 +24,11 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn(":has(.mt-sidebar-open)", APP)
         self.assertIn(":has(.mt-sidebar-closed)", APP)
 
-    def test_four_header_actions_are_present(self):
-        for name in ("analyze", "toxicity", "literature", "evaluate"):
-            self.assertIn(f"mt-topnav-{name}", APP)
+    def test_two_safe_header_actions_are_present(self):
+        self.assertIn("mt-topnav-analyze", APP)
+        self.assertIn("mt-topnav-literature", APP)
+        self.assertNotIn("mt-topnav-toxicity", APP)
+        self.assertNotIn("mt-topnav-evaluate", APP)
 
     def test_header_actions_use_consistent_body_font(self):
         self.assertIn('font-family: "Aptos", "Segoe UI", sans-serif !important;', APP)
@@ -40,8 +42,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertNotIn("st-key-mt-topnav-analyze button::after", APP)
         self.assertNotIn("transform: translateY(-2px)", APP)
 
-
-    def test_sidebar_routes_are_distinct(self):
+    def test_sidebar_routes_are_distinct_and_limited_to_safe_workspaces(self):
         module = ast.parse(APP)
         nav_assignment = next(
             node for node in module.body
@@ -53,8 +54,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         destinations = [item[1] for item in nav_items]
         self.assertEqual(len(labels), len(set(labels)))
         self.assertEqual(len(destinations), len(set(destinations)))
-        self.assertIn(("Workspace", "Workspace", "workspace.png"), nav_items)
-        self.assertIn(("Reports & Export", "Reports & Export", "reports_export.png"), nav_items)
+        self.assertEqual(set(labels), {"Workspace", "Molecular Analysis", "Document Intelligence", "Reports & Export", "About & Methods"})
 
     def test_about_page_is_structured_and_avoids_semicolon_copy(self):
         self.assertIn("### The workbench", APP)
@@ -70,11 +70,11 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn('moleculetrace_document_report_v096', APP)
         self.assertIn('elif active_view == "Document Intelligence":', APP)
 
-
-    def test_model_retraining_invalidates_old_results_and_report_versions_are_dynamic(self):
-        self.assertIn("clear_model_dependent_session_results(st.session_state)", APP)
-        self.assertIn("build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)", APP)
-        self.assertIn("build_external_validation_pdf_report(external_result, application_version=APP_VERSION)", APP)
+    def test_prediction_workflows_are_not_imported_or_routed(self):
+        self.assertNotIn("engine.chemistry.toxicity", APP)
+        self.assertNotIn("train_toxicity_model", APP)
+        self.assertNotIn("Toxicity Prediction", APP)
+        self.assertNotIn("Model Evaluation", APP)
 
     def test_active_state_is_subtle(self):
         self.assertIn("background: #f8eadb !important;", APP)
