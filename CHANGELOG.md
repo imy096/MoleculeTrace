@@ -1,5 +1,13 @@
 # MoleculeTrace Changelog
 
+## 0.9.8 — Reproducible research model projects and release hardening
+- Added a portable `.mtproject` archive containing the curated canonical dataset, endpoint provenance, and explicit training settings.
+- Added integrity-checked project restoration that revalidates the CSV and retrains the model; archives contain JSON and CSV only, not executable pickle/joblib objects.
+- Preserved the existing six classifier families, model comparison, tuning, calibration, conformal diagnostics, single/batch prediction, and external validation.
+- Added Windows acceptance CI and CodeQL security analysis.
+- Aligned application, installer, launcher, dependency, and release-manifest versions.
+- Added generated SHA-256 release checksums and reproducible package metadata.
+
 ## 0.9.6 — Research workbench and public deployment preparation
 - Preserved the watercolor-and-ink interface, eight illustrated navigation icons, restrained header controls, and sidebar toggle.
 - Prepared Streamlit configuration for hosted execution without forcing a local-only address or port.
