@@ -3,6 +3,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent
 APP = (ROOT / "app.py").read_text(encoding="utf-8")
+TOX_UI = (ROOT / "engine" / "chemistry" / "toxicology_workspace.py").read_text(encoding="utf-8")
 CONFIG = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
 REQUIREMENTS = (ROOT / "requirements.txt").read_text(encoding="utf-8")
 PACKAGES = (ROOT / "packages.txt").read_text(encoding="utf-8")
@@ -49,7 +50,7 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
     def test_toxicology_qsar_workflows_are_exposed(self):
         self.assertIn("Toxicology AI", APP)
         self.assertIn("render_toxicology_workspace", APP)
-        self.assertIn("train_toxicity_model", APP)
+        self.assertIn("train_toxicity_model", TOX_UI)
         self.assertIn("toxicity_evidence_from_segments", APP)
         self.assertIn("scikit-learn", REQUIREMENTS)
         self.assertIn("scipy>=", REQUIREMENTS)
