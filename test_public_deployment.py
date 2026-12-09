@@ -33,7 +33,7 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
         self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
 
     def test_application_version_is_consistent(self):
-        self.assertEqual(VERSION, "0.10.0")
+        self.assertEqual(VERSION, "0.11.0")
         self.assertIn(f'APP_VERSION = "{VERSION}"', APP)
         self.assertIn(f"# MoleculeTrace {VERSION}", README)
 
@@ -46,10 +46,13 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
         self.assertIn("does not require researcher accounts", README)
         self.assertIn("processed by the hosting server", README)
 
-    def test_prediction_workflows_are_not_exposed_by_the_application(self):
-        self.assertNotIn("Toxicity Prediction", APP)
-        self.assertNotIn("Model Evaluation", APP)
-        self.assertNotIn("train_toxicity_model", APP)
+    def test_toxicology_qsar_workflows_are_exposed(self):
+        self.assertIn("Toxicology AI", APP)
+        self.assertIn("render_toxicology_workspace", APP)
+        self.assertIn("train_toxicity_model", APP)
+        self.assertIn("toxicity_evidence_from_segments", APP)
+        self.assertIn("scikit-learn", REQUIREMENTS)
+        self.assertIn("scipy>=", REQUIREMENTS)
 
 
 if __name__ == "__main__":
