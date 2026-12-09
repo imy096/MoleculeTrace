@@ -11,10 +11,9 @@ ASSETS = ROOT / "assets"
 
 
 class IllustratedVisualAssets096Tests(unittest.TestCase):
-    def test_all_eight_navigation_illustrations_exist(self):
+    def test_all_five_active_navigation_illustrations_exist(self):
         names = {
             "workspace.png", "molecular_analysis.png", "document_intelligence.png",
-            "toxicity_prediction.png", "model_evaluation.png", "datasets.png",
             "reports_export.png", "about_methods.png",
         }
         folder = ASSETS / "navigation_icons"
