@@ -7,7 +7,7 @@ $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host " MoleculeTrace 0.9.6 - Windows installation" -ForegroundColor Cyan
+Write-Host " MoleculeTrace 0.9.8 - Windows installation" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "Project folder: $Root"
 Write-Host ""
@@ -16,7 +16,7 @@ Write-Host ""
 # this release; compatible 3.11–3.15 interpreters are accepted as fallbacks.
 $PythonCommand = $null
 $PythonArgs = @()
-$SupportedVersions = @("3.14", "3.15", "3.13", "3.12", "3.11")
+$SupportedVersions = @("3.12", "3.13", "3.11", "3.14", "3.15")
 $PyLauncher = Get-Command py -ErrorAction SilentlyContinue
 
 if ($PyLauncher) {
@@ -33,7 +33,7 @@ if ($PyLauncher) {
 
 if (-not $PythonCommand) {
     $Candidates = @()
-    foreach ($Version in @("314", "315", "313", "312", "311")) {
+    foreach ($Version in @("312", "313", "311", "314", "315")) {
         $Candidates += "C:\Python$Version\python.exe"
     }
     $PythonCmd = Get-Command python -ErrorAction SilentlyContinue
