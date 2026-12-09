@@ -21,6 +21,8 @@ from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
 from rdkit.ML.Cluster import Butina
 
+from engine.extraction.procedure_extractor import CHEMICAL_ALIASES, CHEMICAL_ALIAS_RE
+
 try:
     from engine.chemistry.model_selection import select_classifier
     from sklearn.dummy import DummyClassifier
@@ -1135,6 +1137,7 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
     """
     evidence = []
     seen = set()
+    alias_by_fold = {key.casefold(): value for key, value in CHEMICAL_ALIASES.items()}
     for segment_index, segment in enumerate(segments):
         text = str(segment.get("text") or "")
         if not text.strip():
@@ -1150,6 +1153,11 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
             keyword_matches = list(_KEYWORD_RE.finditer(sentence))
             if not endpoint_matches and not keyword_matches:
                 continue
+            compound_matches = list(CHEMICAL_ALIAS_RE.finditer(sentence))
+            candidate_compounds = sorted({
+                alias_by_fold.get(match.group(0).casefold(), match.group(0))
+                for match in compound_matches
+            })
             for match in endpoint_matches:
                 # A nearby number/unit is reported only as a same-sentence candidate.
                 tail = sentence[match.end(): match.end() + 100]
@@ -1168,6 +1176,8 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "endpoint": re.sub(r"\s+", "", match.group(0)).upper(),
                     "candidate_value_and_unit": value_text or None,
                     "value_association": "same_sentence_candidate_only" if value_text else "not_resolved",
+                    "candidate_compounds": candidate_compounds,
+                    "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
@@ -1187,6 +1197,8 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "endpoint": match.group(0),
                     "candidate_value_and_unit": None,
                     "value_association": "not_resolved",
+                    "candidate_compounds": candidate_compounds,
+                    "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
@@ -1236,12 +1248,15 @@ def toxicity_evidence_csv(evidence: list[dict[str, Any]]) -> bytes:
     """Export literature-derived endpoint candidates with their provenance."""
     fields = [
         "evidence_type", "endpoint", "candidate_value_and_unit", "value_association",
-        "quote", "source_location", "source_page", "segment_index", "sentence_index",
+        "candidate_compounds", "compound_association", "quote", "source_location", "source_page", "segment_index", "sentence_index",
     ]
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
-    writer.writerows(evidence)
+    for item in evidence:
+        row = dict(item)
+        row["candidate_compounds"] = json.dumps(row.get("candidate_compounds") or [], ensure_ascii=False)
+        writer.writerow(row)
     return output.getvalue().encode("utf-8-sig")
 
 
