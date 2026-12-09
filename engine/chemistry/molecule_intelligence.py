@@ -36,7 +36,7 @@ _SMILES_LABEL = re.compile(
 )
 _INCHI = re.compile(r"InChI=1S?/[A-Za-z0-9.+,;()\-*/?]+")
 _INCHI_LABEL = re.compile(r"(?i)\bInChI\s*[:=]\s*(InChI=1S?/[A-Za-z0-9.+,;()\-*/?]+)")
-_TRAILING = ".,:;)]}>"
+_TRAILING = ".,;:"
 
 FUNCTIONAL_GROUP_SMARTS = {
     "Alcohol": "[OX2H][CX4]",
