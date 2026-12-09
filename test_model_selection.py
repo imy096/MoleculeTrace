@@ -32,6 +32,18 @@ class ClassifierSelectionTests(unittest.TestCase):
             self.assertEqual(len(set(y[validation])), 2)
             self.assertFalse(set(groups[train]) & set(groups[validation]))
 
+    def test_similarity_cluster_cv_keeps_groups_disjoint_and_classes_present(self):
+        _, y, groups = self.fixture()
+        splits, strategy, folds = _build_cv_splits(
+            y, groups, "similarity_cluster", random_state=37
+        )
+        self.assertIn("Morgan similarity clusters", strategy)
+        self.assertEqual(folds, 3)
+        for train, validation in splits:
+            self.assertEqual(len(set(y[train])), 2)
+            self.assertEqual(len(set(y[validation])), 2)
+            self.assertFalse(set(groups[train]) & set(groups[validation]))
+
     def test_auto_compares_all_six_families_and_returns_calibrated_model(self):
         X, y, groups = self.fixture()
         model, base_estimator, report = select_classifier(
@@ -77,7 +89,7 @@ class ClassifierSelectionTests(unittest.TestCase):
     def test_scaffold_mode_does_not_silently_fall_back_when_groups_are_insufficient(self):
         _, y, _ = self.fixture()
         groups = np.asarray(["one_scaffold"] * len(y), dtype=object)
-        with self.assertRaisesRegex(ValueError, "distinct training scaffolds"):
+        with self.assertRaisesRegex(ValueError, "distinct training groups"):
             _build_cv_splits(y, groups, "scaffold", random_state=11)
 
 

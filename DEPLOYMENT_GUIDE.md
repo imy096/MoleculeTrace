@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.9 — Public deployment guide
+# MoleculeTrace 0.9.10 — Public deployment guide
 
 This guide deploys the existing Streamlit application as a public, anonymous research tool. **Researchers do not create accounts.** The repository owner signs in to Streamlit Community Cloud once to connect and deploy the GitHub repository; that owner setup is not a researcher login system.
 

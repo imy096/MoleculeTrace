@@ -37,7 +37,7 @@ def make_bundle():
         "endpoint_name": "Unit-test endpoint",
         "endpoint_definition": "Synthetic software-test labels only.",
         "data_source": "Unit-test fixture; not experimental evidence.",
-        "split_strategy": "scaffold",
+        "split_strategy": "similarity_cluster",
         "requested_model_type": "Auto (compare & tune all)",
         "model_type": "Random Forest",
         "test_size_requested": 0.25,
@@ -55,12 +55,12 @@ class ModelProjectTests(unittest.TestCase):
     def test_project_round_trip_preserves_dataset_and_training_settings(self):
         prepared = make_prepared()
         archive_bytes = create_model_project(
-            prepared, make_bundle(), app_version="0.9.8"
+            prepared, make_bundle(), app_version="0.9.10"
         )
         restored = read_model_project(archive_bytes)
 
         self.assertEqual(restored["metadata"]["format"], PROJECT_FORMAT)
-        self.assertEqual(restored["metadata"]["application_version"], "0.9.8")
+        self.assertEqual(restored["metadata"]["application_version"], "0.9.10")
         self.assertEqual(
             restored["metadata"]["dataset_sha256"],
             hashlib.sha256(prepared_dataset_csv(prepared)).hexdigest(),
@@ -80,6 +80,7 @@ class ModelProjectTests(unittest.TestCase):
             "Auto (compare & tune all)",
         )
         self.assertEqual(restored["training_config"]["random_state"], 42)
+        self.assertEqual(restored["training_config"]["split_strategy"], "similarity_cluster")
         self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
         self.assertEqual(restored["prepared_dataset"]["label_column"], "endpoint")
         self.assertEqual(

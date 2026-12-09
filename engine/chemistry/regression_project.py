@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import zipfile
 from datetime import datetime, timezone
 from typing import Any
@@ -45,7 +46,7 @@ def _training_settings(bundle: dict[str, Any]) -> dict[str, Any]:
 
 
 def _validate_settings(settings: dict[str, Any]) -> None:
-    if settings["split_strategy"] not in {"scaffold", "random"}:
+    if settings["split_strategy"] not in {"scaffold", "similarity_cluster", "random"}:
         raise ValueError("The regression project contains an unsupported evaluation split.")
     if settings["model_type"] not in _ALLOWED_MODELS:
         raise ValueError("The regression project contains an unsupported model selection setting.")
@@ -182,6 +183,22 @@ def read_regression_project(data: bytes) -> dict[str, Any]:
             record["row_number"] = int(source.get("source_row") or record["row_number"])
         except (TypeError, ValueError):
             pass
+        if source.get("model_scale_target") not in (None, ""):
+            saved_model_target = source.get("model_scale_target")
+            try:
+                saved_model_target = float(saved_model_target)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("The saved regression project has an invalid model-scale target.") from exc
+            expected_model_target = (
+                math.log10(record["raw_target"])
+                if settings["target_transform"] == "log10"
+                else float(record["raw_target"])
+            )
+            if not math.isfinite(saved_model_target) or not math.isclose(
+                saved_model_target, expected_model_target, rel_tol=1e-10, abs_tol=1e-12
+            ):
+                raise ValueError("The saved model-scale target does not match its original-unit measurement and transform.")
+            record["target"] = saved_model_target
         for field in ("replicate_count", "replicate_min", "replicate_max", "replicate_sd"):
             try:
                 if source.get(field) not in (None, ""):

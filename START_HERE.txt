@@ -1,6 +1,6 @@
-MoleculeTrace 0.9.9 — START HERE
+MoleculeTrace 0.9.10 — START HERE
 
-1. Extract this ZIP into a normal Windows folder (for example C:\\MoleculeTrace_0.9.8).
+1. Extract this ZIP into a normal Windows folder (for example C:\\MoleculeTrace_0.9.10).
 2. Use 64-bit Python 3.12 (the CI-validated runtime) and run INSTALL_MOLECULETRACE.cmd.
 3. Wait for dependency installation, compilation, all regression tests, and the dependency check to finish.
 4. Run RUN_MOLECULETRACE.cmd to open the local application at http://localhost:8501.
@@ -8,7 +8,8 @@ MoleculeTrace 0.9.9 — START HERE
 6. For molecular analysis, open Molecular Analyzer. For document extraction, open Document Intelligence.
 7. For endpoint-specific research modelling, open Datasets and upload a properly curated dataset with SMILES and one binary endpoint or continuous numeric measurement.
 8. In Reports & Export, save the reproducible binary project (.mtproject) or quantitative project (.mtregproject). Later, open Datasets and restore the matching project to validate its checksum and retrain using the recorded settings.
-9. Read README.md, TOXICITY_MODELING_GUIDE.md, and DEPLOYMENT_GUIDE.md before sharing the application or interpreting model outputs.
+9. Use Morgan similarity-cluster evaluation when you need an analogue-aware alternative to Bemis–Murcko scaffold splitting. It uses Morgan radius-2 fingerprints and Tanimoto 0.60, and is limited to 2,000 compounds.
+10. Read README.md, TOXICITY_MODELING_GUIDE.md, and DEPLOYMENT_GUIDE.md before sharing the application or interpreting model outputs.
 
 The .mtproject and .mtregproject files contain only JSON metadata and curated CSV datasets. It does not contain executable pickle/joblib objects. Restoring a project retrains the model; these archives are not binary snapshots of fitted estimators. Keep the project file and original experimental source data together for reproducibility.
 

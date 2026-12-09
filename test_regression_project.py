@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import math
 import unittest
 import zipfile
 
@@ -26,7 +27,7 @@ def make_prepared():
         {"smiles": smiles, "measurement": str(0.5 + index * 0.2)}
         for index, smiles in enumerate(SMILES)
     ]
-    return prepare_regression_dataset(rows, "smiles", "measurement")
+    return prepare_regression_dataset(rows, "smiles", "measurement", target_transform="log10")
 
 
 def make_bundle():
@@ -35,10 +36,10 @@ def make_bundle():
         "endpoint_definition": "Synthetic software-test values only.",
         "units": "test units",
         "data_source": "Unit-test fixture; not experimental evidence.",
-        "split_strategy": "random",
+        "split_strategy": "similarity_cluster",
         "requested_model_type": "Elastic Net",
         "model_type": "Elastic Net",
-        "target_transform": "none",
+        "target_transform": "log10",
         "test_size_requested": 0.2,
         "calibration_size_requested": 0.15,
         "conformal_alpha": 0.1,
@@ -51,19 +52,25 @@ def make_bundle():
 class RegressionProjectTests(unittest.TestCase):
     def test_project_round_trip_preserves_measurements_and_settings(self):
         prepared = make_prepared()
-        archive = create_regression_project(prepared, make_bundle(), app_version="0.9.9")
+        archive = create_regression_project(prepared, make_bundle(), app_version="0.9.10")
         restored = read_regression_project(archive)
         self.assertEqual(restored["metadata"]["format"], PROJECT_FORMAT)
-        self.assertEqual(restored["metadata"]["application_version"], "0.9.9")
+        self.assertEqual(restored["metadata"]["application_version"], "0.9.10")
         self.assertEqual(
             restored["metadata"]["dataset_sha256"],
             hashlib.sha256(regression_dataset_csv(prepared)).hexdigest(),
         )
         self.assertEqual(len(restored["prepared_dataset"]["records"]), len(prepared["records"]))
         self.assertEqual(restored["training_config"]["model_type"], "Elastic Net")
+        self.assertEqual(restored["training_config"]["split_strategy"], "similarity_cluster")
         self.assertEqual(restored["training_config"]["units"], "test units")
         self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
         self.assertEqual(restored["prepared_dataset"]["value_column"], "measurement")
+        self.assertAlmostEqual(
+            restored["prepared_dataset"]["records"][0]["target"],
+            math.log10(restored["prepared_dataset"]["records"][0]["raw_target"]),
+            places=12,
+        )
         self.assertEqual(
             restored["prepared_dataset"]["records"][0]["original_smiles"],
             SMILES[0],

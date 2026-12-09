@@ -7,7 +7,7 @@ $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host " MoleculeTrace 0.9.9 - Windows installation" -ForegroundColor Cyan
+Write-Host " MoleculeTrace 0.9.10 - Windows installation" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "Project folder: $Root"
 Write-Host ""

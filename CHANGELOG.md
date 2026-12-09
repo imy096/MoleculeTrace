@@ -1,5 +1,15 @@
 # MoleculeTrace Changelog
 
+## 0.9.10 — Analogue-aware validation and measurement-scale consistency
+- Added optional Morgan radius-2 Butina similarity-cluster splits at Tanimoto 0.60 for binary and quantitative endpoint workflows, with grouped cross-validation and explicit 2,000-compound memory limit.
+- Preserved Bemis–Murcko and random split options; project archives now retain the similarity-cluster split choice.
+- Corrected replicate aggregation under log10 modelling so the model target is the transform of the reported original-unit median.
+- Added held-out and external regression metrics in original measurement units alongside model-scale metrics.
+- Added original-unit conformal interval width and external scaffold-overlap / nearest-training similarity diagnostics.
+- Persisted and validated the exact transformed model target in quantitative project datasets for reproducible restoration.
+- Passed the configured random seed through regression cross-validation and disabled random internal early-stopping splits for HistGradientBoosting.
+- Added software tests for log-scale replicate consistency, dual-scale metrics, similarity clustering and group separation. Synthetic fixtures remain software tests only, not scientific validation.
+
 ## 0.9.9 — Quantitative endpoint regression and reproducible regression projects
 - Added continuous endpoint regression from researcher-supplied experimental measurements.
 - Added six regressor families, training-only cross-validated comparison, compact hyperparameter tuning, and median-baseline evaluation.

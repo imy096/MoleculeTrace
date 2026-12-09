@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.9
+# MoleculeTrace 0.9.10
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -49,9 +49,9 @@ The current workflow includes:
 - Morgan radius-2 fingerprints (2048 bits) and selected RDKit physicochemical descriptors.
 - Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
 - Automatic algorithm comparison and compact hyperparameter grid search. Auto mode compares all six model families; manual mode tunes the selected family.
-- StratifiedGroupKFold cross-validation keeps Bemis–Murcko scaffold groups intact when scaffold evaluation is selected; random mode uses StratifiedKFold.
+- StratifiedGroupKFold cross-validation keeps Bemis–Murcko scaffold groups or Morgan similarity clusters intact; random mode uses StratifiedKFold. Similarity-cluster mode uses Morgan radius-2 Tanimoto distance and Butina clustering at 0.60 (up to 2,000 compounds).
 - Sigmoid probability calibration from out-of-fold predictions in the development training partition. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
-- A Bemis–Murcko scaffold split (preferred) or random stratified split.
+- Three explicit evaluation designs: Bemis–Murcko scaffold split, Morgan similarity-cluster split (Tanimoto 0.60), or random stratified split. Similarity clustering is an analogue-aware complement to scaffold splitting, not a universal independence guarantee.
 - Separate training, calibration, and held-out test partitions.
 - ROC-AUC, average precision and balanced accuracy for cross-validated model selection; held-out ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score and confusion-matrix reporting, with a dummy baseline.
 - Cross-validation scores are model-selection evidence, not final generalization estimates. The untouched held-out test set and independent external datasets remain essential.
@@ -64,9 +64,9 @@ The current workflow includes:
 - Quantitative regression for continuous measurements, with six candidate families: Random Forest, Extra Trees, Gradient Boosting, HistGradientBoosting, Support Vector Regression and Elastic Net.
 - Regression model comparison and compact hyperparameter search using only the development training partition; selection is based on cross-validated MAE.
 - Separate training, calibration and held-out test partitions, with scaffold-aware or explicitly selected random evaluation.
-- Regression metrics include MAE, RMSE, R², Spearman correlation and a median baseline.
+- Regression metrics include MAE, RMSE, R², Spearman correlation and a median baseline, reported on original measurement units as well as the log10 model scale when that transform is selected.
 - Split-conformal residual intervals are reported when the calibration sample supports a finite interval.
-- Single-structure quantitative estimates, nearest-training Tanimoto similarity warnings, a training-derived leave-one-out similarity reference for applicability screening, and independent external regression evaluation. The reference is descriptive, not a validated domain boundary.
+- Single-structure quantitative estimates, nearest-training Tanimoto similarity warnings, a training-derived leave-one-out similarity reference for applicability screening, and independent external regression evaluation with original-unit metrics, scaffold overlap counts and similarity summaries. The reference is descriptive, not a validated domain boundary.
 - Reproducible .mtregproject archives store curated measurements and settings as JSON/CSV, then validate and retrain on restore.
 
 A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is context, not a validated applicability-domain boundary. Model scores are not calibrated probabilities of harm. Conformal coverage can deteriorate under chemical distribution shift.
@@ -183,7 +183,7 @@ The public web deployment uses Streamlit Community Cloud:
 - The app entrypoint is `app.py`.
 - GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.9.md](DEPLOYMENT_READINESS_0.9.9.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.10.md](DEPLOYMENT_READINESS_0.9.10.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 

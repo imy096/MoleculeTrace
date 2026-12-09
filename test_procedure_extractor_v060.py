@@ -44,7 +44,7 @@ class MoleculeTraceV060AccuracyRegressionTests(unittest.TestCase):
             and any(isinstance(target, ast.Name) and target.id == "APP_VERSION" for target in node.targets)
             and isinstance(node.value, ast.Constant)
         )
-        self.assertEqual(version, "0.9.9")
+        self.assertEqual(version, "0.9.10")
 
     def test_unicode_minus_is_preserved_in_temperature_match(self):
         text = "The mixture was maintained at −30 °C."

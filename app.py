@@ -69,7 +69,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.9"
+APP_VERSION = "0.9.10"
 
 
 st.set_page_config(
@@ -1764,14 +1764,16 @@ elif active_view == "Reports & Export":
         st.markdown("### Toxicity model")
         st.caption(
             f"Endpoint: {model_bundle['endpoint_name']} · Model: {model_bundle['model_type']} · "
-            f"Split: {model_bundle['split_strategy']}"
+            f"Split: {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}"
         )
         report_payload = {
             key: model_bundle[key]
             for key in [
                 "model_type", "endpoint_name", "endpoint_definition", "data_source",
                 "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
-                "split_strategy", "test_size_requested", "calibration_size_requested", "calibration_size",
+                "split_strategy", "split_grouping_method", "split_group_count",
+                "train_split_groups", "calibration_split_groups", "test_split_groups",
+                "test_size_requested", "calibration_size_requested", "calibration_size",
                 "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
                 "random_state", "metrics", "baseline_metrics", "feature_importance",
                 "feature_method_note", "dataset_counts", "train_size", "test_size",
@@ -1844,8 +1846,9 @@ elif active_view == "Reports & Export":
             for key in [
                 "model_type", "requested_model_type", "model_parameters", "model_selection",
                 "endpoint_name", "endpoint_definition", "units", "data_source",
-                "target_transform", "metric_scale", "split_strategy", "random_state", "conformal_alpha",
-                "conformal_interval", "metrics", "baseline_metrics", "dataset_counts",
+                "target_transform", "metric_scale", "split_strategy", "split_grouping_method", "split_group_count",
+                "random_state", "conformal_alpha", "conformal_interval", "metrics", "metrics_original_scale",
+                "baseline_metrics", "baseline_metrics_original_scale", "dataset_counts",
                 "train_size", "calibration_size", "test_size", "test_predictions", "warning",
             ]
         }
@@ -2141,8 +2144,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             )
                             split_strategy_label = st.selectbox(
                                 "Evaluation split",
-                                ["Bemis–Murcko scaffold split", "Random stratified split"],
-                                help="Scaffold split reduces leakage for shared ring scaffolds. Acyclic molecules are assigned individual scaffold keys, so related acyclic analogues may still cross the split.",
+                                ["Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random stratified split"],
+                                help="Morgan similarity-cluster mode uses radius-2 fingerprints and Butina clustering at Tanimoto 0.60 to keep close analogues grouped. It is limited to 2,000 compounds because pairwise distances require quadratic memory. Scaffold mode can still place related acyclic analogues in different groups.",
                             )
                             test_fraction = st.slider("Held-out test fraction", 0.15, 0.40, 0.25, 0.05)
                             conformal_alpha = st.slider(
@@ -2175,7 +2178,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     endpoint_definition=endpoint_definition,
                                     data_source=data_source,
                                     split_strategy=(
-                                        "scaffold" if split_strategy_label.startswith("Bemis") else "random_stratified"
+                                        "scaffold" if split_strategy_label.startswith("Bemis") else "similarity_cluster" if split_strategy_label.startswith("Morgan") else "random_stratified"
                                     ),
                                     model_type=model_type,
                                     test_size=test_fraction,
@@ -2286,8 +2289,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             )
                             regression_split_label = st.selectbox(
                                 "Regression evaluation split",
-                                ["Bemis–Murcko scaffold split", "Random split"],
-                                help="Scaffold mode keeps Bemis–Murcko groups disjoint across train, calibration and test partitions.",
+                                ["Bemis–Murcko scaffold split", "Morgan similarity-cluster split", "Random split"],
+                                help="Morgan similarity-cluster mode groups close analogues using Morgan radius-2 fingerprints and Butina Tanimoto 0.60. Limited to 2,000 compounds because pairwise distances require quadratic memory.",
                             )
                             regression_transform = st.selectbox(
                                 "Target transformation",
@@ -2323,7 +2326,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     endpoint_definition=regression_endpoint_definition,
                                     units=regression_units,
                                     data_source=regression_source,
-                                    split_strategy="scaffold" if regression_split_label.startswith("Bemis") else "random",
+                                    split_strategy="scaffold" if regression_split_label.startswith("Bemis") else "similarity_cluster" if regression_split_label.startswith("Morgan") else "random",
                                     model_type=regression_model_type,
                                     test_size=regression_test_fraction,
                                     conformal_alpha=regression_alpha,
@@ -2404,7 +2407,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             st.subheader("1. Held-out model evaluation")
             st.markdown(
                 f"**Endpoint:** {model_bundle['endpoint_name']}  \n"
-                f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle['split_strategy']}  ·  "
+                f"**Model:** {model_bundle['model_type']}  ·  **Split:** {model_bundle.get('split_grouping_method', model_bundle['split_strategy'])}  ·  "
                 f"**Train/calibration/test:** {model_bundle['train_size']}/{model_bundle['calibration_size']}/{model_bundle['test_size']}"
             )
             if model_bundle.get("endpoint_definition"):
@@ -2422,10 +2425,11 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     hide_index=True,
                     use_container_width=True,
                 )
-                if prepared_dataset["counts"].get("acyclic_compounds_with_individual_scaffold_keys", 0):
+                if model_bundle.get("split_strategy") == "scaffold" and prepared_dataset["counts"].get("acyclic_compounds_with_individual_scaffold_keys", 0):
                     st.info(
                         "Acyclic molecules are assigned individual scaffold keys because their Bemis–Murcko scaffold is empty. "
-                        "Structurally related acyclic analogues may therefore still occur on both sides of a scaffold split."
+                        "Structurally related acyclic analogues may therefore still occur on both sides of a scaffold split. "
+                        "Consider Morgan similarity-cluster evaluation as a complementary split."
                     )
                 st.download_button(
                     "⬇️ Download curated canonical dataset (CSV)",
@@ -2814,31 +2818,47 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
         st.subheader("Quantitative regression evaluation")
         st.caption(
             f"Endpoint: {regression_bundle['endpoint_name']} · Units: {regression_bundle['units']} · "
-            f"Model: {regression_bundle['model_type']} · Split: {regression_bundle['split_strategy']}"
+            f"Model: {regression_bundle['model_type']} · Split: {regression_bundle.get('split_grouping_method', regression_bundle['split_strategy'])}"
         )
         st.caption(
-            f"Regression metrics are calculated on the {regression_bundle.get('metric_scale', 'original measurement scale')}. "
-            "When log10 is selected, individual predictions and intervals are back-transformed to the original units."
+            "Held-out metrics are reported both on the original measurement scale and, when selected, on the log10 model scale. "
+            "Predictions and conformal interval bounds are back-transformed to the original units."
         )
+        original_metrics = regression_bundle.get("metrics_original_scale", regression_bundle["metrics"])
+        original_baseline_metrics = regression_bundle.get("baseline_metrics_original_scale", regression_bundle["baseline_metrics"])
+        st.markdown(f"**Held-out metrics in original measurement units ({regression_bundle['units']})**")
         st.dataframe(
             [
-                {"Metric": "MAE", "Held-out result": regression_bundle["metrics"].get("mae")},
-                {"Metric": "RMSE", "Held-out result": regression_bundle["metrics"].get("rmse")},
-                {"Metric": "R²", "Held-out result": regression_bundle["metrics"].get("r2")},
-                {"Metric": "Spearman correlation", "Held-out result": regression_bundle["metrics"].get("spearman_r")},
-                {"Metric": "Median absolute error", "Held-out result": regression_bundle["metrics"].get("median_absolute_error")},
-                {"Metric": "Median-baseline MAE", "Held-out result": regression_bundle["baseline_metrics"].get("mae")},
+                {"Metric": "MAE", "Held-out result": original_metrics.get("mae")},
+                {"Metric": "RMSE", "Held-out result": original_metrics.get("rmse")},
+                {"Metric": "R²", "Held-out result": original_metrics.get("r2")},
+                {"Metric": "Spearman correlation", "Held-out result": original_metrics.get("spearman_r")},
+                {"Metric": "Median absolute error", "Held-out result": original_metrics.get("median_absolute_error")},
+                {"Metric": "Median-baseline MAE", "Held-out result": original_baseline_metrics.get("mae")},
             ],
             hide_index=True,
             use_container_width=True,
         )
+        if regression_bundle.get("target_transform") == "log10":
+            st.markdown("**Additional metrics on the log10 model scale**")
+            st.dataframe(
+                [
+                    {"Metric": "MAE", "Held-out result": regression_bundle["metrics"].get("mae")},
+                    {"Metric": "RMSE", "Held-out result": regression_bundle["metrics"].get("rmse")},
+                    {"Metric": "R²", "Held-out result": regression_bundle["metrics"].get("r2")},
+                    {"Metric": "Spearman correlation", "Held-out result": regression_bundle["metrics"].get("spearman_r")},
+                    {"Metric": "Median-baseline MAE", "Held-out result": regression_bundle["baseline_metrics"].get("mae")},
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
         st.markdown("**Cross-validated regressor comparison**")
         st.dataframe(regression_bundle["model_selection"]["candidate_results"], hide_index=True, use_container_width=True)
         interval = regression_bundle.get("conformal_interval", {})
         st.caption(
             "Conformal interval diagnostics — "
             f"test coverage: {interval.get('empirical_coverage') if interval.get('empirical_coverage') is not None else 'not available'}; "
-            f"mean interval width: {interval.get('mean_interval_width') if interval.get('mean_interval_width') is not None else 'not available'}."
+            f"mean interval width in {regression_bundle['units']}: {interval.get('mean_interval_width_original_scale') if interval.get('mean_interval_width_original_scale') is not None else 'not available'}."
         )
         st.write(regression_bundle.get("warning", "Research estimates only."))
 
@@ -2898,11 +2918,25 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             reg_external_result = st.session_state.get("moleculetrace_toxicity_regression_external_result_v1")
             if reg_external_result:
                 st.caption(f"External metrics are calculated on the {reg_external_result.get('metric_scale', 'original measurement scale')}.")
+                st.markdown(f"**External metrics in original units ({reg_external_result['units']})**")
                 st.dataframe(
-                    [{"Metric": key, "External result": value} for key, value in reg_external_result["metrics"].items()],
+                    [{"Metric": key, "External result": value} for key, value in reg_external_result.get("metrics_original_scale", reg_external_result["metrics"]).items()],
                     hide_index=True,
                     use_container_width=True,
                 )
+                if reg_external_result.get("target_transform") == "log10":
+                    st.markdown("**External metrics on the log10 model scale**")
+                    st.dataframe(
+                        [{"Metric": key, "External result": value} for key, value in reg_external_result["metrics"].items()],
+                        hide_index=True,
+                        use_container_width=True,
+                    )
+                st.caption(
+                    f"External compounds sharing a development Bemis–Murcko scaffold: "
+                    f"{reg_external_result['counts'].get('external_compounds_sharing_development_scaffold', 0)}"
+                )
+                st.write("Nearest-training Morgan similarity summary:")
+                st.json(reg_external_result.get("nearest_training_similarity_summary", {}))
                 st.write(reg_external_result["interpretation_note"])
                 st.download_button(
                     "Download external regression results (JSON)",

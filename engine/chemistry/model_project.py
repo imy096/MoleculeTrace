@@ -51,7 +51,7 @@ def _training_settings(model_bundle: dict[str, Any]) -> dict[str, Any]:
 
 
 def _validate_training_settings(settings: dict[str, Any]) -> None:
-    if settings["split_strategy"] not in {"scaffold", "random_stratified"}:
+    if settings["split_strategy"] not in {"scaffold", "similarity_cluster", "random_stratified"}:
         raise ValueError("The saved project contains an unsupported evaluation split.")
     if settings["model_type"] not in _ALLOWED_MODELS:
         raise ValueError("The saved project contains an unsupported model selection setting.")

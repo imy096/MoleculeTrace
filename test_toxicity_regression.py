@@ -4,11 +4,14 @@ import numpy as np
 
 from engine.chemistry.toxicity_regression import (
     REGRESSION_MODEL_NAMES,
+    _cv_splits,
+    _make_three_way_split,
     evaluate_external_regression_dataset,
     predict_regression,
     prepare_regression_dataset,
     train_regression_model,
 )
+from engine.chemistry.toxicity import morgan_similarity_cluster_groups
 
 SMILES = [
     "CCO", "CCCO", "CCCCO", "CC(C)O", "CCN", "CCCN", "CCCCN",
@@ -52,6 +55,7 @@ class QuantitativeRegressionTests(unittest.TestCase):
         replicate = next(row for row in prepared["records"] if row["canonical_smiles"] == "CCO")
         self.assertEqual(replicate["replicate_count"], 2)
         self.assertTrue(np.isfinite(replicate["target"]))
+        self.assertAlmostEqual(replicate["target"], np.log10(replicate["raw_target"]), places=12)
 
     def test_auto_compares_six_regressors_and_predicts_with_interval(self):
         prepared = prepare_regression_dataset(make_rows(), "smiles", "measurement")
@@ -86,6 +90,82 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertIn("applicability_domain_screen", result)
         self.assertIsNotNone(bundle["applicability_domain"]["p05"])
         self.assertIn("warning", result)
+
+    def test_similarity_cluster_regression_trains_with_grouped_cv(self):
+        prepared = prepare_regression_dataset(make_rows(SMILES), "smiles", "measurement")
+        bundle = train_regression_model(
+            prepared,
+            endpoint_name="Synthetic software-test cluster endpoint",
+            endpoint_definition="Synthetic values used only to test software paths.",
+            units="arbitrary test units",
+            data_source="Unit-test fixture; not experimental evidence.",
+            split_strategy="similarity_cluster",
+            model_type="Elastic Net",
+            test_size=0.2,
+            calibration_size=0.15,
+            conformal_alpha=0.2,
+            random_state=41,
+        )
+        self.assertIn("Morgan radius-2 Butina clusters", bundle["split_grouping_method"])
+        self.assertIn("Morgan similarity clusters", bundle["model_selection"]["cv_strategy"])
+        self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["calibration_split_groups"]))
+        self.assertFalse(set(bundle["train_split_groups"]) & set(bundle["test_split_groups"]))
+        self.assertFalse(set(bundle["calibration_split_groups"]) & set(bundle["test_split_groups"]))
+
+    def test_log10_metrics_are_also_reported_in_original_units(self):
+        prepared = prepare_regression_dataset(
+            make_rows(), "smiles", "measurement", target_transform="log10"
+        )
+        bundle = train_regression_model(
+            prepared,
+            endpoint_name="Synthetic software-test log endpoint",
+            endpoint_definition="Synthetic values used only to test software paths.",
+            units="arbitrary test units",
+            data_source="Unit-test fixture; not experimental evidence.",
+            split_strategy="random",
+            model_type="Elastic Net",
+            test_size=0.2,
+            calibration_size=0.15,
+            conformal_alpha=0.2,
+            random_state=29,
+        )
+        self.assertEqual(bundle["metric_scale"], "log10-transformed measurement")
+        self.assertIn("mae", bundle["metrics"])
+        self.assertIn("mae", bundle["metrics_original_scale"])
+        self.assertEqual(bundle["metrics"]["n"], bundle["metrics_original_scale"]["n"])
+        self.assertIn("mean_interval_width_original_scale", bundle["conformal_interval"])
+        self.assertTrue(all(row["observed_value"] > 0 for row in bundle["test_predictions"]))
+        self.assertTrue(all(row["predicted_value"] > 0 for row in bundle["test_predictions"]))
+
+    def test_similarity_cluster_groups_are_deterministic_and_disjoint(self):
+        from rdkit import Chem
+
+        molecules = [Chem.MolFromSmiles(value) for value in ("CCO", "OCC", "c1ccccc1", "c1ccccc1")]
+        groups = morgan_similarity_cluster_groups(molecules, similarity_threshold=0.60)
+        self.assertEqual(groups[0], groups[1])
+        self.assertEqual(groups[2], groups[3])
+        self.assertNotEqual(groups[0], groups[2])
+        y = np.linspace(0.1, 3.0, 30)
+        synthetic_groups = np.asarray([f"group-{i // 2}" for i in range(len(y))], dtype=object)
+        train, calibration, test = _make_three_way_split(
+            y, synthetic_groups, "similarity_cluster", 0.2, 0.2, 31
+        )
+        train_groups = set(synthetic_groups[train])
+        calibration_groups = set(synthetic_groups[calibration])
+        test_groups = set(synthetic_groups[test])
+        self.assertFalse(train_groups & calibration_groups)
+        self.assertFalse(train_groups & test_groups)
+        self.assertFalse(calibration_groups & test_groups)
+        train_cv, cv_name, folds = _cv_splits(
+            y[train], synthetic_groups[train], "similarity_cluster", random_state=31
+        )
+        self.assertIn("Morgan similarity clusters", cv_name)
+        self.assertEqual(folds, 3)
+        for cv_train, cv_valid in train_cv:
+            self.assertFalse(
+                set(synthetic_groups[train][cv_train])
+                & set(synthetic_groups[train][cv_valid])
+            )
 
     def test_invalid_structure_and_invalid_units_are_rejected(self):
         prepared = prepare_regression_dataset(make_rows(), "smiles", "measurement")
@@ -134,6 +214,9 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertEqual(result["metrics"]["n"], 5)
         self.assertEqual(result["target_transform"], "none")
         self.assertIn("study-", result["interpretation_note"])
+        self.assertIn("metrics_original_scale", result)
+        self.assertIn("nearest_training_similarity_summary", result)
+        self.assertIn("external_compounds_sharing_development_scaffold", result["counts"])
 
 
 if __name__ == "__main__":

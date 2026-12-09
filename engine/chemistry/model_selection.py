@@ -91,7 +91,7 @@ def _classifier_search_space(name: str, random_state: int):
             HistGradientBoostingClassifier(
                 class_weight="balanced",
                 max_iter=200,
-                early_stopping=True,
+                early_stopping=False,
                 random_state=random_state,
             ),
             {"learning_rate": [0.05, 0.1], "max_leaf_nodes": [15, 31]},
@@ -131,17 +131,16 @@ def _build_cv_splits(
         )
     n_splits = 5 if int(class_counts.min()) >= 10 else 3
 
-    if split_strategy == "scaffold":
+    if split_strategy in {"scaffold", "similarity_cluster"}:
         if groups is None:
-            raise ValueError("Scaffold-aware cross-validation requires scaffold group labels.")
+            raise ValueError("Grouped cross-validation requires scaffold or similarity-cluster group labels.")
         groups = np.asarray(groups, dtype=object)
         if len(groups) != len(y):
             raise ValueError("Scaffold group count does not match the training rows.")
         if len(set(groups)) < n_splits:
             raise ValueError(
-                f"At least {n_splits} distinct training scaffolds are required for "
-                "scaffold-aware cross-validation. Add more chemically diverse data "
-                "or choose random stratified evaluation explicitly."
+                f"At least {n_splits} distinct training groups are required for {split_strategy} cross-validation. "
+                "Add more chemically diverse data or choose random stratified evaluation explicitly."
             )
         for attempt in range(40):
             splitter = StratifiedGroupKFold(
@@ -157,11 +156,16 @@ def _build_cv_splits(
                 for train, validation in splits
             )
             if valid:
-                return splits, "StratifiedGroupKFold (Bemis–Murcko groups)", n_splits
+                cv_label = (
+                    "StratifiedGroupKFold (Morgan similarity clusters, Tanimoto 0.60)"
+                    if split_strategy == "similarity_cluster"
+                    else "StratifiedGroupKFold (Bemis–Murcko groups)"
+                )
+                return splits, cv_label, n_splits
         raise ValueError(
-            "Could not create class-complete, scaffold-disjoint cross-validation folds. "
-            "The endpoint labels may be concentrated in too few scaffolds. Add data "
-            "from more independent scaffolds; do not silently fall back to random CV."
+            "Could not create class-complete, group-disjoint cross-validation folds. "
+            "The endpoint labels may be concentrated in too few chemical groups. Add data "
+            "from more independent groups; do not silently fall back to random CV."
         )
 
     if split_strategy != "random_stratified":
