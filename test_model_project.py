@@ -9,7 +9,7 @@ from engine.chemistry.model_project import (
     create_model_project,
     read_model_project,
 )
-from engine.chemistry.toxicity import prepare_binary_dataset
+from engine.chemistry.toxicity import prepare_binary_dataset, prepared_dataset_csv
 
 
 ROWS = [
@@ -61,10 +61,7 @@ class ModelProjectTests(unittest.TestCase):
         self.assertEqual(restored["metadata"]["application_version"], "0.9.8")
         self.assertEqual(
             restored["metadata"]["dataset_sha256"],
-            hashlib.sha256(
-                __import__("engine.chemistry.toxicity", fromlist=["prepared_dataset_csv"])
-                .prepared_dataset_csv(prepared)
-            ).hexdigest(),
+            hashlib.sha256(prepared_dataset_csv(prepared)).hexdigest(),
         )
         self.assertEqual(
             len(restored["prepared_dataset"]["records"]),
