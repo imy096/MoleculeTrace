@@ -7,7 +7,7 @@ $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host " MoleculeTrace 0.10.0 - Windows installation" -ForegroundColor Cyan
+Write-Host " MoleculeTrace 0.11.0 - Windows installation" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "Project folder: $Root"
 Write-Host ""
@@ -97,7 +97,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Checking runtime imports..."
-& $VenvPython -c "import streamlit, pymupdf, rdkit, docx, pptx, openpyxl, reportlab, PIL, plotly; print('All required research-workbench runtime packages imported successfully.')"
+& $VenvPython -c "import streamlit, pymupdf, rdkit, docx, pptx, openpyxl, reportlab, PIL, plotly, sklearn, scipy; import engine.chemistry.toxicity, engine.chemistry.toxicity_regression, engine.chemistry.model_selection, engine.chemistry.research_validation, engine.chemistry.model_project, engine.chemistry.regression_project, engine.chemistry.toxicology_workspace, engine.reports.toxicity_pdf_report; print('All molecular, document and toxicology QSAR runtime packages imported successfully.')"
 if ($LASTEXITCODE -ne 0) { throw "One or more runtime dependencies could not be imported." }
 
 Write-Host ""
