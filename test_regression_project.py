@@ -35,7 +35,7 @@ def make_bundle():
         "endpoint_definition": "Synthetic software-test values only.",
         "units": "test units",
         "data_source": "Unit-test fixture; not experimental evidence.",
-        "split_strategy": "random",
+        "split_strategy": "similarity_cluster",
         "requested_model_type": "Elastic Net",
         "model_type": "Elastic Net",
         "target_transform": "none",
@@ -61,6 +61,7 @@ class RegressionProjectTests(unittest.TestCase):
         )
         self.assertEqual(len(restored["prepared_dataset"]["records"]), len(prepared["records"]))
         self.assertEqual(restored["training_config"]["model_type"], "Elastic Net")
+        self.assertEqual(restored["training_config"]["split_strategy"], "similarity_cluster")
         self.assertEqual(restored["training_config"]["units"], "test units")
         self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
         self.assertEqual(restored["prepared_dataset"]["value_column"], "measurement")
