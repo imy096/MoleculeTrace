@@ -196,6 +196,22 @@ def read_model_project(data: bytes) -> dict[str, Any]:
         settings["positive_label"],
         settings["negative_label"],
     )
+    original_by_canonical = {
+        str(row.get("canonical_smiles") or "").strip(): row
+        for row in rows
+    }
+    for record in prepared["records"]:
+        source_row = original_by_canonical.get(record["canonical_smiles"])
+        if source_row is None:
+            raise ValueError("The saved project is missing a curated source row.")
+        record["original_smiles"] = str(
+            source_row.get("original_smiles") or record["canonical_smiles"]
+        )
+        try:
+            record["row_number"] = int(source_row.get("source_row") or record["row_number"])
+        except (TypeError, ValueError):
+            pass
+    prepared["records"].sort(key=lambda record: record["row_number"])
     expected_compounds = metadata.get("curated_compounds")
     if not isinstance(expected_compounds, int) or expected_compounds != len(prepared["records"]):
         raise ValueError("The model project compound count does not match the curated dataset.")
