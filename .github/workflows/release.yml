@@ -3,10 +3,12 @@ name: MoleculeTrace validated release pipeline
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   security-events: write
 
 concurrency:
@@ -127,6 +129,9 @@ jobs:
 
   publish:
     name: Publish versioned GitHub release
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs: [linux-regression, windows-acceptance, codeql]
     steps:
