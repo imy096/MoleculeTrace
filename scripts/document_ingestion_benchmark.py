@@ -195,6 +195,9 @@ TRUSTED_PDF_HOSTS = {
     "link.springer.com",
     "www.nature.com",
     "www.mdpi.com",
+    "idp.springer.com",
+    "idp.nature.com",
+    "mdpi-res.com",
 }
 
 TRUSTED_REFERERS = {

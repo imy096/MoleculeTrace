@@ -113,6 +113,8 @@ class DocumentIngestionBenchmarkTests(unittest.TestCase):
         parsed, hostname = benchmark._validate_pdf_url("https://link.springer.com/content/example.pdf")
         self.assertEqual(parsed.scheme, "https")
         self.assertEqual(hostname, "link.springer.com")
+        for trusted in ("https://idp.springer.com/login", "https://idp.nature.com/login", "https://mdpi-res.com/files/example.pdf"):
+            self.assertIn(benchmark._validate_pdf_url(trusted)[1], benchmark.TRUSTED_PDF_HOSTS)
         for rejected in (
             "http://link.springer.com/example.pdf",
             "https://link.springer.com.evil.example/example.pdf",
