@@ -7,12 +7,13 @@ ROOT = Path(__file__).resolve().parent
 
 
 class MoleculeTraceStreamlitSmokeTests(unittest.TestCase):
-    def test_all_five_sidebar_workspaces_render(self):
+    def test_all_six_sidebar_workspaces_render(self):
         app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
         self.assertEqual(len(app.exception), 0, "Initial Workspace render raised an exception.")
         routes = [
             ("Workspace", "mt_sidebar_nav_v095_workspace", "A practical workbench for molecular research"),
             ("Molecular Analysis", "mt_sidebar_nav_v095_molecular_analysis", "Analyze a molecule"),
+            ("Molecular Learning Lab", "mt_sidebar_nav_v095_datasets", "Molecular Learning Lab"),
             ("Document Intelligence", "mt_sidebar_nav_v095_document_intelligence", "Scientific document intelligence"),
             ("Reports & Export", "mt_sidebar_nav_v095_reports_export", "Reports and export centre"),
             ("About & Methods", "mt_sidebar_nav_v095_about_methods", "About MoleculeTrace"),

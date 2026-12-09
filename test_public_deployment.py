@@ -7,6 +7,7 @@ CONFIG = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
 REQUIREMENTS = (ROOT / "requirements.txt").read_text(encoding="utf-8")
 PACKAGES = (ROOT / "packages.txt").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+VERSION = (ROOT / "VERSION.txt").read_text(encoding="utf-8").strip()
 
 
 class PublicDeploymentConfigurationTests(unittest.TestCase):
@@ -30,6 +31,16 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
 
     def test_numpy_is_declared_as_a_direct_dependency(self):
         self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
+
+    def test_application_version_is_consistent(self):
+        self.assertEqual(VERSION, "0.10.0")
+        self.assertIn(f'APP_VERSION = "{VERSION}"', APP)
+        self.assertIn(f"# MoleculeTrace {VERSION}", README)
+
+    def test_plotly_is_declared_for_interactive_3d_visualization(self):
+        self.assertIn("plotly>=6.0,<7", REQUIREMENTS)
+        self.assertIn("Molecular Learning Lab", APP)
+        self.assertIn("approved_for_learning_lab", APP)
 
     def test_readme_explains_anonymous_use_and_hosted_privacy(self):
         self.assertIn("does not require researcher accounts", README)

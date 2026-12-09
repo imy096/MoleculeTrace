@@ -5,11 +5,20 @@ import hashlib
 import io
 import json
 from collections import Counter
+
+import plotly.graph_objects as go
 from pathlib import Path
 
 import streamlit as st
 
 from engine.chemistry.molecular_tools import analyze_smiles, draw_molecule
+from engine.chemistry.educational_molecule_lab import (
+    EDUCATIONAL_MOLECULES,
+    analyze_educational_molecule,
+    draw_educational_molecule,
+    generate_3d_coordinates,
+    validate_identifier,
+)
 from engine.extraction.document_loader import (
     SUPPORTED_EXTENSIONS,
     get_ocr_status,
@@ -36,7 +45,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.12"
+APP_VERSION = "0.10.0"
 
 
 st.set_page_config(
@@ -115,6 +124,7 @@ def _asset_data_uri(filename: str) -> str:
 NAV_ITEMS = [
     ("Workspace", "Workspace", "workspace.png"),
     ("Molecular Analysis", "Molecular Analyzer", "molecular_analysis.png"),
+    ("Molecular Learning Lab", "Molecular Learning Lab", "datasets.png"),
     ("Document Intelligence", "Document Intelligence", "document_intelligence.png"),
     ("Reports & Export", "Reports & Export", "reports_export.png"),
     ("About & Methods", "About & Methods", "about_methods.png"),
@@ -127,6 +137,7 @@ def _set_active_nav(label: str) -> None:
 def _set_active_workspace(destination: str) -> None:
     destination_to_nav = {
         "Molecular Analysis": "Molecular Analysis",
+        "Molecular Learning Lab": "Molecular Learning Lab",
         "Document Intelligence": "Document Intelligence",
         "Reports & Export": "Reports & Export",
         "About & Methods": "About & Methods",
@@ -745,6 +756,10 @@ hero_meta = {
         "Molecular Analysis",
         "Inspect structures, calculate RDKit descriptors, and retain traceable molecular identifiers.",
     ),
+    "Molecular Learning Lab": (
+        "Molecular Learning Lab",
+        "Explore a curated collection of educational molecules with interactive 3D geometry, atom and bond records, and calculated descriptors.",
+    ),
     "Document Intelligence": (
         "Literature & Document Intelligence",
         "Extract experimental procedures and source-linked evidence from scientific documents.",
@@ -787,6 +802,7 @@ if active_view == "Workspace":
     st.markdown("### Choose a research task")
     workspace_cards = [
         ("Molecular analysis", "Validate a SMILES structure, calculate selected descriptors, and inspect its 2D depiction.", "Molecular Analysis", "mt_workspace_open_molecular"),
+        ("Molecular learning lab", "Explore curated educational molecules in interactive 3D and inspect atoms, bonds, functional groups, and descriptors.", "Molecular Learning Lab", "mt_workspace_open_learning_lab"),
         ("Document intelligence", "Extract candidate procedures and source-linked evidence from papers, patents, and supporting files.", "Document Intelligence", "mt_workspace_open_documents"),
         ("Reports and export", "Prepare PDF reports and download structured document evidence.", "Reports & Export", "mt_workspace_open_reports"),
     ]
@@ -972,8 +988,189 @@ elif active_view == "Molecular Analyzer":
         "evidence. A valid SMILES string is not evidence of safety, activity, or toxicity."
     )
 
+
+elif active_view == "Molecular Learning Lab":
+    st.markdown('<div class="mt-page-kicker">02 / EDUCATIONAL MOLECULES</div>', unsafe_allow_html=True)
+    st.subheader("Molecular Learning Lab")
+    st.write(
+        "Explore a curated set of familiar educational molecules. Inspect their 2D structures, rotate an interactive "
+        "3D conformer, and review atom, bond, functional-group, and calculated-property records."
+    )
+    st.info(
+        "This lab performs detailed analysis only for the curated educational library below. Other valid SMILES or "
+        "InChI identifiers can be syntax-checked, but are not rendered or analysed here."
+    )
+
+    with st.form("mt_learning_identifier_validation"):
+        validation_col, identifier_col = st.columns([0.35, 1.65])
+        with validation_col:
+            identifier_format = st.selectbox(
+                "Identifier format", ["SMILES", "InChI"], key="mt_learning_identifier_format"
+            )
+        with identifier_col:
+            identifier_value = st.text_input(
+                "Validate an identifier",
+                placeholder="Enter a curated molecule's SMILES or InChI",
+                key="mt_learning_identifier_value",
+            )
+        validate_button = st.form_submit_button("Validate identifier", use_container_width=True)
+    if validate_button:
+        st.session_state["mt_learning_validation_result"] = validate_identifier(
+            identifier_value, identifier_format
+        )
+    validation_result = st.session_state.get("mt_learning_validation_result")
+    if validation_result:
+        if not validation_result["valid"]:
+            st.error(validation_result["error"])
+        else:
+            st.success(
+                f"Valid {validation_result['identifier_format']} identifier · "
+                f"{validation_result['formula']}"
+            )
+            st.code(validation_result["canonical_smiles"], language="text")
+            if validation_result["approved_for_learning_lab"]:
+                st.info(validation_result["message"])
+            else:
+                st.warning(validation_result["message"])
+
+    st.divider()
+    molecule_name = st.selectbox(
+        "Choose an educational molecule",
+        list(EDUCATIONAL_MOLECULES),
+        key="mt_learning_selected_molecule",
+    )
+    analysis = analyze_educational_molecule(molecule_name)
+    geometry = generate_3d_coordinates(molecule_name)
+    st.caption(analysis["description"])
+
+    visual_col, geometry_col = st.columns([0.85, 1.35], gap="large")
+    with visual_col:
+        st.markdown('<div class="mt-section-label">2D STRUCTURE</div>', unsafe_allow_html=True)
+        st.image(
+            draw_educational_molecule(molecule_name),
+            caption=f"{molecule_name} · RDKit 2D depiction",
+            use_container_width=True,
+        )
+        st.code(analysis["canonical_smiles"], language="text")
+        st.caption("Canonical isomeric SMILES")
+    with geometry_col:
+        st.markdown('<div class="mt-section-label">INTERACTIVE 3D GEOMETRY</div>', unsafe_allow_html=True)
+        element_colours = {
+            "H": "#d9e2ec", "C": "#526477", "N": "#4d96ff",
+            "O": "#e76f51", "S": "#e9c46a", "P": "#f4a261",
+        }
+        figure = go.Figure()
+        for bond in geometry["bonds"]:
+            atom_a = geometry["atoms"][bond["atom_a"]]
+            atom_b = geometry["atoms"][bond["atom_b"]]
+            figure.add_trace(go.Scatter3d(
+                x=[atom_a["x"], atom_b["x"]],
+                y=[atom_a["y"], atom_b["y"]],
+                z=[atom_a["z"], atom_b["z"]],
+                mode="lines",
+                line={"color": "#8796a5", "width": 5},
+                hoverinfo="skip",
+                showlegend=False,
+            ))
+        figure.add_trace(go.Scatter3d(
+            x=[atom["x"] for atom in geometry["atoms"]],
+            y=[atom["y"] for atom in geometry["atoms"]],
+            z=[atom["z"] for atom in geometry["atoms"]],
+            mode="markers+text",
+            text=[
+                f'{atom["element"]}{atom["atom_index"]}'
+                if atom["element"] != "H" else ""
+                for atom in geometry["atoms"]
+            ],
+            textposition="top center",
+            textfont={"size": 10, "color": "#173b5d"},
+            marker={
+                "size": [8 if atom["element"] != "H" else 4 for atom in geometry["atoms"]],
+                "color": [element_colours.get(atom["element"], "#9aa5b1") for atom in geometry["atoms"]],
+                "line": {"color": "#ffffff", "width": 1},
+            },
+            hovertext=[
+                f'Atom {atom["atom_index"]} · {atom["element"]} · charge {atom["formal_charge"]}'
+                for atom in geometry["atoms"]
+            ],
+            hoverinfo="text",
+            showlegend=False,
+        ))
+        figure.update_layout(
+            height=460,
+            margin={"l": 0, "r": 0, "t": 8, "b": 0},
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font={"color": "#173b5d"},
+            scene={
+                "xaxis": {"visible": False},
+                "yaxis": {"visible": False},
+                "zaxis": {"visible": False},
+                "aspectmode": "data",
+                "bgcolor": "rgba(0,0,0,0)",
+            },
+            showlegend=False,
+        )
+        st.plotly_chart(figure, use_container_width=True, key="mt_learning_3d_view")
+        st.caption(geometry["coordinate_method"])
+        st.caption(geometry["warning"])
+
+    st.markdown('<div class="mt-section-label">CALCULATED MOLECULAR PROPERTIES</div>', unsafe_allow_html=True)
+    st.caption("Values below are computed from the curated structure. They are not laboratory measurements.")
+    descriptors = analysis["descriptors"]
+    metric_row_one = st.columns(4)
+    metric_row_one[0].metric("Molecular formula", analysis["formula"])
+    metric_row_one[1].metric("Molecular weight", f'{descriptors["molecular_weight_g_mol"]:.3f} g/mol')
+    metric_row_one[2].metric("Calculated LogP", f'{descriptors["calculated_logp"]:.3f}')
+    metric_row_one[3].metric("TPSA", f'{descriptors["tpsa_angstrom2"]:.2f} Å²')
+    metric_row_two = st.columns(5)
+    metric_row_two[0].metric("H-bond donors", descriptors["hydrogen_bond_donors"])
+    metric_row_two[1].metric("H-bond acceptors", descriptors["hydrogen_bond_acceptors"])
+    metric_row_two[2].metric("Rotatable bonds", descriptors["rotatable_bonds"])
+    metric_row_two[3].metric("Rings", descriptors["ring_count"])
+    metric_row_two[4].metric("Formal charge", descriptors["formal_charge"])
+
+    group_col, atom_col, bond_col = st.columns([0.85, 1.15, 1.35], gap="medium")
+    with group_col:
+        st.markdown('<div class="mt-section-label">FUNCTIONAL GROUPS</div>', unsafe_allow_html=True)
+        if analysis["functional_groups"]:
+            st.dataframe(analysis["functional_groups"], hide_index=True, use_container_width=True)
+        else:
+            st.caption("No listed functional-group pattern was found.")
+    with atom_col:
+        st.markdown('<div class="mt-section-label">ATOM RECORDS</div>', unsafe_allow_html=True)
+        st.dataframe(analysis["atoms"], hide_index=True, use_container_width=True, height=300)
+    with bond_col:
+        st.markdown('<div class="mt-section-label">BOND RECORDS</div>', unsafe_allow_html=True)
+        bond_rows = []
+        for index, bond in enumerate(analysis["bonds"]):
+            geometry_bond = geometry["bonds"][index]
+            bond_rows.append({
+                **bond,
+                "distance_Å": geometry_bond["distance_angstrom"],
+            })
+        st.dataframe(bond_rows, hide_index=True, use_container_width=True, height=300)
+
+    export_record = {
+        **analysis,
+        "geometry_3d": geometry,
+        "export_note": "Educational calculated structure record. 3D coordinates are an illustrative computed conformer, not an experimental geometry.",
+    }
+    st.download_button(
+        "Download educational molecule record (JSON)",
+        data=json.dumps(export_record, indent=2, ensure_ascii=False),
+        file_name=f"{molecule_name.lower().replace(' ', '_')}_moleculetrace_learning_record.json",
+        mime="application/json",
+        use_container_width=True,
+        key="mt_learning_download_json",
+    )
+    st.caption(
+        "The curated learning lab is for molecular-structure education. It does not assess toxicity, hazard, "
+        "medical suitability, biological activity, or real-world safety."
+    )
+
 elif active_view == "Document Intelligence":
-    st.markdown('<div class="mt-page-kicker">02 / SOURCE DOCUMENTS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">03 / SOURCE DOCUMENTS</div>', unsafe_allow_html=True)
     st.subheader("Scientific document intelligence")
     st.write(
         "Upload a research article, patent, supplementary document, or structured "
@@ -1291,7 +1488,7 @@ elif active_view == "About & Methods":
         "and it does not replace laboratory records, published evidence, specialist judgement, or independent review."
     )
     st.markdown("### The workbench")
-    capability_columns = st.columns(2, gap="large")
+    capability_columns = st.columns(3, gap="large")
     with capability_columns[0]:
         with st.container(border=True):
             st.markdown("#### Molecular analysis")
@@ -1300,6 +1497,12 @@ elif active_view == "About & Methods":
                 "The analyser returns molecular identifiers, selected physicochemical descriptors, and a 2D depiction."
             )
     with capability_columns[1]:
+        with st.container(border=True):
+            st.markdown("#### Molecular Learning Lab")
+            st.write(
+                "Explore curated educational molecules in 2D and interactive 3D, with atom, bond, functional-group, and calculated-property records."
+            )
+    with capability_columns[2]:
         with st.container(border=True):
             st.markdown("#### Scientific document intelligence")
             st.write(
@@ -1333,6 +1536,13 @@ elif active_view == "About & Methods":
             "RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, "
             "or stereochemical standardization. QED is a heuristic drug-likeness measure. It is not a prediction "
             "of efficacy or safety."
+        )
+    with st.expander("Molecular Learning Lab"):
+        st.write(
+            "The learning lab performs detailed analysis and 3D rendering only for its curated educational molecule list. "
+            "Other valid SMILES or InChI identifiers can be syntax-checked but are not analysed or rendered. "
+            "The 3D conformer is computed by RDKit ETKDGv3 and optionally UFF-optimised. It is an illustration, not an experimental geometry. "
+            "Calculated descriptors are not experimental measurements or safety assessments."
         )
     with st.expander("Scientific documents and extraction"):
         st.write(
