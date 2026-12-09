@@ -54,6 +54,8 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
         self.assertIn("toxicity_evidence_from_segments", APP)
         self.assertIn("scikit-learn", REQUIREMENTS)
         self.assertIn("scipy>=", REQUIREMENTS)
+        self.assertIn("compound_id,smiles,measurement,units", TOX_UI)
+        self.assertNotIn("CCO,1.25,mg/L", TOX_UI)
 
 
 if __name__ == "__main__":
