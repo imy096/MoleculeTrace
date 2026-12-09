@@ -1844,7 +1844,7 @@ elif active_view == "Reports & Export":
             for key in [
                 "model_type", "requested_model_type", "model_parameters", "model_selection",
                 "endpoint_name", "endpoint_definition", "units", "data_source",
-                "target_transform", "split_strategy", "random_state", "conformal_alpha",
+                "target_transform", "metric_scale", "split_strategy", "random_state", "conformal_alpha",
                 "conformal_interval", "metrics", "baseline_metrics", "dataset_counts",
                 "train_size", "calibration_size", "test_size", "test_predictions", "warning",
             ]
@@ -2215,6 +2215,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                         st.session_state["moleculetrace_toxicity_regression_model_v1"] = restored_regression_bundle
                         st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = restored_regression_project["prepared_dataset"]
                         st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
+                        st.session_state.pop("moleculetrace_toxicity_regression_external_result_v1", None)
                         st.success(f"Regression project restored. Selected algorithm: {restored_regression_bundle['model_type']}.")
                 except Exception as regression_project_exc:
                     st.error(f"Could not restore this regression project: {regression_project_exc}")
@@ -2330,6 +2331,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             st.session_state["moleculetrace_toxicity_regression_model_v1"] = regression_model_bundle
                             st.session_state["moleculetrace_toxicity_regression_prepared_v1"] = regression_prepared
                             st.session_state.pop("moleculetrace_toxicity_regression_last_prediction_v1", None)
+                            st.session_state.pop("moleculetrace_toxicity_regression_external_result_v1", None)
                             st.success(
                                 f"Regression training completed. Selected algorithm: {regression_model_bundle['model_type']}."
                             )
@@ -2809,6 +2811,10 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             f"Endpoint: {regression_bundle['endpoint_name']} · Units: {regression_bundle['units']} · "
             f"Model: {regression_bundle['model_type']} · Split: {regression_bundle['split_strategy']}"
         )
+        st.caption(
+            f"Regression metrics are calculated on the {regression_bundle.get('metric_scale', 'original measurement scale')}. "
+            "When log10 is selected, individual predictions and intervals are back-transformed to the original units."
+        )
         st.dataframe(
             [
                 {"Metric": "MAE", "Held-out result": regression_bundle["metrics"].get("mae")},
@@ -2886,6 +2892,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     st.error(f"External regression evaluation failed: {reg_external_exc}")
             reg_external_result = st.session_state.get("moleculetrace_toxicity_regression_external_result_v1")
             if reg_external_result:
+                st.caption(f"External metrics are calculated on the {reg_external_result.get('metric_scale', 'original measurement scale')}.")
                 st.dataframe(
                     [{"Metric": key, "External result": value} for key, value in reg_external_result["metrics"].items()],
                     hide_index=True,
