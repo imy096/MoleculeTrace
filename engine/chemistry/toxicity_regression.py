@@ -384,6 +384,8 @@ def train_regression_model(
         "units": str(units).strip(),
         "data_source": str(data_source).strip(),
         "target_transform": prepared.get("target_transform", "none"),
+        "smiles_column": prepared.get("smiles_column"),
+        "value_column": prepared.get("value_column"),
         "split_strategy": split_strategy,
         "random_state": int(random_state),
         "conformal_alpha": float(conformal_alpha),
@@ -517,11 +519,13 @@ def evaluate_external_regression_dataset(
 def regression_dataset_csv(prepared: dict[str, Any]) -> bytes:
     """Export the curated numeric endpoint dataset in original measurement units."""
     output = io.StringIO(newline="")
-    fields = ["original_smiles", "canonical_smiles", "raw_target", "scaffold", "replicate_count", "replicate_min", "replicate_max", "replicate_sd"]
+    fields = ["source_row", "original_smiles", "canonical_smiles", "raw_target", "scaffold", "replicate_count", "replicate_min", "replicate_max", "replicate_sd"]
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
     for record in prepared.get("records", []):
-        writer.writerow(record)
+        row = dict(record)
+        row["source_row"] = record.get("row_number")
+        writer.writerow(row)
     return output.getvalue().encode("utf-8-sig")
 
 
