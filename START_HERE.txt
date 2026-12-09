@@ -1,10 +1,10 @@
-MoleculeTrace 0.9.12 — START HERE
+MoleculeTrace 0.10.0 — START HERE
 
 SCOPE
-This release includes molecular structure inspection, scientific document ingestion and OCR, source-linked procedure review, and PDF/CSV/JSON document exports. Predictive toxicity modelling and harmful-substance ranking are not included in this distribution.
+This release adds a curated educational Molecular Learning Lab with SMILES/InChI validation, 2D and interactive 3D views, atom/bond records, functional-group screens, calculated descriptors, and JSON export. It also includes molecular structure inspection, scientific document ingestion and OCR, source-linked procedure review, and PDF/CSV/JSON document exports. Predictive toxicity modelling and harmful-substance ranking are not included in this distribution.
 
 WINDOWS QUICK START
-1. Extract the Windows source ZIP into a normal folder, for example C:\MoleculeTrace_0.9.12.
+1. Extract the Windows source ZIP into a normal folder, for example C:\MoleculeTrace_0.10.0.
 2. Install 64-bit Python 3.12.
 3. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation, compilation, safe regression tests, and dependency checks.
 4. Run RUN_MOLECULETRACE.cmd.
@@ -14,6 +14,7 @@ WINDOWS QUICK START
 WORKSPACES
 - Workspace: entry point and navigation.
 - Molecular Analyzer: RDKit structure parsing, descriptors, 2D depiction, JSON export.
+- Molecular Learning Lab: curated safe educational molecules, SMILES/InChI validation, 2D/3D visualization, atom/bond tables, functional groups, calculated properties, and JSON export.
 - Document Intelligence: multi-format ingestion, OCR, candidate procedure extraction, source quotations and review.
 - Reports & Export: document PDF, evidence CSV, and session JSON.
 - About & Methods: methods, scope, privacy, and limitations.
