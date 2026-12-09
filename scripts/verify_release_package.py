@@ -10,18 +10,23 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_ARCHIVE_FILES = {
-    "VERSION.txt",
-    "README.md",
-    "START_HERE.txt",
+    "VERSION.txt", "README.md", "START_HERE.txt", "app.py",
+    "engine/chemistry/molecular_tools.py",
+    "engine/extraction/document_loader.py",
+    "engine/extraction/procedure_extractor.py",
+    "engine/reports/pdf_report.py",
+    "scripts/run_safe_tests.py",
+    "INSTALL_MOLECULETRACE.ps1", "RUN_MOLECULETRACE.cmd",
+    "RELEASE_MANIFEST.json", "SHA256SUMS.txt",
+}
+FORBIDDEN_ARCHIVE_PATHS = {
     "TOXICITY_MODELING_GUIDE.md",
-    "app.py",
     "engine/chemistry/toxicity.py",
     "engine/chemistry/toxicity_regression.py",
     "engine/chemistry/model_selection.py",
-    "INSTALL_MOLECULETRACE.ps1",
-    "RUN_MOLECULETRACE.cmd",
-    "RELEASE_MANIFEST.json",
-    "SHA256SUMS.txt",
+    "engine/chemistry/model_project.py",
+    "engine/chemistry/regression_project.py",
+    "engine/reports/toxicity_pdf_report.py",
 }
 
 
@@ -127,6 +132,9 @@ def main() -> None:
                     "source archive member list does not match the manifest; "
                     f"missing={missing}, unexpected={unexpected}"
                 )
+            forbidden_present = sorted(FORBIDDEN_ARCHIVE_PATHS & set(names))
+            if forbidden_present:
+                fail(f"source archive contains excluded modules: {', '.join(forbidden_present)}")
             missing_required = sorted(REQUIRED_ARCHIVE_FILES - set(names))
             if missing_required:
                 fail(f"source archive is missing required files: {', '.join(missing_required)}")
