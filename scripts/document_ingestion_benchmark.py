@@ -221,7 +221,7 @@ def _validate_pdf_url(url: str):
         or port not in (None, 443)
         or parsed.fragment
     ):
-        raise ValueError("Benchmark URL is outside the trusted HTTPS publisher allowlist.")
+        raise ValueError(f"Benchmark URL is outside the trusted HTTPS publisher allowlist (scheme={parsed.scheme!r}, hostname={hostname!r}, port={port!r}).")
     return parsed, hostname
 
 
