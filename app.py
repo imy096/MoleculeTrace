@@ -1359,8 +1359,14 @@ elif active_view == "Document Intelligence":
 
             st.markdown('<div class="mt-section-label">TOXICOLOGY EVIDENCE CANDIDATES</div>', unsafe_allow_html=True)
             if toxicity_evidence:
-                st.metric("Candidate endpoint and toxicity mentions", len(toxicity_evidence))
-                st.dataframe(toxicity_evidence, hide_index=True, use_container_width=True)
+                recognized_compounds = [item for item in toxicity_evidence if item.get("candidate_compounds")]
+                e1, e2 = st.columns(2)
+                e1.metric("Toxicology evidence candidates", len(toxicity_evidence))
+                e2.metric("Records with recognized chemical names", len(recognized_compounds))
+                if recognized_compounds:
+                    st.dataframe(recognized_compounds, hide_index=True, use_container_width=True)
+                else:
+                    st.warning("No chemical names from the current curated alias dictionary were recognized in toxicity-related sentences. Review the Literature evidence tab for endpoint-only mentions.")
                 st.download_button(
                     "Download source-linked toxicity evidence CSV",
                     data=toxicity_evidence_csv(toxicity_evidence),
@@ -1368,7 +1374,7 @@ elif active_view == "Document Intelligence":
                     mime="text/csv",
                     key="mt_document_toxicity_evidence_export",
                 )
-                st.caption("Candidate chemical names are recognized only from a curated alias list and the same sentence as the toxicity-related mention. This is not full chemical named-entity recognition, confirmed compound-to-assay linkage, or a toxicity determination.")
+                st.caption("The displayed chemical names are same-sentence candidates from a curated alias list. This is not comprehensive chemical named-entity recognition, confirmed compound-to-assay linkage, or a toxicity determination.")
             else:
                 st.caption("No supported endpoint terms or toxicity-keyword mentions were detected in the extracted text.")
 
