@@ -13,6 +13,7 @@ class MoleculeTraceStreamlitSmokeTests(unittest.TestCase):
         routes = [
             ("Workspace", "mt_sidebar_nav_v095_workspace", "A practical workbench for molecular research"),
             ("Molecular Analysis", "mt_sidebar_nav_v095_molecular_analysis", "Analyze a molecule"),
+            ("Molecular Intelligence", "mt_sidebar_nav_v095_molecular_intelligence", "Discover and compare molecules"),
             ("Document Intelligence", "mt_sidebar_nav_v095_document_intelligence", "Scientific document intelligence"),
             ("Reports & Export", "mt_sidebar_nav_v095_reports_export", "Reports and export centre"),
             ("About & Methods", "mt_sidebar_nav_v095_about_methods", "About MoleculeTrace"),
