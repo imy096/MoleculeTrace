@@ -1,6 +1,7 @@
 """Streamlit UI for evidence-aware, endpoint-specific toxicology QSAR."""
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 import streamlit as st
@@ -177,6 +178,11 @@ def _render_binary(app_version: str) -> None:
 
     uploaded, headers, rows = _read_csv("Upload an experimental binary endpoint CSV", "mt_tox_binary_dataset")
     if uploaded is not None and headers and rows:
+        dataset_digest = hashlib.sha256(uploaded.getvalue()).hexdigest()
+        if st.session_state.get("mt_tox_binary_dataset_digest") != dataset_digest:
+            for key in ("mt_tox_binary_bundle", "mt_tox_binary_prepared", "mt_tox_binary_prediction", "mt_tox_binary_batch_results", "mt_tox_external_validation"):
+                st.session_state.pop(key, None)
+            st.session_state["mt_tox_binary_dataset_digest"] = dataset_digest
         left, right = st.columns(2)
         with left:
             smiles_column = _column(headers, "Molecular structure (SMILES)", "mt_tox_binary_smiles_col", "smiles")
@@ -426,6 +432,11 @@ def _render_regression(app_version: str) -> None:
 
     uploaded, headers, rows = _read_csv("Upload a numeric endpoint CSV", "mt_tox_reg_dataset")
     if uploaded is not None and headers and rows:
+        dataset_digest = hashlib.sha256(uploaded.getvalue()).hexdigest()
+        if st.session_state.get("mt_tox_reg_dataset_digest") != dataset_digest:
+            for key in ("mt_tox_reg_bundle", "mt_tox_reg_prepared", "mt_tox_reg_prediction", "mt_tox_reg_batch", "mt_tox_reg_external_result"):
+                st.session_state.pop(key, None)
+            st.session_state["mt_tox_reg_dataset_digest"] = dataset_digest
         c1, c2 = st.columns(2)
         smiles_column = _column(headers, "Molecular structure (SMILES)", "mt_tox_reg_smiles", "smiles")
         value_column = _column(headers, "Numeric endpoint measurement", "mt_tox_reg_value")
