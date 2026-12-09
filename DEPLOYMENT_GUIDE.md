@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.12 — Deployment guide
+# MoleculeTrace 0.10.0 — Deployment guide
 
 This guide deploys the limited public workbench for molecular structure inspection and scientific document intelligence. It does not expose predictive toxicity modelling or harmful-substance ranking.
 
@@ -26,13 +26,14 @@ This guide deploys the limited public workbench for molecular structure inspecti
 Use non-sensitive sample material only.
 
 1. Confirm the Workspace page loads without a Python import error.
-2. Visit all five available workspaces: Workspace, Molecular Analyzer, Document Intelligence, Reports & Export, and About & Methods.
-3. In Molecular Analyzer, enter aspirin SMILES `CC(=O)Oc1ccccc1C(=O)O`; confirm the parser returns a valid structure and formula C9H8O4.
-4. In Document Intelligence, upload a small non-confidential PDF or DOCX and inspect extracted text, source locations, diagnostics, and candidate procedures.
-5. Upload a non-sensitive scanned page and confirm OCR status and language support.
-6. Generate PDF, CSV, and JSON document-review exports.
-7. Open two separate browser sessions and verify that each session shows only its own working document.
-8. Close one session and confirm a fresh session starts without the prior session's working results.
+2. Visit all six workspaces: Workspace, Molecular Analyzer, Molecular Learning Lab, Document Intelligence, Reports & Export, and About & Methods.
+3. In Molecular Learning Lab, select Water and Glycine, rotate their interactive 3D views, inspect atom/bond and functional-group tables, and download an educational JSON record.
+4. Validate the Water SMILES `O` and its InChI. Confirm a valid structure outside the curated library is syntax-checked but not analysed in this lab.
+5. In Document Intelligence, upload a small non-confidential PDF or DOCX and inspect extracted text, source locations, diagnostics, and candidate procedures.
+6. Upload a non-sensitive scanned page and confirm OCR status and language support.
+7. Generate PDF, CSV, and JSON document-review exports.
+8. Open two separate browser sessions and verify that each session shows only its own working document.
+9. Close one session and confirm a fresh session starts without the prior session's working results.
 
 ## 4. Privacy — read before sharing
 
