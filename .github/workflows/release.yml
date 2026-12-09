@@ -34,6 +34,7 @@ jobs:
         run: .\INSTALL_MOLECULETRACE.ps1
 
       - name: Verify version matches the tag
+        id: release
         shell: powershell
         run: |
           $version = (Get-Content VERSION.txt -Raw).Trim()
@@ -41,6 +42,7 @@ jobs:
           if ($version -ne $tagVersion) {
             throw "VERSION.txt ($version) does not match tag ($tagVersion)."
           }
+          [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "version=$version`n", [System.Text.UTF8Encoding]::new($false))
 
       - name: Smoke-test Streamlit startup
         shell: powershell
@@ -72,12 +74,16 @@ jobs:
         shell: powershell
         run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
 
+      - name: Verify source package and checksums
+        shell: powershell
+        run: .venv/Scripts/python.exe scripts/verify_release_package.py
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           name: MoleculeTrace ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            MoleculeTrace-0.9.10-Windows-Source.zip
+            MoleculeTrace-${{ steps.release.outputs.version }}-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
