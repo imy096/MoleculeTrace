@@ -83,6 +83,10 @@ class ModelProjectTests(unittest.TestCase):
         self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
         self.assertEqual(restored["prepared_dataset"]["label_column"], "endpoint")
         self.assertEqual(
+            restored["prepared_dataset"]["records"][0]["original_smiles"],
+            ROWS[0]["smiles"],
+        )
+        self.assertEqual(
             restored["prepared_dataset"]["counts"]["valid_unique_compounds"],
             len(prepared["records"]),
         )
