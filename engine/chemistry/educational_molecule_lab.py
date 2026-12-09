@@ -197,7 +197,6 @@ def generate_3d_coordinates(name: str) -> dict[str, Any]:
     molecule = Chem.AddHs(base_molecule)
     parameters = AllChem.ETKDGv3()
     parameters.randomSeed = 20261209
-    parameters.useSmallRingTorsions = True
     status = AllChem.EmbedMolecule(molecule, parameters)
     if status != 0:
         raise ValueError(f"RDKit could not generate a 3D teaching conformer for {name}.")
