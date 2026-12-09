@@ -76,7 +76,7 @@ jobs:
 
       - name: Verify source package and checksums
         shell: powershell
-        run: .venv/Scripts/python.exe scripts/verify_release_package.py
+        run: .\.venv\Scripts\python.exe scripts/verify_release_package.py
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
