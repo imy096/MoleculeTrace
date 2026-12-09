@@ -97,15 +97,17 @@ def prepare_regression_dataset(
         if molecule is None:
             counts["invalid_smiles"] += 1
             continue
-        value = _parse_number(row.get(value_column))
-        if value is None:
+        raw_value = _parse_number(row.get(value_column))
+        if raw_value is None:
             counts["invalid_numeric_values"] += 1
             continue
         if target_transform == "log10":
-            if value <= 0:
+            if raw_value <= 0:
                 counts["nonpositive_values_for_log10"] += 1
                 continue
-            value = math.log10(value)
+            value = math.log10(raw_value)
+        else:
+            value = raw_value
         canonical = Chem.MolToSmiles(molecule, canonical=True, isomericSmiles=True)
         grouped[canonical].append({
             "row_number": row_number,
@@ -113,16 +115,19 @@ def prepare_regression_dataset(
             "canonical_smiles": canonical,
             "molecule": molecule,
             "target": float(value),
+            "raw_target": float(raw_value),
             "scaffold": _scaffold_key(molecule, canonical),
         })
 
     records = []
     for canonical, replicates in grouped.items():
         values = np.asarray([item["target"] for item in replicates], dtype=float)
+        raw_values = np.asarray([item["raw_target"] for item in replicates], dtype=float)
         first = replicates[0]
         records.append({
             **first,
             "target": float(np.median(values)),
+            "raw_target": float(np.median(raw_values)),
             "replicate_count": int(len(values)),
             "replicate_min": float(np.min(values)),
             "replicate_max": float(np.max(values)),
@@ -382,6 +387,8 @@ def train_regression_model(
         "split_strategy": split_strategy,
         "random_state": int(random_state),
         "conformal_alpha": float(conformal_alpha),
+        "test_size_requested": float(test_size),
+        "calibration_size_requested": float(calibration_size),
         "conformal_interval": interval_metrics,
         "metrics": metrics,
         "baseline_metrics": baseline_metrics,
@@ -491,7 +498,13 @@ def evaluate_external_regression_dataset(
         },
         "metrics": _regression_metrics(y, predicted),
         "results": [
-            {"smiles": r["canonical_smiles"], "observed": float(actual), "predicted": float(pred)}
+            {
+                "smiles": r["canonical_smiles"],
+                "observed_value": float(r["raw_target"]),
+                "predicted_value": float(10 ** pred) if model_bundle.get("target_transform") == "log10" else float(pred),
+                "observed_model_scale": float(actual),
+                "predicted_model_scale": float(pred),
+            }
             for r, actual, pred in zip(records, y, predicted)
         ],
         "interpretation_note": (
@@ -499,6 +512,17 @@ def evaluate_external_regression_dataset(
             "assay-, source- or scaffold-level independence; verify provenance and endpoint harmonization."
         ),
     }
+
+
+def regression_dataset_csv(prepared: dict[str, Any]) -> bytes:
+    """Export the curated numeric endpoint dataset in original measurement units."""
+    output = io.StringIO(newline="")
+    fields = ["original_smiles", "canonical_smiles", "raw_target", "scaffold", "replicate_count", "replicate_min", "replicate_max", "replicate_sd"]
+    writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    for record in prepared.get("records", []):
+        writer.writerow(record)
+    return output.getvalue().encode("utf-8-sig")
 
 
 def regression_prediction_csv(results: list[dict[str, Any]]) -> bytes:
