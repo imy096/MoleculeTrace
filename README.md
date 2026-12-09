@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.6
+# MoleculeTrace 0.9.7
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -47,10 +47,14 @@ The current workflow includes:
 
 - RDKit SMILES validation and canonicalization, duplicate handling, and exclusion of invalid or conflicting records.
 - Morgan radius-2 fingerprints (2048 bits) and selected RDKit physicochemical descriptors.
-- Random Forest and Extra Trees classifiers.
+- Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
+- Automatic algorithm comparison and compact hyperparameter grid search. Auto mode compares all six model families; manual mode tunes the selected family.
+- StratifiedGroupKFold cross-validation keeps Bemis–Murcko scaffold groups intact when scaffold evaluation is selected; random mode uses StratifiedKFold.
+- Sigmoid probability calibration from out-of-fold predictions in the development training partition. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
 - A Bemis–Murcko scaffold split (preferred) or random stratified split.
 - Separate training, calibration, and held-out test partitions.
-- ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score, and confusion-matrix reporting, with a dummy baseline.
+- ROC-AUC, average precision and balanced accuracy for cross-validated model selection; held-out ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score and confusion-matrix reporting, with a dummy baseline.
+- Cross-validation scores are model-selection evidence, not final generalization estimates. The untouched held-out test set and independent external datasets remain essential.
 - Class-conditional split-conformal prediction sets and empirical coverage diagnostics.
 - Nearest-training-compound Tanimoto similarity and read-across context.
 - Global permutation-feature analysis and tree-disagreement diagnostics.

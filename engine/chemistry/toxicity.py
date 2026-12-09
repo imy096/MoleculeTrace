@@ -20,8 +20,8 @@ from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
 
 try:
+    from engine.chemistry.model_selection import select_classifier
     from sklearn.dummy import DummyClassifier
-    from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
     from sklearn.metrics import (
         accuracy_score,
         average_precision_score,
@@ -489,28 +489,16 @@ def train_toxicity_model(
         y, groups, split_strategy, test_size, calibration_size, random_state
     )
 
-    if model_type == "Random Forest":
-        model = RandomForestClassifier(
-            n_estimators=350,
-            max_features="sqrt",
-            min_samples_leaf=1,
-            class_weight="balanced_subsample",
-            random_state=random_state,
-            n_jobs=-1,
-        )
-    elif model_type == "Extra Trees":
-        model = ExtraTreesClassifier(
-            n_estimators=350,
-            max_features="sqrt",
-            min_samples_leaf=1,
-            class_weight="balanced",
-            random_state=random_state,
-            n_jobs=-1,
-        )
-    else:
-        raise ValueError("Model type must be 'Random Forest' or 'Extra Trees'.")
-
-    model.fit(X[train_idx], y[train_idx])
+    requested_model_type = model_type
+    model, base_estimator, model_selection = select_classifier(
+        requested_model_type,
+        X[train_idx],
+        y[train_idx],
+        groups=(groups[train_idx] if split_strategy == "scaffold" else None),
+        split_strategy=split_strategy,
+        random_state=random_state,
+    )
+    model_type = model_selection["selected_model"]
     positive_index = list(model.classes_).index(1)
     test_probability_matrix = model.predict_proba(X[test_idx])
     test_probabilities = test_probability_matrix[:, positive_index]
@@ -531,7 +519,7 @@ def train_toxicity_model(
 
     # Model-agnostic permutation drops for a compact set of training-selected
     # candidate features. This is global test-set evidence, not causal attribution.
-    importances = getattr(model, "feature_importances_", np.zeros(X.shape[1]))
+    importances = getattr(base_estimator, "feature_importances_", np.zeros(X.shape[1]))
     candidate_indices = np.argsort(importances)[::-1][: min(30, len(importances))]
     baseline_score = balanced_accuracy_score(y[test_idx], model.predict(X[test_idx]))
     rng = np.random.default_rng(random_state)
@@ -561,13 +549,10 @@ def train_toxicity_model(
     return {
         "model": model,
         "model_type": model_type,
-        "model_parameters": {
-            "n_estimators": 350,
-            "max_features": "sqrt",
-            "min_samples_leaf": 1,
-            "class_weight": "balanced_subsample" if model_type == "Random Forest" else "balanced",
-            "random_state": int(random_state),
-        },
+        "requested_model_type": requested_model_type,
+        "model_parameters": dict(model_selection["best_params"]),
+        "model_selection": model_selection,
+        "probability_calibration": model_selection["probability_calibration"],
         "endpoint_name": endpoint_name.strip() or "Unspecified endpoint",
         "endpoint_definition": endpoint_definition.strip(),
         "data_source": data_source.strip(),
@@ -586,9 +571,10 @@ def train_toxicity_model(
         "baseline_metrics": baseline_metrics,
         "feature_importance": permutation_rows[:15],
         "feature_method_note": (
-            "Permutation drops were calculated on held-out test data for the 30 features "
-            "first selected by training-set tree importance. They are global model-behaviour "
-            "summaries, not causal explanations."
+            "Permutation drops were calculated on held-out test data for a compact feature set. "
+            "For tree estimators, candidate features are ranked by training-set impurity importance; "
+            "for non-tree estimators, the available feature slots are used. These are global model-"
+            "behaviour summaries, not causal explanations."
         ),
         "dataset_counts": prepared["counts"],
         "train_size": int(len(train_idx)),

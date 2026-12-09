@@ -57,7 +57,7 @@ def _fmt(value: Any) -> str:
 
 
 def build_toxicity_pdf_report(
-    model_bundle: dict[str, Any], *, application_version: str = "0.9.6"
+    model_bundle: dict[str, Any], *, application_version: str = "0.9.7"
 ) -> bytes:
     """Build a review-oriented PDF for a trained model bundle."""
     normal, bold = _fonts()
@@ -135,6 +135,7 @@ def build_toxicity_pdf_report(
         ["Split", model_bundle.get("split_strategy")],
         ["Train / calibration / test compounds", f"{model_bundle.get('train_size')} / {model_bundle.get('calibration_size')} / {model_bundle.get('test_size')}"],
         ["Random state", model_bundle.get("random_state")],
+        ["Probability calibration", model_bundle.get("probability_calibration") or "Not recorded"],
     ]
     design_table = Table([[ _p(k, styles["cell"]), _p(v, styles["cell"]) ] for k, v in design], colWidths=[42 * mm, 138 * mm])
     design_table.setStyle(TableStyle([
@@ -147,6 +148,54 @@ def build_toxicity_pdf_report(
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     story += [design_table, Spacer(1, 2 * mm)]
+
+    selection = model_bundle.get("model_selection") or {}
+    candidate_results = selection.get("candidate_results") or []
+    if candidate_results:
+        story.append(_p("Cross-validated algorithm comparison and hyperparameter search", styles["h1"]))
+        story.append(_p(
+            f"Selection metric: {selection.get('selection_metric', 'cross-validated ROC-AUC')}  |  "
+            f"Validation: {selection.get('cv_strategy', 'not recorded')}  |  "
+            f"Folds: {selection.get('cv_folds', 'not recorded')}  |  "
+            f"Rows in training partition: {selection.get('cv_training_rows', 'not recorded')}",
+            styles["small"],
+        ))
+        comparison_rows = [[
+            _p("Algorithm", styles["cell_bold"]),
+            _p("CV ROC-AUC mean ± SD", styles["cell_bold"]),
+            _p("Balanced accuracy", styles["cell_bold"]),
+            _p("Average precision", styles["cell_bold"]),
+            _p("Tuned parameters", styles["cell_bold"]),
+        ]]
+        for item in candidate_results:
+            comparison_rows.append([
+                _p(item.get("model"), styles["cell"]),
+                _p(f"{item.get('cv_roc_auc_mean', 0):.3f} ± {item.get('cv_roc_auc_std', 0):.3f}", styles["cell"]),
+                _p(_fmt(item.get("cv_balanced_accuracy_mean")), styles["cell"]),
+                _p(_fmt(item.get("cv_average_precision_mean")), styles["cell"]),
+                _p(", ".join(f"{key}={value}" for key, value in item.get("best_params", {}).items()), styles["small"]),
+            ])
+        comparison_table = LongTable(
+            comparison_rows,
+            colWidths=[31 * mm, 35 * mm, 29 * mm, 28 * mm, 57 * mm],
+            repeatRows=1,
+        )
+        comparison_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+            ("GRID", (0, 0), (-1, -1), 0.35, BORDER),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story += [comparison_table, Spacer(1, 1.5 * mm)]
+        story.append(_p(
+            selection.get("interpretation_note") or
+            "Cross-validation scores select algorithms and parameters; held-out and external data are needed for performance assessment.",
+            styles["small"],
+        ))
 
     story.append(_p("Held-out test metrics", styles["h1"]))
     metrics = model_bundle.get("metrics", {})
@@ -298,7 +347,7 @@ def build_toxicity_pdf_report(
         canvas.line(15 * mm, 11 * mm, A4[0] - 15 * mm, 11 * mm)
         canvas.setFont(normal, 7)
         canvas.setFillColor(MID)
-        canvas.drawString(15 * mm, 7 * mm, "MoleculeTrace 0.9.2 | Research-support report — verify all results")
+        canvas.drawString(15 * mm, 7 * mm, "MoleculeTrace 0.9.7 | Research-support report — verify all results")
         canvas.drawRightString(A4[0] - 15 * mm, 7 * mm, f"Page {document.page}")
         canvas.restoreState()
 
@@ -307,7 +356,7 @@ def build_toxicity_pdf_report(
 
 
 def build_external_validation_pdf_report(
-    result: dict[str, Any], *, application_version: str = "0.9.6"
+    result: dict[str, Any], *, application_version: str = "0.9.7"
 ) -> bytes:
     """Build a review-oriented PDF for an independent external-validation run."""
     normal, bold = _fonts()
@@ -501,7 +550,7 @@ def build_external_validation_pdf_report(
         canvas.line(13 * mm, 11 * mm, A4[0] - 13 * mm, 11 * mm)
         canvas.setFont(normal, 7)
         canvas.setFillColor(MID)
-        canvas.drawString(13 * mm, 7 * mm, "MoleculeTrace 0.9.2 | External validation — verify provenance and endpoint")
+        canvas.drawString(13 * mm, 7 * mm, "MoleculeTrace 0.9.7 | External validation — verify provenance and endpoint")
         canvas.drawRightString(A4[0] - 13 * mm, 7 * mm, f"Page {document.page}")
         canvas.restoreState()
 
