@@ -1,0 +1,67 @@
+name: MoleculeTrace loader-only 20-paper ingestion benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "engine/extraction/document_loader.py"
+      - "scripts/document_ingestion_benchmark.py"
+      - "test_document_loader_security.py"
+      - "test_document_ingestion_benchmark.py"
+      - ".github/workflows/document-ingestion-benchmark.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/extraction/document_loader.py"
+      - "scripts/document_ingestion_benchmark.py"
+      - "test_document_loader_security.py"
+      - "test_document_ingestion_benchmark.py"
+      - ".github/workflows/document-ingestion-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moleculetrace-loader-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  loader-only-benchmark:
+    name: Randomized 20-paper PDF ingestion (no chemistry extraction)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MOLECULETRACE_BENCHMARK_SEED: ${{ github.run_id }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install document-ingestion dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile document loader and benchmark
+        run: python -m compileall -q engine/extraction/document_loader.py scripts/document_ingestion_benchmark.py
+
+      - name: Run loader safety and benchmark unit tests
+        run: python -m unittest test_document_loader_security.py test_document_ingestion_benchmark.py -v
+
+      - name: Run randomized 20-paper loader-only benchmark
+        run: python scripts/document_ingestion_benchmark.py
+
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moleculetrace-loader-only-20-paper-report
+          path: document_ingestion_benchmark_output/
+          if-no-files-found: warn
+          retention-days: 30
