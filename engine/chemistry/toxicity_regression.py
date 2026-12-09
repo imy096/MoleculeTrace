@@ -556,14 +556,15 @@ def predict_regression(model_bundle: dict[str, Any], smiles: str, similarity_thr
         {"lower": prediction - float(q), "upper": prediction + float(q)}
         if q is not None else None
     )
-    if model_bundle.get("target_transform") == "log10":
-        raw_prediction = 10 ** prediction
-        raw_interval = (
-            {"lower": 10 ** interval["lower"], "upper": 10 ** interval["upper"]}
-            if interval else None
-        )
-    else:
-        raw_prediction, raw_interval = prediction, interval
+    target_transform = model_bundle.get("target_transform", "none")
+    raw_prediction = float(_inverse_target_transform([prediction], target_transform)[0])
+    raw_interval = (
+        {
+            "lower": float(_inverse_target_transform([interval["lower"]], target_transform)[0]),
+            "upper": float(_inverse_target_transform([interval["upper"]], target_transform)[0]),
+        }
+        if interval else None
+    )
     return {
         "valid": True,
         "input_smiles": smiles,
