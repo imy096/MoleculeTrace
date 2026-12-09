@@ -662,12 +662,13 @@ def _load_xlsx(data: bytes) -> list[dict[str, Any]]:
     # A second sequential read exposes cached formula results where present.
     # Do not reopen an iterator from row 1 for every row: that becomes quadratic
     # on large read-only workbooks.
-    cached_workbook = load_workbook(
-        io.BytesIO(data), read_only=True, data_only=True, keep_links=False
-    )
+    cached_workbook = None
     segments = []
     total_estimated_cells = 0
     try:
+        cached_workbook = load_workbook(
+            io.BytesIO(data), read_only=True, data_only=True, keep_links=False
+        )
         if len(workbook.worksheets) > MAX_XLSX_SHEETS:
             raise ValueError(
                 f"XLSX workbook contains too many sheets (limit {MAX_XLSX_SHEETS})."
@@ -725,7 +726,8 @@ def _load_xlsx(data: bytes) -> list[dict[str, Any]]:
                     })
     finally:
         workbook.close()
-        cached_workbook.close()
+        if cached_workbook is not None:
+            cached_workbook.close()
     return segments
 
 
