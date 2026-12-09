@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.9 — Endpoint-specific toxicity modelling guide
+# MoleculeTrace 0.9.10 — Endpoint-specific toxicity modelling guide
 
 ## Purpose
 
@@ -38,10 +38,10 @@ The current workflow supports binary classification using:
 - Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
 - Auto mode compares all six model families; manual mode tunes the selected family.
 - Compact grid search optimizes a small, predeclared hyperparameter grid using only the development training partition.
-- Scaffold mode uses class-complete StratifiedGroupKFold folds with Bemis–Murcko groups kept separate; random mode uses StratifiedKFold.
+- Bemis–Murcko mode uses class-complete StratifiedGroupKFold folds with scaffold groups kept separate; Morgan similarity-cluster mode uses the same grouped CV design with Butina clusters built from Morgan radius-2 fingerprints at Tanimoto 0.60; random mode uses StratifiedKFold.
 - The selected model is sigmoid-calibrated from out-of-fold training predictions. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
 
-Choose a Bemis–Murcko scaffold split where possible. It is intended to reduce close-ring-scaffold leakage compared with a random split. Acyclic molecules have an empty Bemis–Murcko scaffold; MoleculeTrace gives each acyclic canonical structure an individual key, so related acyclic analogues may still cross the split. The reported test fraction is approximate for scaffold splits because groups, not individual rows, are assigned.
+Choose a Bemis–Murcko scaffold split or Morgan similarity-cluster split when analogue separation is important. The Morgan option groups structures using radius-2/2048-bit fingerprints and Butina clustering at Tanimoto 0.60; it is limited to 2,000 unique compounds because pairwise distances require quadratic memory. Butina clusters are leader-centred and are not a guarantee that every cross-cluster pair is dissimilar. Acyclic compounds can be especially problematic for Bemis–Murcko grouping because each empty-scaffold structure receives an individual key. The reported test fraction is approximate for grouped splits because groups, not individual rows, are assigned.
 
 The algorithm-selection table reports cross-validated ROC-AUC (mean and standard deviation), balanced accuracy and average precision for each candidate. The selected model's held-out test metrics include ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, Matthews correlation coefficient, Brier score and a confusion matrix. A prior-probability dummy classifier is reported as a baseline. Cross-validation scores are used for selection and are not unbiased final performance estimates; the untouched test set and independent external validation remain primary.
 
@@ -57,12 +57,12 @@ The regression workflow:
 - Supports the optional log10 transform for positive measurements. The app does not infer or convert units. Metrics are calculated on the modelled scale; predictions and intervals are back-transformed to the original measurement scale when log10 is selected.
 - Compares six regressor families: Random Forest, Extra Trees, Gradient Boosting, HistGradientBoosting, Support Vector Regression and Elastic Net.
 - Tunes compact, predeclared parameter grids using only the development training partition. Auto mode selects by mean cross-validated MAE.
-- Uses GroupKFold with Bemis–Murcko groups for scaffold evaluation or KFold for the explicitly selected random evaluation.
+- Uses GroupKFold with Bemis–Murcko groups for scaffold evaluation, GroupKFold with Morgan similarity clusters for analogue-aware evaluation, or KFold for the explicitly selected random evaluation. The random seed is passed to the split and cross-validation generators.
 - Reserves separate training, calibration and held-out test partitions. Calibration and test data are not used for model selection.
-- Reports held-out MAE, RMSE, R², Spearman correlation and median absolute error, alongside a median-prediction baseline.
+- Reports held-out MAE, RMSE, R², Spearman correlation and median absolute error, alongside a median-prediction baseline. When log10 is selected, metrics are reported both on the transformed model scale and in original measurement units; interval width is also summarized in original units.
 - Uses absolute calibration residuals to construct a split-conformal prediction interval. If the calibration sample is too small for a finite-sample quantile at the selected alpha, the app reports that no finite interval is available rather than inventing one.
 - Provides single-structure predictions with nearest-training Tanimoto similarity context. It also reports the fifth percentile of leave-one-out nearest-neighbour similarities within the training partition as a dataset-specific screening reference; this is not a validated applicability-domain boundary or a guarantee of prediction quality.
-- Supports independent external regression evaluation. Exact canonical structures already present in the development dataset are excluded; this does not establish study-, assay-, publication- or scaffold-level independence.
+- Supports independent external regression evaluation. Exact canonical structures already present in the development dataset are excluded; the report additionally counts external compounds sharing development Bemis–Murcko scaffolds and summarizes nearest-training Morgan similarity. This does not establish study-, assay-, publication- or source-level independence.
 
 The numeric endpoint, assay context and measurement units must be harmonized before training. Do not mix IC50 values from different biological systems, exposure times, protocols or units without a documented conversion and scientific justification. A model trained on one endpoint does not become a universal toxicity model. A predicted numeric value is a research estimate, not a safety determination or an experimental result.
 
@@ -148,4 +148,4 @@ A saved project is a research workflow record, not evidence that the model is sc
 
 ## Quantitative regression archive format
 
-The .mtregproject archive contains project.json and dataset.csv only. The manifest records the application version, schema version, dataset SHA-256, curated compound count, curation counts, endpoint metadata, units, transform, model family, split fractions, conformal alpha and random seed. Restoring checks the archive member list, size limits, compression ratio, ZIP integrity, schema, checksum, curated row count and settings before retraining. No Python object deserialization is performed.
+The .mtregproject archive contains project.json and dataset.csv only. The manifest records the application version, schema version, dataset SHA-256, curated compound count, curation counts, endpoint metadata, units, transform, model family, split fractions, conformal alpha and random seed. The project can preserve the scaffold, similarity_cluster or random split choice. Restoring checks the archive member list, size limits, compression ratio, ZIP integrity, schema, checksum, curated row count and settings before retraining. No Python object deserialization is performed.
