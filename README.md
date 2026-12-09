@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.12
+# MoleculeTrace 0.10.0
 
 MoleculeTrace is a local-first research workbench for **molecular structure inspection and scientific document intelligence**. It combines RDKit structure parsing and descriptor reporting with multi-format scientific-document ingestion, OCR-assisted extraction, source-linked procedure review, and reproducible document exports.
 
@@ -13,6 +13,15 @@ This distribution is deliberately limited to structure inspection and document/e
 - Export a molecular analysis record as JSON.
 
 Descriptors are calculated properties or heuristics. They do not establish safety, toxicity, efficacy, exposure, or regulatory status.
+
+### Molecular Learning Lab
+- Explore a curated library of water, acetic acid, glycine, alanine, lactic acid, citric acid, and glucose.
+- Validate SMILES and InChI syntax with RDKit. Detailed analysis and 3D rendering are restricted to the curated educational examples.
+- View a 2D depiction and interactive 3D conformer generated with RDKit ETKDGv3 and UFF optimisation when available.
+- Inspect atom and bond records, bond distances, functional-group pattern counts, and calculated molecular descriptors.
+- Export a complete educational molecule record as JSON.
+
+The 3D conformer is an illustrative computed geometry, not an experimental structure. Calculated descriptors are not experimental measurements or safety assessments. Valid identifiers outside the curated library are syntax-checked only and are not rendered or analysed in this lab.
 
 ### Document Intelligence
 Upload scientific papers, patents, supplementary files, or structured documents. Supported formats include PDF, DOCX, TXT, Markdown, HTML, XML, RTF, CSV/TSV, XLSX, PPTX, JSON, ODT/ODS/ODP, common image formats, and bounded ZIP archives containing supported files.
@@ -88,7 +97,7 @@ The suite covers the distributed application, document ingestion and extraction,
 - Release manifest: `RELEASE_MANIFEST.json`
 - Checksums: `SHA256SUMS.txt`
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.12.md](DEPLOYMENT_READINESS_0.9.12.md).
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.10.0.md](DEPLOYMENT_READINESS_0.10.0.md).
 
 ## License and research use
 
