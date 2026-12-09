@@ -681,12 +681,13 @@ def evaluate_external_regression_dataset(
 def regression_dataset_csv(prepared: dict[str, Any]) -> bytes:
     """Export the curated numeric endpoint dataset in original measurement units."""
     output = io.StringIO(newline="")
-    fields = ["source_row", "original_smiles", "canonical_smiles", "raw_target", "scaffold", "replicate_count", "replicate_min", "replicate_max", "replicate_sd"]
+    fields = ["source_row", "original_smiles", "canonical_smiles", "raw_target", "model_scale_target", "scaffold", "replicate_count", "replicate_min", "replicate_max", "replicate_sd"]
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
     for record in prepared.get("records", []):
         row = dict(record)
         row["source_row"] = record.get("row_number")
+        row["model_scale_target"] = record.get("target")
         writer.writerow(row)
     return output.getvalue().encode("utf-8-sig")
 
