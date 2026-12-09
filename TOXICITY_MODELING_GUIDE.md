@@ -106,16 +106,16 @@ Only use alerts whose definitions, scope and references you can verify and are p
 
 ## 7. Literature endpoint evidence
 
-Document Intelligence can identify candidate mentions of terms such as IC50, EC50, LC50, LD50, CC50, GI50, NOAEL, LOAEL and BMDL, plus selected toxicity-related keywords. It retains the matching sentence and available page/segment location. The extraction is regex-based: it does not resolve which compound the value belongs to, infer assay meaning, normalize units, or decide whether a reported value indicates toxicity. Verify each item against the original publication and supplementary information.
+Document Intelligence can identify candidate mentions of terms such as IC50, EC50, LC50, LD50, CC50, GI50, NOAEL, LOAEL and BMDL, plus selected toxicity-related keywords. It retains the matching sentence and available page/segment location. The extractor additionally matches names from the curated chemical-alias dictionary when they occur in the same sentence. This is a candidate association only, not comprehensive chemical named-entity recognition or proof that the endpoint value belongs to that molecule. It does not infer assay meaning, normalize units, or decide whether a reported value indicates toxicity. Verify each item against the original publication and supplementary information.
 
 ## 8. Exported files
 
 - Curated classification dataset CSV: canonical structures, binary labels and scaffold keys after the stated curation rules.
 - Curated regression dataset CSV: canonical structures, original numeric measurements, replicate summaries and scaffold keys.
-- Model evaluation JSON/PDF: endpoint metadata, label mapping, model parameters, held-out metrics, baseline metrics and test-set predictions.
-- Independent external-validation PDF/JSON/CSV: overlap counts, external metrics, conformal coverage diagnostics, similarity summaries and per-compound results.
+- Binary model evaluation PDF: endpoint metadata, label mapping, model parameters, held-out metrics, baseline metrics and test-set diagnostics.
+- Binary external-validation PDF/CSV: overlap counts, external metrics, conformal coverage diagnostics, similarity summaries and per-compound results.
 - Single/batch prediction CSV: model scores, class decisions, nearest-neighbour information and warnings.
-- Literature toxicity evidence CSV: candidate endpoint/keyword mentions with quotations and source locations.
+- Literature toxicity evidence CSV: candidate endpoint/keyword mentions, same-sentence candidate chemical aliases, quotations and source locations.
 
 Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation PDF/CSV exports are reports, not fitted estimators.
 
@@ -152,7 +152,7 @@ MoleculeTrace is an independent project and is not affiliated with or endorsed b
 The combination of machine-learning output, source-attributed structural alerts, nearest-neighbour read-across and conformal prediction is conceptually aligned with the complementary strategy described for KnowTox; MoleculeTrace does not reproduce the KnowTox pipeline or its trained models.
 
 
-## Reproducible model project files (0.9.9)
+## Reproducible binary QSAR project files (0.11.0)
 
 After binary model training, open the Binary QSAR tab and select "Save reproducible QSAR project (.mtproject)". The archive contains:
 
