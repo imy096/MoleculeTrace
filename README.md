@@ -66,7 +66,7 @@ The current workflow includes:
 - Separate training, calibration and held-out test partitions, with scaffold-aware or explicitly selected random evaluation.
 - Regression metrics include MAE, RMSE, R², Spearman correlation and a median baseline.
 - Split-conformal residual intervals are reported when the calibration sample supports a finite interval.
-- Single-structure quantitative estimates, nearest-training Tanimoto similarity warnings and independent external regression evaluation.
+- Single-structure quantitative estimates, nearest-training Tanimoto similarity warnings, a training-derived leave-one-out similarity reference for applicability screening, and independent external regression evaluation. The reference is descriptive, not a validated domain boundary.
 - Reproducible .mtregproject archives store curated measurements and settings as JSON/CSV, then validate and retrain on restore.
 
 A SMARTS alert match is a screening flag, not proof of toxicity. Similarity is context, not a validated applicability-domain boundary. Model scores are not calibrated probabilities of harm. Conformal coverage can deteriorate under chemical distribution shift.
