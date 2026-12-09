@@ -293,7 +293,11 @@ def _regression_metrics(y_true: np.ndarray, predicted: np.ndarray) -> dict[str, 
     y_true = np.asarray(y_true, dtype=float)
     predicted = np.asarray(predicted, dtype=float)
     rmse = float(np.sqrt(mean_squared_error(y_true, predicted)))
-    rho = spearmanr(y_true, predicted).statistic if len(y_true) >= 3 else None
+    rho = (
+        spearmanr(y_true, predicted).statistic
+        if len(y_true) >= 3 and len(np.unique(y_true)) > 1 and len(np.unique(predicted)) > 1
+        else None
+    )
     return {
         "n": int(len(y_true)),
         "mae": float(mean_absolute_error(y_true, predicted)),
