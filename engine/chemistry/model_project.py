@@ -45,13 +45,14 @@ def _training_settings(model_bundle: dict[str, Any]) -> dict[str, Any]:
         "negative_label": str(model_bundle.get("negative_label") or ""),
         "source_smiles_column": str(model_bundle.get("smiles_column") or "smiles"),
         "source_label_column": str(model_bundle.get("label_column") or "label"),
+        "study_column": str(model_bundle.get("study_column") or ""),
     }
     _validate_training_settings(settings)
     return settings
 
 
 def _validate_training_settings(settings: dict[str, Any]) -> None:
-    if settings["split_strategy"] not in {"scaffold", "similarity_cluster", "random_stratified"}:
+    if settings["split_strategy"] not in {"scaffold", "similarity_cluster", "study", "random_stratified"}:
         raise ValueError("The saved project contains an unsupported evaluation split.")
     if settings["model_type"] not in _ALLOWED_MODELS:
         raise ValueError("The saved project contains an unsupported model selection setting.")
@@ -69,6 +70,8 @@ def _validate_training_settings(settings: dict[str, Any]) -> None:
         raise ValueError("The saved project uses identical positive and negative labels.")
     if not settings["source_smiles_column"] or not settings["source_label_column"]:
         raise ValueError("The saved project is missing its original dataset column names.")
+    if settings["split_strategy"] == "study" and not settings.get("study_column"):
+        raise ValueError("The saved study-level project is missing its study/publication column name.")
     for field in ("endpoint_name", "endpoint_definition", "data_source", "source_smiles_column", "source_label_column"):
         if len(settings[field]) > 10_000:
             raise ValueError(f"The saved project field {field} is too long.")
@@ -183,6 +186,7 @@ def read_model_project(data: bytes) -> dict[str, Any]:
     if not isinstance(settings, dict):
         raise ValueError("The model project is missing its training settings.")
     settings = dict(settings)
+    settings.setdefault("study_column", "")
     _validate_training_settings(settings)
 
     headers, rows = parse_csv_bytes(dataset_bytes)
@@ -207,6 +211,14 @@ def read_model_project(data: bytes) -> dict[str, Any]:
         record["original_smiles"] = str(
             source_row.get("original_smiles") or record["canonical_smiles"]
         )
+        if "study_ids" in source_row:
+            try:
+                study_ids = json.loads(str(source_row.get("study_ids") or "[]"))
+            except json.JSONDecodeError as exc:
+                raise ValueError("The saved project contains invalid study-ID metadata.") from exc
+            if not isinstance(study_ids, list) or any(not isinstance(value, str) for value in study_ids):
+                raise ValueError("The saved project contains invalid study-ID metadata.")
+            record["study_ids"] = sorted({value.strip() for value in study_ids if value.strip()})
         try:
             record["row_number"] = int(source_row.get("source_row") or record["row_number"])
         except (TypeError, ValueError):
@@ -227,6 +239,7 @@ def read_model_project(data: bytes) -> dict[str, Any]:
     prepared["counts"] = dict(original_counts)
     prepared["smiles_column"] = settings["source_smiles_column"]
     prepared["label_column"] = settings["source_label_column"]
+    prepared["study_column"] = settings.get("study_column") or None
 
     training_config = {
         "endpoint_name": settings["endpoint_name"],
