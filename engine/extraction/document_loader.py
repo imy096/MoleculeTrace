@@ -37,6 +37,13 @@ MAX_OFFICE_ARCHIVE_TOTAL_BYTES = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES = 100
 MAX_ZIP_MEMBER_BYTES = 25 * 1024 * 1024
 MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_XLSX_SHEETS = 100
+MAX_XLSX_ROWS_PER_SHEET = 100_000
+MAX_XLSX_COLUMNS_PER_SHEET = 1_000
+MAX_XLSX_CELLS_PER_SHEET = 2_000_000
+MAX_XLSX_TOTAL_CELLS = 5_000_000
+MIN_OCR_DPI = 72
+MAX_OCR_DPI = 600
 
 def _find_tesseract_executable() -> str | None:
     """Find Tesseract, including the common UB Mannheim Windows install path."""
@@ -272,6 +279,22 @@ def _order_pdf_layout_blocks(
     return [item[0] for item in ordered], "two_column_left_to_right"
 
 
+def _validate_ocr_options(languages: str, dpi: int) -> None:
+    if not isinstance(languages, str) or not languages.strip():
+        raise ValueError("OCR language selection must be a non-empty language code.")
+    language_codes = languages.strip().split("+")
+    if any(
+        not re.fullmatch(r"[A-Za-z0-9_./-]+", code)
+        or code.startswith("-")
+        for code in language_codes
+    ):
+        raise ValueError("OCR language selection contains an invalid language code.")
+    if isinstance(dpi, bool) or not isinstance(dpi, int) or not MIN_OCR_DPI <= dpi <= MAX_OCR_DPI:
+        raise ValueError(
+            f"OCR DPI must be an integer between {MIN_OCR_DPI} and {MAX_OCR_DPI}."
+        )
+
+
 def load_pdf_pages(
     data: bytes,
     *,
@@ -281,6 +304,7 @@ def load_pdf_pages(
     min_native_characters: int = 80,
 ) -> list[dict[str, Any]]:
     """Extract every PDF page, using OCR on sparse or image-heavy pages."""
+    _validate_ocr_options(ocr_languages, ocr_dpi)
     pymupdf = _import_pymupdf()
     pages = []
     ocr_status = get_ocr_status(ocr_languages) if ocr_fallback else {
@@ -632,16 +656,54 @@ def _load_xlsx(data: bytes) -> list[dict[str, Any]]:
         from openpyxl import load_workbook
     except ImportError as exc:
         raise RuntimeError("XLSX support requires openpyxl. Install requirements.txt.") from exc
-    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
-    # A second read exposes cached formula results where the workbook contains
-    # them. Preserve both formula and cached value instead of silently choosing.
-    cached_workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    workbook = load_workbook(
+        io.BytesIO(data), read_only=True, data_only=False, keep_links=False
+    )
+    # A second sequential read exposes cached formula results where present.
+    # Do not reopen an iterator from row 1 for every row: that becomes quadratic
+    # on large read-only workbooks.
+    cached_workbook = load_workbook(
+        io.BytesIO(data), read_only=True, data_only=True, keep_links=False
+    )
     segments = []
+    total_estimated_cells = 0
     try:
+        if len(workbook.worksheets) > MAX_XLSX_SHEETS:
+            raise ValueError(
+                f"XLSX workbook contains too many sheets (limit {MAX_XLSX_SHEETS})."
+            )
         for sheet in workbook.worksheets:
-            cached_sheet = cached_workbook[sheet.title] if sheet.title in cached_workbook.sheetnames else None
+            row_count = int(sheet.max_row or 0)
+            column_count = int(sheet.max_column or 0)
+            estimated_cells = row_count * column_count
+            if row_count > MAX_XLSX_ROWS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_ROWS_PER_SHEET:,}-row safety limit."
+                )
+            if column_count > MAX_XLSX_COLUMNS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_COLUMNS_PER_SHEET:,}-column safety limit."
+                )
+            if estimated_cells > MAX_XLSX_CELLS_PER_SHEET:
+                raise ValueError(
+                    f"XLSX sheet {sheet.title} exceeds the {MAX_XLSX_CELLS_PER_SHEET:,}-cell safety limit."
+                )
+            total_estimated_cells += estimated_cells
+            if total_estimated_cells > MAX_XLSX_TOTAL_CELLS:
+                raise ValueError(
+                    f"XLSX workbook exceeds the {MAX_XLSX_TOTAL_CELLS:,}-cell total safety limit."
+                )
+
+            cached_sheet = (
+                cached_workbook[sheet.title]
+                if sheet.title in cached_workbook.sheetnames else None
+            )
+            cached_rows = (
+                cached_sheet.iter_rows(values_only=True)
+                if cached_sheet is not None else None
+            )
             for row_no, row in enumerate(sheet.iter_rows(values_only=False), start=1):
-                cached_row = next(cached_sheet.iter_rows(min_row=row_no, max_row=row_no, values_only=True), ()) if cached_sheet else ()
+                cached_row = next(cached_rows, ()) if cached_rows is not None else ()
                 cells = []
                 for col_no, cell in enumerate(row):
                     value = cell.value
@@ -899,6 +961,7 @@ def load_document(
     ocr_dpi: int = 300,
 ) -> list[dict[str, Any]]:
     """Dispatch a document to its format-specific text/layout extractor."""
+    _validate_ocr_options(ocr_languages, ocr_dpi)
     extension = PurePosixPath(filename).suffix.lower().lstrip(".")
     if not data:
         raise ValueError("The uploaded document is empty.")
