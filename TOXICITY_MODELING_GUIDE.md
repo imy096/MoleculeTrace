@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.10 — Endpoint-specific toxicity modelling guide
+# MoleculeTrace 0.9.11 — Endpoint-specific toxicity modelling guide
 
 ## Purpose
 
@@ -38,8 +38,11 @@ The current workflow supports binary classification using:
 - Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
 - Auto mode compares all six model families; manual mode tunes the selected family.
 - Compact grid search optimizes a small, predeclared hyperparameter grid using only the development training partition.
+- Study-level mode uses study-linked connected components for disjoint training, calibration and test partitions, then class-complete StratifiedGroupKFold cross-validation.
 - Bemis–Murcko mode uses class-complete StratifiedGroupKFold folds with scaffold groups kept separate; Morgan similarity-cluster mode uses the same grouped CV design with Butina clusters built from Morgan radius-2 fingerprints at Tanimoto 0.60; random mode uses StratifiedKFold.
 - The selected model is sigmoid-calibrated from out-of-fold training predictions. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
+
+Choose a study-level grouped split when stable study/publication identifiers are available. Compounds from the same study stay together; studies sharing a canonical compound are conservatively connected into one component. Missing identifiers are rejected for this mode. If a few large connected components dominate the dataset, the split may be infeasible; the application does not silently fall back to another method.
 
 Choose a Bemis–Murcko scaffold split or Morgan similarity-cluster split when analogue separation is important. The Morgan option groups structures using radius-2/2048-bit fingerprints and Butina clustering at Tanimoto 0.60; it is limited to 2,000 unique compounds because pairwise distances require quadratic memory. Butina clusters are leader-centred and are not a guarantee that every cross-cluster pair is dissimilar. Acyclic compounds can be especially problematic for Bemis–Murcko grouping because each empty-scaffold structure receives an individual key. The reported test fraction is approximate for grouped splits because groups, not individual rows, are assigned.
 
@@ -115,6 +118,14 @@ Document Intelligence can identify candidate mentions of terms such as IC50, EC5
 - Literature toxicity evidence CSV: candidate endpoint/keyword mentions with quotations and source locations.
 
 Fitted estimators remain in the active Streamlit session. The .mtproject and .mtregproject archives are safe reproducible project records, not reloadable executable model binaries; after restarting the app, restore the archive and retrain. Evaluation JSON/PDF exports are reports, not fitted estimators.
+
+## 8A. Research dataset provenance audit
+
+The Datasets workspace includes a separate **Research dataset provenance and consistency audit**. It accepts binary labels or continuous numeric measurements and can inspect optional study/source, assay/protocol, unit and publication-reference columns.
+
+The audit reports invalid or missing structures and endpoints, repeated canonical structures, compounds appearing in multiple study identifiers, conflicting binary labels, multiple continuous measurements, missing metadata and mixed unit or assay identifiers. Use it before model training to identify records that require source-level review.
+
+This is a metadata and consistency screen only. It does not resolve conflicting assay definitions, determine whether repeated measurements are valid replicates, perform unit conversions, establish independent study cohorts, infer causal relationships, or certify predictive validity. A warning-free result must not be described as scientifically validated. Preserve the original source files and document all manual curation decisions.
 
 ## 9. Scientific limitations
 

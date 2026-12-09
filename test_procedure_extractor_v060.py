@@ -31,10 +31,10 @@ def make_segments(body, later_sections=None):
 
 
 class MoleculeTraceV060AccuracyRegressionTests(unittest.TestCase):
-    def test_engine_version_is_062(self):
+    def test_engine_version_is_065(self):
         self.assertEqual(ENGINE_VERSION, "0.6.5")
 
-    def test_application_version_is_099(self):
+    def test_application_version_is_010(self):
         app_path = Path(__file__).parent / "app.py"
         tree = ast.parse(app_path.read_text(encoding="utf-8"))
         version = next(
@@ -44,7 +44,8 @@ class MoleculeTraceV060AccuracyRegressionTests(unittest.TestCase):
             and any(isinstance(target, ast.Name) and target.id == "APP_VERSION" for target in node.targets)
             and isinstance(node.value, ast.Constant)
         )
-        self.assertEqual(version, "0.9.10")
+        expected_version = (Path(__file__).parent / "VERSION.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(version, expected_version)
 
     def test_unicode_minus_is_preserved_in_temperature_match(self):
         text = "The mixture was maintained at −30 °C."

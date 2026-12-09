@@ -83,7 +83,7 @@ class RegressionProjectTests(unittest.TestCase):
             )
 
     def test_tampered_dataset_is_rejected(self):
-        original = create_regression_project(make_prepared(), make_bundle(), app_version="0.9.9")
+        original = create_regression_project(make_prepared(), make_bundle(), app_version="0.9.10")
         tampered = io.BytesIO()
         with zipfile.ZipFile(io.BytesIO(original), "r") as source:
             with zipfile.ZipFile(tampered, "w", zipfile.ZIP_DEFLATED) as target:
@@ -93,7 +93,7 @@ class RegressionProjectTests(unittest.TestCase):
             read_regression_project(tampered.getvalue())
 
     def test_unexpected_archive_member_is_rejected(self):
-        original = create_regression_project(make_prepared(), make_bundle(), app_version="0.9.9")
+        original = create_regression_project(make_prepared(), make_bundle(), app_version="0.9.10")
         output = io.BytesIO()
         with zipfile.ZipFile(io.BytesIO(original), "r") as source:
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:

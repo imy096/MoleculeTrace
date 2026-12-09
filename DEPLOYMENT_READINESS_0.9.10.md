@@ -24,15 +24,20 @@
 - Disable random internal early-stopping splits in HistGradientBoosting estimators for clearer split separation.
 - Update application, installer, launcher, dependency metadata, guide, changelog and release asset name.
 
-## Automated verification required on the exact release commit
+## Automated verification status
 
-1. Python 3.12 full regression suite.
-2. Windows 10/11 x64 installer, full tests, and Streamlit health check.
-3. CodeQL security analysis.
-4. Dependency consistency check.
-5. Release manifest and SHA-256 checksums generated from the exact tagged source commit.
+The 0.9.10 main commit `ee47623ca8c6cb27aa17fc871b61b553584f4a77` passed:
 
-The 0.9.9 main commit passed its regression suite, Windows acceptance workflow and CodeQL. The 0.9.10 branch must pass its own checks before release.
+1. Python 3.12 full regression suite (177 tests).
+2. Windows 10/11 x64 installer and full regression suite.
+3. Streamlit startup and health endpoint (HTTP 200).
+4. CodeQL security analysis.
+5. Dependency consistency check.
+6. Release manifest, SHA-256 sidecar and Windows source ZIP generation.
+
+The Windows artifact was downloaded and independently inspected: the artifact contained the correctly named `MoleculeTrace-0.9.10-Windows-Source.zip`, the manifest and checksum sidecar. The source ZIP contained 148 members; all 146 manifest-inventoried source files matched their SHA-256 hashes, the embedded and sidecar manifests matched, and the package checksum matched the sidecar.
+
+PR #8 adds a strict automated package verifier and version-derived artifact naming to both acceptance and tagged-release workflows. Those checks must pass on the final merged commit before creating tag `v0.9.10`.
 
 ## Scientific validation requirements
 

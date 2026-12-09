@@ -2,7 +2,7 @@ name: MoleculeTrace Windows acceptance
 
 on:
   push:
-    branches: [main, release/reliability-hardening-0.9.8]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,6 +23,16 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Read release version
+        id: release
+        shell: powershell
+        run: |
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          if ($version -notmatch "^[0-9]+[.][0-9]+[.][0-9]+$") {
+            throw "VERSION.txt is not a valid semantic version: $version"
+          }
+          [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "version=$version`n", [System.Text.UTF8Encoding]::new($false))
+
       - name: Set up validated Python
         uses: actions/setup-python@v5
         with:
@@ -35,12 +45,12 @@ jobs:
 
       - name: Run the actual Windows installer
         shell: powershell
-        run: .\INSTALL_MOLECULETRACE.ps1
+        run: ./INSTALL_MOLECULETRACE.ps1
 
       - name: Start the Streamlit application and check health endpoint
         shell: powershell
         run: |
-          $python = Join-Path $env:GITHUB_WORKSPACE ".venv\Scripts\python.exe"
+          $python = Join-Path $env:GITHUB_WORKSPACE ".venv/Scripts/python.exe"
           $process = Start-Process -FilePath $python -ArgumentList @(
             "-m", "streamlit", "run", "app.py",
             "--server.headless", "true",
@@ -75,14 +85,18 @@ jobs:
 
       - name: Build release manifest, checksums and Windows source package
         shell: powershell
-        run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
+        run: .\.venv\Scripts\python.exe scripts/build_release_manifest.py
+
+      - name: Verify source package and checksums
+        shell: powershell
+        run: .\.venv\Scripts\python.exe scripts/verify_release_package.py
 
       - name: Upload Windows acceptance package
         uses: actions/upload-artifact@v4
         with:
-          name: MoleculeTrace-Windows-0.9.10
+          name: MoleculeTrace-Windows-${{ steps.release.outputs.version }}
           path: |
-            MoleculeTrace-0.9.10-Windows-Source.zip
+            MoleculeTrace-${{ steps.release.outputs.version }}-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
           if-no-files-found: error

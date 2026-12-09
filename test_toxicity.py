@@ -1,5 +1,6 @@
 import unittest
 import fitz
+import numpy as np
 
 from engine.chemistry.toxicity import (
     alert_template_csv,
@@ -17,6 +18,7 @@ from engine.chemistry.toxicity import (
     toxicity_evidence_csv,
     toxicity_evidence_from_segments,
     train_toxicity_model,
+    _study_group_keys,
 )
 from engine.reports.toxicity_pdf_report import build_external_validation_pdf_report, build_toxicity_pdf_report
 
@@ -86,10 +88,10 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("sigmoid", bundle["probability_calibration"].lower())
         self.assertTrue(all(0.0 <= value <= 1.0 for value in bundle["conformal_thresholds"].values()))
         self.assertTrue(0.0 <= bundle["conformal_metrics"]["empirical_coverage"] <= 1.0)
-        pdf_bytes = build_toxicity_pdf_report(bundle, application_version="0.9.10")
+        pdf_bytes = build_toxicity_pdf_report(bundle, application_version="0.9.11")
         self.assertTrue(pdf_bytes.startswith(b"%PDF"))
         pdf_text = "\n".join(page.get_text() for page in fitz.open(stream=pdf_bytes, filetype="pdf"))
-        self.assertIn("Application version: 0.9.10", pdf_text)
+        self.assertIn("Application version: 0.9.11", pdf_text)
         self.assertIn("Toxicity Model Evaluation", pdf_text)
         self.assertIn("Held-out test metrics", pdf_text)
         self.assertIn("Split-conformal prediction diagnostics", pdf_text)
@@ -105,6 +107,67 @@ class ToxicityResearchTests(unittest.TestCase):
         batch = predict_batch(bundle, ["CCO", "invalid-smiles"])
         self.assertTrue(batch[0]["valid"])
         self.assertFalse(batch[1]["valid"])
+
+
+    def test_study_group_keys_keep_shared_publications_and_cross_study_compounds_together(self):
+        records = [
+            {"study_ids": ["S1"], "canonical_smiles": "CCO"},
+            {"study_ids": ["S1", "S2"], "canonical_smiles": "CCN"},
+            {"study_ids": ["S2"], "canonical_smiles": "CCC"},
+            {"study_ids": ["S3"], "canonical_smiles": "CCCl"},
+        ]
+        groups = _study_group_keys(records)
+        self.assertEqual(groups[0], groups[1])
+        self.assertEqual(groups[1], groups[2])
+        self.assertNotEqual(groups[2], groups[3])
+
+    def test_study_split_rejects_missing_identifiers_and_insufficient_groups(self):
+        with self.assertRaisesRegex(ValueError, "non-empty study/publication identifier"):
+            _study_group_keys([{"study_ids": []}])
+        with self.assertRaisesRegex(ValueError, "At least four distinct"):
+            from engine.chemistry.toxicity import _make_three_way_split
+            _make_three_way_split(
+                np.asarray([0, 1] * 4, dtype=np.int8),
+                np.asarray(["S1"] * 4 + ["S2"] * 4, dtype=object),
+                "study", 0.25, 0.15, 42,
+            )
+
+    def test_study_grouped_model_training_preserves_study_components(self):
+        rows = [
+            {"smiles": smiles, "endpoint": str(index % 2), "study_id": f"STUDY-{index // 4}"}
+            for index, smiles in enumerate(SMILES)
+        ]
+        prepared = prepare_binary_dataset(
+            rows, "smiles", "endpoint", "1", "0", study_column="study_id"
+        )
+        self.assertEqual(prepared["counts"]["unique_studies"], 13)
+        bundle = train_toxicity_model(
+            prepared, endpoint_name="synthetic software test only",
+            split_strategy="study", model_type="Random Forest",
+        )
+        self.assertIn("study-linked", bundle["split_grouping_method"])
+        self.assertGreaterEqual(bundle["split_group_count"], 4)
+        train_groups = set(bundle["train_split_groups"])
+        calibration_groups = set(bundle["calibration_split_groups"])
+        test_groups = set(bundle["test_split_groups"])
+        self.assertFalse(train_groups & calibration_groups)
+        self.assertFalse(train_groups & test_groups)
+        self.assertFalse(calibration_groups & test_groups)
+
+    def test_study_split_rejects_incomplete_study_metadata(self):
+        rows = [
+            {"smiles": smiles, "endpoint": str(index % 2), "study_id": "" if index == 0 else f"STUDY-{index // 4}"}
+            for index, smiles in enumerate(SMILES)
+        ]
+        prepared = prepare_binary_dataset(
+            rows, "smiles", "endpoint", "1", "0", study_column="study_id"
+        )
+        self.assertEqual(prepared["counts"]["rows_missing_study_id"], 1)
+        with self.assertRaisesRegex(ValueError, "non-empty study ID on every retained source row"):
+            train_toxicity_model(
+                prepared, endpoint_name="synthetic software test only",
+                split_strategy="study", model_type="Random Forest",
+            )
 
     def test_random_split_and_small_class_failure(self):
         prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")

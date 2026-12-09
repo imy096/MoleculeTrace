@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Cheminformatics-RDKit-4B8B72" alt="RDKit">
 </p>
 
-# MoleculeTrace 0.9.10
+# MoleculeTrace 0.9.11
 
 MoleculeTrace is a research-support workbench for chemists, cheminformaticians, toxicologists, and experimental researchers. It brings together molecular structure analysis, source-linked scientific document extraction, endpoint-specific molecular toxicity modelling, and structured evidence reporting.
 
@@ -51,7 +51,7 @@ The current workflow includes:
 - Automatic algorithm comparison and compact hyperparameter grid search. Auto mode compares all six model families; manual mode tunes the selected family.
 - StratifiedGroupKFold cross-validation keeps Bemis–Murcko scaffold groups or Morgan similarity clusters intact; random mode uses StratifiedKFold. Similarity-cluster mode uses Morgan radius-2 Tanimoto distance and Butina clustering at 0.60 (up to 2,000 compounds).
 - Sigmoid probability calibration from out-of-fold predictions in the development training partition. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
-- Three explicit evaluation designs: Bemis–Murcko scaffold split, Morgan similarity-cluster split (Tanimoto 0.60), or random stratified split. Similarity clustering is an analogue-aware complement to scaffold splitting, not a universal independence guarantee.
+- Four explicit evaluation designs: study-level grouped split, Bemis–Murcko scaffold split, Morgan similarity-cluster split (Tanimoto 0.60), or random stratified split. Study-level mode requires a complete study/publication identifier column and conservatively links studies that share a canonical compound. Similarity clustering is an analogue-aware complement to scaffold splitting, not a universal independence guarantee.
 - Separate training, calibration, and held-out test partitions.
 - ROC-AUC, average precision and balanced accuracy for cross-validated model selection; held-out ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, MCC, Brier score and confusion-matrix reporting, with a dummy baseline.
 - Cross-validation scores are model-selection evidence, not final generalization estimates. The untouched held-out test set and independent external datasets remain essential.
@@ -183,7 +183,7 @@ The public web deployment uses Streamlit Community Cloud:
 - The app entrypoint is `app.py`.
 - GitHub Actions runs Linux regression, Windows installation/server acceptance, CodeQL security analysis, article benchmarks, and randomized document stress checks.
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.10.md](DEPLOYMENT_READINESS_0.9.10.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.9.11.md](DEPLOYMENT_READINESS_0.9.11.md). Streamlit Community Cloud has shared resource limits; large datasets and heavy concurrent use may exceed the capacity of a free demonstration deployment. It is not an always-on high-availability research service.
 
 ## Research background
 
