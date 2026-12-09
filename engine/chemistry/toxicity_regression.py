@@ -72,6 +72,8 @@ def prepare_regression_dataset(
     value_column: str,
     *,
     target_transform: str = "none",
+    minimum_compounds: int = 24,
+    minimum_scaffolds: int = 4,
 ) -> dict[str, Any]:
     """Curate one continuous endpoint; same-structure replicates are summarized by median."""
     if not rows:
@@ -133,13 +135,14 @@ def prepare_regression_dataset(
     counts["valid_unique_compounds"] = len(records)
     counts["unique_scaffolds"] = len({item["scaffold"] for item in records})
     counts["replicate_compounds"] = sum(item["replicate_count"] > 1 for item in records)
-    if len(records) < 24:
+    if len(records) < int(minimum_compounds):
         raise ValueError(
-            f"Only {len(records)} valid unique compounds remain. At least 24 are required "
-            "for a development run with separate training, calibration and test partitions."
+            f"Only {len(records)} valid unique compounds remain. At least {int(minimum_compounds)} are required."
         )
-    if len({item["scaffold"] for item in records}) < 4:
-        raise ValueError("At least four distinct scaffold groups are required for robust evaluation.")
+    if len({item["scaffold"] for item in records}) < int(minimum_scaffolds):
+        raise ValueError(
+            f"At least {int(minimum_scaffolds)} distinct scaffold groups are required."
+        )
     return {
         "records": records,
         "counts": dict(counts),
@@ -464,7 +467,9 @@ def evaluate_external_regression_dataset(
     """Evaluate on external compounds, excluding exact structures used in development."""
     prepared = prepare_regression_dataset(
         rows, smiles_column, value_column,
-        target_transform=model_bundle.get("target_transform", "none")
+        target_transform=model_bundle.get("target_transform", "none"),
+        minimum_compounds=5,
+        minimum_scaffolds=2,
     )
     development = set(model_bundle.get("development_smiles", []))
     records = [r for r in prepared["records"] if r["canonical_smiles"] not in development]
@@ -476,6 +481,8 @@ def evaluate_external_regression_dataset(
     return {
         "endpoint_name": model_bundle.get("endpoint_name"),
         "units": model_bundle.get("units"),
+        "target_transform": model_bundle.get("target_transform", "none"),
+        "metric_scale": "log10-transformed measurement" if model_bundle.get("target_transform") == "log10" else "original measurement scale",
         "data_source": str(data_source).strip(),
         "counts": {
             "input_rows": len(rows),
