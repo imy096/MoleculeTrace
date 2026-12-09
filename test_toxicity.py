@@ -1,5 +1,6 @@
 import unittest
 import fitz
+import numpy as np
 
 from engine.chemistry.toxicity import (
     alert_template_csv,
