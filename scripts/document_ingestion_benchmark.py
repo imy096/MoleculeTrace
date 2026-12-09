@@ -5,7 +5,6 @@ invoke chemistry, procedure, toxicity, or molecular-prediction modules.
 """
 from __future__ import annotations
 
-from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -296,7 +295,7 @@ def process_article(article_id: str, article: dict):
     return result
 
 
-def build_report(results):
+def build_report(results, sample):
     processed = [item for item in results if item["status"] == "passed"]
     failures = [item for item in results if item["status"] != "passed"]
     return {
@@ -313,7 +312,7 @@ def build_report(results):
         "stratum_allocation": STRATUM_ALLOCATION,
         "selected_articles": [
             {"article_id": article_id, **article}
-            for article_id, article in selected_sample
+            for article_id, article in sample
         ],
         "processed_articles": len(processed),
         "failed_articles": len(failures),
@@ -380,7 +379,6 @@ def write_report(report):
 
 
 def main():
-    global selected_sample
     selected_sample = choose_sample()
     print(f"Candidate frame: {len(ARTICLES)} open-access non-chemistry papers")
     print(f"Random sample: {len(selected_sample)} articles")
@@ -403,7 +401,7 @@ def main():
         if result["error"]:
             print(f"  ERROR: {result['error']}")
 
-    report = build_report(results)
+    report = build_report(results, selected_sample)
     json_path, markdown_path = write_report(report)
     print(f"\nJSON report: {json_path}")
     print(f"Markdown report: {markdown_path}")
