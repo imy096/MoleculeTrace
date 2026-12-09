@@ -1,5 +1,14 @@
 # MoleculeTrace Changelog
 
+## 0.9.9 — Quantitative endpoint regression and reproducible regression projects
+- Added continuous endpoint regression from researcher-supplied experimental measurements.
+- Added six regressor families, training-only cross-validated comparison, compact hyperparameter tuning, and median-baseline evaluation.
+- Added separate training, calibration and held-out test partitions, MAE/RMSE/R²/Spearman metrics, and split-conformal residual intervals where sample size permits.
+- Added numeric endpoint prediction with original-unit back-transformation for optional log10 modelling, nearest-training similarity context, and independent external regression evaluation.
+- Added integrity-checked .mtregproject archives containing curated measurements and JSON settings; restore validates and retrains without loading executable Python objects.
+- Preserved the existing original interface and binary endpoint-classification workflow.
+- Software fixtures use synthetic values only and do not establish experimental predictive validity.
+
 ## 0.9.8 — Reproducible research model projects and release hardening
 - Added a portable `.mtproject` archive containing the curated canonical dataset, endpoint provenance, and explicit training settings.
 - Added integrity-checked project restoration that revalidates the CSV and retrains the model; archives contain JSON and CSV only, not executable pickle/joblib objects.
