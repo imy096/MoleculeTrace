@@ -54,7 +54,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         destinations = [item[1] for item in nav_items]
         self.assertEqual(len(labels), len(set(labels)))
         self.assertEqual(len(destinations), len(set(destinations)))
-        self.assertEqual(set(labels), {"Workspace", "Molecular Analysis", "Document Intelligence", "Reports & Export", "About & Methods"})
+        self.assertEqual(set(labels), {"Workspace", "Molecular Analysis", "Molecular Intelligence", "Document Intelligence", "Reports & Export", "About & Methods"})
 
     def test_about_page_is_structured_and_avoids_semicolon_copy(self):
         self.assertIn("### The workbench", APP)
@@ -75,6 +75,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertNotIn("train_toxicity_model", APP)
         self.assertNotIn("Toxicity Prediction", APP)
         self.assertNotIn("Model Evaluation", APP)
+        self.assertIn("Molecular Intelligence", APP)
 
     def test_active_state_is_subtle(self):
         self.assertIn("background: #f8eadb !important;", APP)
