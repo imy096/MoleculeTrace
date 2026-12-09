@@ -410,7 +410,7 @@ def _render_regression(app_version: str) -> None:
     )
     st.download_button(
         "Download quantitative endpoint CSV template",
-        b"smiles,measurement,units,assay,study_id,source\nCCO,1.25,mg/L,assay_A,study_1,DOI_or_reference\n",
+        b"compound_id,smiles,measurement,units,assay,study_id,source,doi\n,,,,,,,\n",
         "moleculetrace_quantitative_endpoint_template.csv",
         "text/csv",
         key="mt_tox_reg_template",
