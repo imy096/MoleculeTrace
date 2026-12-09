@@ -45,7 +45,7 @@ def _training_settings(bundle: dict[str, Any]) -> dict[str, Any]:
 
 
 def _validate_settings(settings: dict[str, Any]) -> None:
-    if settings["split_strategy"] not in {"scaffold", "random"}:
+    if settings["split_strategy"] not in {"scaffold", "similarity_cluster", "random"}:
         raise ValueError("The regression project contains an unsupported evaluation split.")
     if settings["model_type"] not in _ALLOWED_MODELS:
         raise ValueError("The regression project contains an unsupported model selection setting.")
