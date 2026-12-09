@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -31,6 +32,8 @@ SUPPORTED_EXTENSIONS = [
 MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 MAX_PDF_PAGES = 2000
 MAX_IMAGE_PIXELS = 40_000_000
+# Bound the raster size created when OCR is applied to a PDF page.
+MAX_PDF_OCR_PIXELS = 40_000_000
 MAX_OFFICE_ARCHIVE_ENTRIES = 1000
 MAX_OFFICE_ARCHIVE_MEMBER_BYTES = 40 * 1024 * 1024
 MAX_OFFICE_ARCHIVE_TOTAL_BYTES = 100 * 1024 * 1024
@@ -375,19 +378,45 @@ def load_pdf_pages(
                     )
                 else:
                     try:
-                        text_page = page.get_textpage_ocr(
-                            language=ocr_languages, dpi=ocr_dpi, full=True
+                        page_width_pt = float(page.rect.width)
+                        page_height_pt = float(page.rect.height)
+                        if (
+                            not math.isfinite(page_width_pt)
+                            or not math.isfinite(page_height_pt)
+                            or page_width_pt <= 0
+                            or page_height_pt <= 0
+                        ):
+                            raise ValueError("PDF page dimensions are not finite and positive.")
+                        raster_width = math.ceil(page_width_pt * ocr_dpi / 72)
+                        raster_height = math.ceil(page_height_pt * ocr_dpi / 72)
+                        estimated_pixels = raster_width * raster_height
+                    except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+                        estimated_pixels = None
+                        warnings.append(f"ocr_skipped_invalid_page_dimensions: {exc}")
+
+                    if estimated_pixels is None:
+                        pass
+                    elif estimated_pixels > MAX_PDF_OCR_PIXELS:
+                        warnings.append(
+                            "ocr_skipped_page_pixel_limit: estimated "
+                            f"{estimated_pixels:,} pixels exceeds the "
+                            f"{MAX_PDF_OCR_PIXELS:,}-pixel OCR safety limit."
                         )
-                        ocr_text = page.get_text(
-                            "text", textpage=text_page, sort=True
-                        ) or ""
-                        if _useful_chars(ocr_text) > native_count:
-                            text, mode = ocr_text, "ocr"
-                            reading_order_method = "ocr_coordinate_order"
-                        else:
-                            warnings.append("ocr_attempted_but_did_not_improve_text")
-                    except Exception as exc:
-                        warnings.append(f"ocr_execution_failed: {exc}")
+                    else:
+                        try:
+                            text_page = page.get_textpage_ocr(
+                                language=ocr_languages, dpi=ocr_dpi, full=True
+                            )
+                            ocr_text = page.get_text(
+                                "text", textpage=text_page, sort=True
+                            ) or ""
+                            if _useful_chars(ocr_text) > native_count:
+                                text, mode = ocr_text, "ocr"
+                                reading_order_method = "ocr_coordinate_order"
+                            else:
+                                warnings.append("ocr_attempted_but_did_not_improve_text")
+                        except Exception as exc:
+                            warnings.append(f"ocr_execution_failed: {exc}")
 
             if not text.strip():
                 mode = "empty"
