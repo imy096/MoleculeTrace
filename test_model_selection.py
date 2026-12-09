@@ -32,6 +32,17 @@ class ClassifierSelectionTests(unittest.TestCase):
             self.assertEqual(len(set(y[validation])), 2)
             self.assertFalse(set(groups[train]) & set(groups[validation]))
 
+    def test_study_grouped_cv_keeps_publication_components_disjoint(self):
+        _, y, groups = self.fixture()
+        groups = np.asarray([f"study_component_{index // 2}" for index in range(len(y))], dtype=object)
+        splits, strategy, folds = _build_cv_splits(y, groups, "study", random_state=27)
+        self.assertIn("study-linked connected components", strategy)
+        self.assertEqual(folds, 3)
+        for train, validation in splits:
+            self.assertEqual(len(set(y[train])), 2)
+            self.assertEqual(len(set(y[validation])), 2)
+            self.assertFalse(set(groups[train]) & set(groups[validation]))
+
     def test_similarity_cluster_cv_keeps_groups_disjoint_and_classes_present(self):
         _, y, groups = self.fixture()
         splits, strategy, folds = _build_cv_splits(
