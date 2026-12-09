@@ -385,6 +385,7 @@ def train_regression_model(
         "units": str(units).strip(),
         "data_source": str(data_source).strip(),
         "target_transform": prepared.get("target_transform", "none"),
+        "metric_scale": "log10-transformed measurement" if prepared.get("target_transform") == "log10" else "original measurement scale",
         "smiles_column": prepared.get("smiles_column"),
         "value_column": prepared.get("value_column"),
         "split_strategy": split_strategy,
@@ -404,7 +405,13 @@ def train_regression_model(
         "train_fingerprints": training_fingerprints,
         "development_smiles": [item["canonical_smiles"] for item in records],
         "test_predictions": [
-            {"smiles": records[i]["canonical_smiles"], "observed": float(y[i]), "predicted": float(pred)}
+            {
+                "smiles": records[i]["canonical_smiles"],
+                "observed_model_scale": float(y[i]),
+                "predicted_model_scale": float(pred),
+                "observed_value": float(records[i]["raw_target"]),
+                "predicted_value": float(10 ** pred) if prepared.get("target_transform") == "log10" else float(pred),
+            }
             for i, pred in zip(test_idx, test_prediction)
         ],
         "warning": (
