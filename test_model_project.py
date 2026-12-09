@@ -46,6 +46,8 @@ def make_bundle():
         "random_state": 42,
         "positive_label": "active",
         "negative_label": "inactive",
+        "smiles_column": "smiles",
+        "label_column": "endpoint",
     }
 
 
@@ -78,6 +80,12 @@ class ModelProjectTests(unittest.TestCase):
             "Auto (compare & tune all)",
         )
         self.assertEqual(restored["training_config"]["random_state"], 42)
+        self.assertEqual(restored["prepared_dataset"]["smiles_column"], "smiles")
+        self.assertEqual(restored["prepared_dataset"]["label_column"], "endpoint")
+        self.assertEqual(
+            restored["prepared_dataset"]["counts"]["valid_unique_compounds"],
+            len(prepared["records"]),
+        )
         with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
             self.assertEqual(
                 sorted(archive.namelist()), ["dataset.csv", "project.json"]
