@@ -31,6 +31,11 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
     def test_numpy_is_declared_as_a_direct_dependency(self):
         self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
 
+    def test_plotly_is_declared_for_interactive_3d_visualization(self):
+        self.assertIn("plotly>=6.0,<7", REQUIREMENTS)
+        self.assertIn("Molecular Learning Lab", APP)
+        self.assertIn("approved_for_learning_lab", APP)
+
     def test_readme_explains_anonymous_use_and_hosted_privacy(self):
         self.assertIn("does not require researcher accounts", README)
         self.assertIn("processed by the hosting server", README)
