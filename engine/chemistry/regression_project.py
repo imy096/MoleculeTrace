@@ -182,6 +182,12 @@ def read_regression_project(data: bytes) -> dict[str, Any]:
             record["row_number"] = int(source.get("source_row") or record["row_number"])
         except (TypeError, ValueError):
             pass
+        for field in ("replicate_count", "replicate_min", "replicate_max", "replicate_sd"):
+            try:
+                if source.get(field) not in (None, ""):
+                    record[field] = int(source[field]) if field == "replicate_count" else float(source[field])
+            except (TypeError, ValueError):
+                raise ValueError(f"The saved regression project has an invalid {field} value.")
     prepared["records"].sort(key=lambda item: item["row_number"])
 
     expected_count = metadata.get("curated_compounds")
