@@ -51,10 +51,10 @@ def make_bundle():
 class RegressionProjectTests(unittest.TestCase):
     def test_project_round_trip_preserves_measurements_and_settings(self):
         prepared = make_prepared()
-        archive = create_regression_project(prepared, make_bundle(), app_version="0.9.9")
+        archive = create_regression_project(prepared, make_bundle(), app_version="0.9.10")
         restored = read_regression_project(archive)
         self.assertEqual(restored["metadata"]["format"], PROJECT_FORMAT)
-        self.assertEqual(restored["metadata"]["application_version"], "0.9.9")
+        self.assertEqual(restored["metadata"]["application_version"], "0.9.10")
         self.assertEqual(
             restored["metadata"]["dataset_sha256"],
             hashlib.sha256(regression_dataset_csv(prepared)).hexdigest(),
