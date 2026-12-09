@@ -1,5 +1,15 @@
 # MoleculeTrace Changelog
 
+## 0.9.11 — Study-level validation and research dataset quality control
+- Added a provenance and consistency audit for researcher-supplied binary and continuous endpoint datasets.
+- Added study/publication-level grouped evaluation for binary classification, keeping study-linked connected components disjoint across training, calibration, held-out test and grouped cross-validation.
+- Conservatively joins studies that share canonical compounds to prevent compound and study leakage.
+- Requires complete study identifiers for study-level splitting; no silent fallback is used.
+- Preserves study identifiers in curated exports and reproducible .mtproject archives.
+- Added tests for provenance checks, study-component grouping, grouped cross-validation, partition isolation and project round-trip.
+- Synthetic fixtures remain software tests only and do not establish real-world predictive performance.
+- Study-level splitting is currently implemented for binary classification; quantitative regression still supports scaffold, similarity-cluster and random evaluation.
+
 ## 0.9.10 — Analogue-aware validation and measurement-scale consistency
 - Added optional Morgan radius-2 Butina similarity-cluster splits at Tanimoto 0.60 for binary and quantitative endpoint workflows, with grouped cross-validation and explicit 2,000-compound memory limit.
 - Preserved Bemis–Murcko and random split options; project archives now retain the similarity-cluster split choice.
