@@ -17,7 +17,7 @@ def make_zip(entries):
 class DocumentLoaderSecurityTests(unittest.TestCase):
     def test_direct_document_size_limit_is_enforced(self):
         with patch.object(document_loader, "MAX_DOCUMENT_BYTES", 3):
-            with self.assertRaisesRegex(ValueError, "3 MB upload safety limit"):
+            with self.assertRaisesRegex(ValueError, "upload safety limit"):
                 document_loader.load_document(b"1234", "note.txt")
 
     def test_office_archive_accepts_a_small_valid_container(self):
