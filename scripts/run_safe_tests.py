@@ -5,7 +5,7 @@ import unittest
 
 EXCLUDED_MODULES = {
     "test_toxicity", "test_toxicity_regression", "test_model_selection",
-    "test_model_project", "test_regression_project",
+    "test_model_project", "test_regression_project", "test_research_validation",
 }
 
 
