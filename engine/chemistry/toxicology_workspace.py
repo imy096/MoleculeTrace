@@ -559,8 +559,18 @@ def _render_literature() -> None:
         st.warning("No supported endpoint terms or toxicity-keyword mentions were detected by the current transparent rule-based extractor.")
         return
     st.metric("Candidate evidence records", len(evidence))
-    st.dataframe(evidence, hide_index=True, use_container_width=True)
-    for index, item in enumerate(evidence[:30]):
+    compound_only = st.checkbox(
+        "Show only records with a recognized chemical-name mention",
+        value=True,
+        key="mt_tox_literature_compound_only",
+        help="The current chemical-name dictionary is curated and incomplete. This filter does not identify every molecule in a paper.",
+    )
+    visible_evidence = [item for item in evidence if item.get("candidate_compounds")] if compound_only else evidence
+    if visible_evidence:
+        st.dataframe(visible_evidence, hide_index=True, use_container_width=True)
+    else:
+        st.warning("No recognized chemical names were linked to the toxicity-related sentences. Turn off the filter to review endpoint-only evidence.")
+    for index, item in enumerate(visible_evidence[:30]):
         label = f"{item.get('endpoint')} · {item.get('source_location')}"
         with st.expander(label):
             st.write(item.get("quote", ""))
