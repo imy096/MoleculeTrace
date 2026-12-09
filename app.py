@@ -2728,6 +2728,11 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     st.write("**Nearest training similarity:**", regression_result.get("nearest_training_similarity"))
                     st.write("**Nearest training structure:**", regression_result.get("nearest_training_smiles"))
                     st.write("**Similarity screen:**", regression_result.get("similarity_screen"))
+                    st.write(
+                        "**Training-set similarity reference (5th percentile):**",
+                        regression_result.get("training_similarity_reference_p05"),
+                    )
+                    st.write("**Applicability-domain screen:**", regression_result.get("applicability_domain_screen"))
                     st.warning(regression_result.get("warning", "Research estimate only; verify the assay and data provenance."))
                     st.download_button(
                         "Download quantitative prediction (CSV)",
