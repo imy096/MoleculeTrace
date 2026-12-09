@@ -1,18 +1,15 @@
-"""Safe server-side logging for application failures shown in the public UI."""
+"""Privacy-conscious server-side logging for public application failures."""
 
 import logging
-import traceback
 
 
 _LOGGER = logging.getLogger("moleculetrace")
 
 
 def log_operation_exception(operation: str, exc: Exception) -> None:
-    """Log operation, exception type and stack only; omit exception text and input data."""
-    stack = "".join(traceback.format_tb(exc.__traceback__))
+    """Log only a fixed operation label and exception type, never exception text or input data."""
     _LOGGER.error(
-        "MoleculeTrace operation failed: %s (%s)\n%s",
+        "MoleculeTrace operation failed: %s (%s)",
         operation,
         type(exc).__name__,
-        stack.rstrip(),
     )
