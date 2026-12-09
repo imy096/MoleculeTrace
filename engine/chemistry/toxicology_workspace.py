@@ -100,14 +100,15 @@ def _show_audit(
     key_prefix: str,
 ) -> dict[str, Any]:
     st.markdown("#### Dataset provenance and quality audit")
+    headers = list(rows[0].keys())
     a, b, c = st.columns(3)
     with a:
-        study = _optional_column(rows[0].keys().__iter__().__class__ and list(rows[0].keys()), "Study / publication ID", f"{key_prefix}_study")
+        study = _optional_column(headers, "Study / publication ID", f"{key_prefix}_study")
     with b:
-        assay = _optional_column(list(rows[0].keys()), "Assay / protocol ID", f"{key_prefix}_assay")
+        assay = _optional_column(headers, "Assay / protocol ID", f"{key_prefix}_assay")
     with c:
-        unit = _optional_column(list(rows[0].keys()), "Measurement unit", f"{key_prefix}_unit") if endpoint_type == "continuous" else None
-    source = _optional_column(list(rows[0].keys()), "Dataset / DOI source", f"{key_prefix}_source")
+        unit = _optional_column(headers, "Measurement unit", f"{key_prefix}_unit") if endpoint_type == "continuous" else None
+    source = _optional_column(headers, "Dataset / DOI source", f"{key_prefix}_source")
     audit = audit_research_dataset(
         rows,
         smiles_column,
@@ -140,7 +141,7 @@ def _show_audit(
     }
 
 
-def _render_binary() -> None:
+def _render_binary(app_version: str) -> None:
     st.markdown("### Binary endpoint QSAR")
     st.write(
         "Train a classifier for one clearly defined, experimentally labelled toxicology endpoint. "
@@ -299,7 +300,7 @@ def _render_binary() -> None:
             key="mt_tox_binary_curated_export",
         )
         try:
-            project_bytes = create_model_project(prepared, bundle, app_version="0.11.0")
+            project_bytes = create_model_project(prepared, bundle, app_version=app_version)
             st.download_button(
                 "Save reproducible QSAR project",
                 project_bytes,
@@ -311,7 +312,7 @@ def _render_binary() -> None:
             st.warning(f"Project archive could not be created: {exc}")
     st.download_button(
         "Download model evaluation PDF",
-        build_toxicity_pdf_report(bundle, application_version="0.11.0"),
+        build_toxicity_pdf_report(bundle, application_version=app_version),
         "moleculetrace_binary_qsar_evaluation.pdf",
         "application/pdf",
         key="mt_tox_binary_pdf",
@@ -389,10 +390,10 @@ def _render_binary() -> None:
             _metrics(external.get("metrics", {}), [("ROC-AUC", "roc_auc"), ("Balanced accuracy", "balanced_accuracy"), ("Average precision", "average_precision"), ("F1", "f1")])
             st.dataframe(external.get("results", []), hide_index=True, use_container_width=True)
             st.download_button("Download external validation CSV", external_validation_csv(external), "moleculetrace_external_validation.csv", "text/csv", key="mt_tox_external_export")
-            st.download_button("Download external validation PDF", build_external_validation_pdf_report(external, application_version="0.11.0"), "moleculetrace_external_validation.pdf", "application/pdf", key="mt_tox_external_pdf")
+            st.download_button("Download external validation PDF", build_external_validation_pdf_report(external, application_version=app_version), "moleculetrace_external_validation.pdf", "application/pdf", key="mt_tox_external_pdf")
 
 
-def _render_regression() -> None:
+def _render_regression(app_version: str) -> None:
     st.markdown("### Quantitative endpoint QSAR")
     st.write(
         "Train a separate regression model for one harmonized numeric endpoint and assay. "
@@ -487,7 +488,7 @@ def _render_regression() -> None:
     if prepared:
         st.download_button("Download curated numeric dataset", regression_dataset_csv(prepared), "moleculetrace_curated_numeric_endpoint.csv", "text/csv", key="mt_tox_reg_curated_export")
         try:
-            project_bytes = create_regression_project(prepared, bundle, app_version="0.11.0")
+            project_bytes = create_regression_project(prepared, bundle, app_version=app_version)
             st.download_button("Save reproducible regression project", project_bytes, "moleculetrace_quantitative_qsar.mtregproject", "application/zip", key="mt_tox_reg_project_export")
         except Exception as exc:
             st.warning(f"Regression project archive could not be created: {exc}")
@@ -615,9 +616,9 @@ def render_toxicology_workspace(app_version: str) -> None:
     )
     tabs = st.tabs(["Binary QSAR", "Quantitative QSAR", "Literature evidence", "Structural alerts"])
     with tabs[0]:
-        _render_binary()
+        _render_binary(app_version)
     with tabs[1]:
-        _render_regression()
+        _render_regression(app_version)
     with tabs[2]:
         _render_literature()
     with tabs[3]:
