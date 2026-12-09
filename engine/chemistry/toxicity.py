@@ -193,6 +193,8 @@ def prepare_binary_dataset(
         else:
             counts["unmapped_labels"] += 1
             continue
+        if study_column and not str(row.get(study_column, "") or "").strip():
+            counts["rows_missing_study_id"] += 1
         parsed.append({
             "row_number": row_number,
             "original_smiles": smiles,
@@ -601,6 +603,8 @@ def train_toxicity_model(
     elif split_strategy == "study":
         if not prepared.get("study_column"):
             raise ValueError("Select a study/publication identifier column to use study-level splitting.")
+        if prepared.get("counts", {}).get("rows_missing_study_id", 0):
+            raise ValueError("Study-level splitting requires a non-empty study ID on every retained source row. Fill missing study identifiers or choose another split.")
         split_groups = _study_group_keys(records)
     elif split_strategy in {"scaffold", "random_stratified"}:
         split_groups = scaffold_groups
