@@ -604,9 +604,7 @@ st.markdown(
     }
 
     .st-key-mt-topnav-analyze button,
-    .st-key-mt-topnav-toxicity button,
     .st-key-mt-topnav-literature button,
-    .st-key-mt-topnav-evaluate button {
         min-height: 40px !important;
         height: 40px !important;
         padding: .35rem .6rem !important;
@@ -622,9 +620,7 @@ st.markdown(
         transition: background .14s ease, border-color .14s ease, color .14s ease !important;
     }
     .st-key-mt-topnav-analyze button:hover,
-    .st-key-mt-topnav-toxicity button:hover,
     .st-key-mt-topnav-literature button:hover,
-    .st-key-mt-topnav-evaluate button:hover {
         background: #f3eee5 !important;
         border-color: #e3d5c4 !important;
         color: #173b5d !important;
@@ -632,9 +628,7 @@ st.markdown(
         box-shadow: none !important;
     }
     .st-key-mt-topnav-analyze button[kind="primary"],
-    .st-key-mt-topnav-toxicity button[kind="primary"],
     .st-key-mt-topnav-literature button[kind="primary"],
-    .st-key-mt-topnav-evaluate button[kind="primary"] {
         background: #f8eadb !important;
         border: 1px solid #e6c8ad !important;
         color: #173b5d !important;
@@ -642,23 +636,17 @@ st.markdown(
         font-weight: 650 !important;
     }
     .st-key-mt-topnav-analyze button span[class*="material-symbols"],
-    .st-key-mt-topnav-toxicity button span[class*="material-symbols"],
     .st-key-mt-topnav-literature button span[class*="material-symbols"],
-    .st-key-mt-topnav-evaluate button span[class*="material-symbols"] {
         font-size: 1rem !important;
         color: #6a8290 !important;
     }
     .st-key-mt-topnav-analyze button[kind="primary"] span[class*="material-symbols"],
-    .st-key-mt-topnav-toxicity button[kind="primary"] span[class*="material-symbols"],
     .st-key-mt-topnav-literature button[kind="primary"] span[class*="material-symbols"],
-    .st-key-mt-topnav-evaluate button[kind="primary"] span[class*="material-symbols"] {
         color: #d76b35 !important;
     }
     @media (max-width: 1050px) {
         .st-key-mt-topnav-analyze button,
-        .st-key-mt-topnav-toxicity button,
         .st-key-mt-topnav-literature button,
-        .st-key-mt-topnav-evaluate button {
             min-height: 38px !important;
             height: 38px !important;
             font-size: .82rem !important;
