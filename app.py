@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import logging
 import json
 import math
 from collections import Counter
@@ -34,6 +35,7 @@ from engine.extraction.document_loader import (
     get_ocr_status,
     load_document,
 )
+from engine.ui_errors import log_operation_exception
 from engine.session import (
     SESSION_SCHEMA_VERSION,
     backfill_missing_structured_experiments,
@@ -1037,7 +1039,8 @@ elif active_view == "Molecular Analyzer":
                             st.markdown(f"**{trace_step[1]}**")
                             st.caption(trace_step[2])
             except Exception as exc:
-                st.error(f"Molecular analysis error: {exc}")
+                log_operation_exception("molecular analysis", exc)
+                st.error("Molecular analysis could not be completed. Check the input format and try again.")
 
     st.markdown('<div class="mt-section-label">WORKSPACE NOTE</div>', unsafe_allow_html=True)
     st.caption(
@@ -1614,9 +1617,8 @@ elif active_view == "Document Intelligence":
             )
 
         except Exception as exc:
-            st.error(f"Document processing error: {exc}")
-            with st.expander("Technical details for troubleshooting"):
-                st.exception(exc)
+            log_operation_exception("document processing", exc)
+            st.error("Document processing could not be completed. Check that the file is supported and try again. If the problem continues, contact the app maintainer.")
 
 
 
@@ -1729,7 +1731,8 @@ elif active_view == "Reports & Export":
                         key="mt_export_document_csv_v096",
                     )
             except Exception as report_exc:
-                st.error(f"Document report generation failed: {report_exc}")
+                log_operation_exception("document report generation", report_exc)
+                st.error("The document report could not be generated. Please try the export again.")
         else:
             st.warning(
                 "PDF reporting is unavailable in this environment. Install ReportLab to enable PDF exports."
@@ -1788,7 +1791,8 @@ elif active_view == "Reports & Export":
                         key="mt_export_model_pdf_v096",
                     )
                 except Exception as model_pdf_exc:
-                    st.error(f"Model report generation failed: {model_pdf_exc}")
+                    log_operation_exception("model report generation", model_pdf_exc)
+                    st.error("The model report could not be generated. Please try the export again.")
         if prepared_dataset:
             st.download_button(
                 "Download curated endpoint dataset (CSV)",
@@ -1858,7 +1862,8 @@ elif active_view == "Reports & Export":
                         key="mt_export_external_pdf_v096",
                     )
                 except Exception as external_pdf_exc:
-                    st.error(f"External report generation failed: {external_pdf_exc}")
+                    log_operation_exception("external report generation", external_pdf_exc)
+                    st.error("The external-validation report could not be generated. Please try the export again.")
 
     if not has_output:
         st.info(
@@ -2052,9 +2057,11 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             clear_model_dependent_session_results(st.session_state)
                             st.success("Model training and held-out evaluation completed.")
                         except Exception as training_exc:
-                            st.error(f"Dataset preparation or model training failed: {training_exc}")
+                            log_operation_exception("dataset preparation or model training", training_exc)
+                            st.error("Dataset preparation or model training could not be completed. Check the dataset columns and label settings.")
             except Exception as dataset_exc:
-                st.error(f"Could not read the dataset: {dataset_exc}")
+                log_operation_exception("dataset import", dataset_exc)
+                st.error("The dataset could not be read. Check that the file is a supported CSV.")
 
 
     elif active_view == "Toxicity Prediction":
@@ -2278,7 +2285,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                         mime="application/pdf",
                     )
                 except Exception as toxicity_pdf_exc:
-                    st.error(f"Toxicity PDF report generation failed: {toxicity_pdf_exc}")
+                    log_operation_exception("toxicity research report generation", toxicity_pdf_exc)
+                    st.error("The research report could not be generated. Please try the export again.")
         else:
             st.info("No model is trained in this session. Open Datasets to upload a labelled CSV and train an endpoint-specific model. No pre-trained toxicity model is bundled.")
 
@@ -2316,7 +2324,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                     )
                     st.session_state["moleculetrace_toxicity_last_prediction_v090"] = result
                 except Exception as prediction_exc:
-                    st.error(f"Prediction failed: {prediction_exc}")
+                    log_operation_exception("single-compound screening", prediction_exc)
+                    st.error("The requested screening could not be completed. Check the input structure and try again.")
             result = st.session_state.get("moleculetrace_toxicity_last_prediction_v090")
             if result:
                 if not result.get("valid"):
@@ -2404,7 +2413,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             )
                         st.session_state["moleculetrace_toxicity_batch_results_v090"] = batch_results
                 except Exception as batch_exc:
-                    st.error(f"Batch file could not be processed: {batch_exc}")
+                    log_operation_exception("batch screening file import", batch_exc)
+                    st.error("The batch file could not be processed. Check its format and required columns.")
             batch_results = st.session_state.get("moleculetrace_toxicity_batch_results_v090")
             if batch_results:
                 st.dataframe(batch_results, hide_index=True, use_container_width=True)
@@ -2567,7 +2577,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                 st.session_state["moleculetrace_external_validation_result_v091"] = external_result
                                 st.success("External validation completed. Review dataset overlap and assay comparability before interpreting the metrics.")
                             except Exception as external_exc:
-                                st.error(f"External validation failed: {external_exc}")
+                                log_operation_exception("external dataset evaluation", external_exc)
+                                st.error("External evaluation could not be completed. Check the endpoint and input columns.")
 
                     external_result = st.session_state.get("moleculetrace_external_validation_result_v091")
                     if external_result:
@@ -2654,9 +2665,11 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                     mime="application/pdf",
                                 )
                             except Exception as external_pdf_exc:
-                                st.error(f"External-validation PDF report generation failed: {external_pdf_exc}")
+                                log_operation_exception("external-validation report generation", external_pdf_exc)
+                                st.error("The external-validation report could not be generated. Please try the export again.")
                 except Exception as external_upload_exc:
-                    st.error(f"Could not read the external-validation CSV: {external_upload_exc}")
+                    log_operation_exception("external dataset import", external_upload_exc)
+                    st.error("The external-validation dataset could not be read. Check that it is a supported CSV.")
         else:
             st.caption("Train an endpoint-specific model in Datasets before running independent external validation.")
 
@@ -2685,7 +2698,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                 alert_results = evaluate_smarts_alerts(alert_query_smiles, alert_rows)
                 st.session_state["moleculetrace_toxicity_alert_results_v090"] = alert_results
             except Exception as alert_exc:
-                st.error(f"Structural alert screening failed: {alert_exc}")
+                log_operation_exception("structural-alert screening", alert_exc)
+                st.error("The screening could not be completed. Check the input format and try again.")
         alert_results = st.session_state.get("moleculetrace_toxicity_alert_results_v090")
         if alert_results is not None:
             if alert_results:
