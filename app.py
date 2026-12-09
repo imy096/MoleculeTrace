@@ -1368,7 +1368,7 @@ elif active_view == "Document Intelligence":
                     mime="text/csv",
                     key="mt_document_toxicity_evidence_export",
                 )
-                st.caption("Automated candidates only. The extractor does not verify compound identity, assay interpretation, or whether a reported value indicates toxicity.")
+                st.caption("Candidate chemical names are recognized only from a curated alias list and the same sentence as the toxicity-related mention. This is not full chemical named-entity recognition, confirmed compound-to-assay linkage, or a toxicity determination.")
             else:
                 st.caption("No supported endpoint terms or toxicity-keyword mentions were detected in the extracted text.")
 
