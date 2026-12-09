@@ -34,7 +34,7 @@ from engine.extraction.procedure_extractor import ENGINE_VERSION, extract_proced
 
 SEED = int(os.environ.get("MOLECULETRACE_BENCHMARK_SEED", "20261208"))
 MAX_PDF_BYTES = 45 * 1024 * 1024
-MIN_SUCCESSFUL_ARTICLES = 8
+MIN_SUCCESSFUL_ARTICLES = 10
 OUTPUT_DIR = Path("article_benchmark_output")
 
 ARTICLES = {
@@ -86,17 +86,17 @@ ARTICLES = {
         "doi": "10.3389/fenvs.2024.1329517",
         "url": "https://www.frontiersin.org/journals/environmental-science/articles/10.3389/fenvs.2024.1329517/pdf",
     },
-    "pnas_pmc11406280": {
-        "stratum": "PMC",
+    "pnas_2318296121": {
+        "stratum": "PNAS",
         "title": "Deep learning models map rapid plant species changes from citizen science and remote sensing data",
         "doi": "10.1073/pnas.2318296121",
-        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11406280/pdf/",
+        "url": "https://www.pnas.org/doi/pdf/10.1073/pnas.2318296121",
     },
-    "sensors_pmc10933803": {
-        "stratum": "PMC",
+    "mdpi_s24051587": {
+        "stratum": "MDPI",
         "title": "Automated Mapping of Land Cover Type within International Heterogeneous Landscapes Using Sentinel-2 Imagery with Ancillary Geospatial Data",
         "doi": "10.3390/s24051587",
-        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10933803/pdf/",
+        "url": "https://www.mdpi.com/1424-8220/24/5/1587/pdf",
     },
     "springer_pfg_00299_7": {
         "stratum": "Springer",
@@ -127,7 +127,8 @@ ARTICLES = {
 STRATUM_ALLOCATION = {
     "PLOS": 3,
     "Frontiers": 2,
-    "PMC": 2,
+    "PNAS": 1,
+    "MDPI": 1,
     "Springer": 2,
     "Nature": 1,
 }
@@ -161,6 +162,8 @@ def download_pdf(url):
         headers["Referer"] = "https://pmc.ncbi.nlm.nih.gov/"
     elif "link.springer.com" in url:
         headers["Referer"] = "https://link.springer.com/"
+    elif "pnas.org" in url:
+        headers["Referer"] = "https://www.pnas.org/"
     elif "mdpi.com" in url:
         headers["Referer"] = url.rsplit("/pdf", 1)[0]
 
