@@ -120,7 +120,7 @@ jobs:
         run: python -m compileall -q engine/extraction/document_loader.py scripts/document_ingestion_benchmark.py
 
       - name: Run loader safety and benchmark unit tests
-        run: python -m unittest test_document_loader_security.py test_document_ingestion_benchmark.py -v
+        run: python -m unittest test_document_loader_security.py test_document_loader_xlsx.py test_document_ingestion_benchmark.py -v
 
       - name: Run randomized 20-paper loader-only benchmark
         run: python -m scripts.document_ingestion_benchmark
