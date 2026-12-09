@@ -28,74 +28,7 @@ jobs:
         shell: powershell
         run: |
           $version = (Get-Content VERSION.txt -Raw).Trim()
-          if ($version -notmatch '^\d+\.\d+\.\d+
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install Tesseract OCR
-        shell: powershell
-        run: choco install tesseract --yes --no-progress
-
-      - name: Run the actual Windows installer
-        shell: powershell
-        run: .\INSTALL_MOLECULETRACE.ps1
-
-      - name: Start the Streamlit application and check health endpoint
-        shell: powershell
-        run: |
-          $python = Join-Path $env:GITHUB_WORKSPACE ".venv\Scripts\python.exe"
-          $process = Start-Process -FilePath $python -ArgumentList @(
-            "-m", "streamlit", "run", "app.py",
-            "--server.headless", "true",
-            "--server.address", "127.0.0.1",
-            "--server.port", "8501"
-          ) -PassThru -WindowStyle Hidden
-          try {
-            $ready = $false
-            for ($i = 0; $i -lt 45; $i++) {
-              Start-Sleep -Seconds 2
-              try {
-                $response = Invoke-WebRequest -Uri "http://127.0.0.1:8501/_stcore/health" -UseBasicParsing -TimeoutSec 3
-                if ($response.StatusCode -eq 200) {
-                  $ready = $true
-                  break
-                }
-              } catch {
-                if ($process.HasExited) {
-                  throw "Streamlit exited before the health endpoint became available."
-                }
-              }
-            }
-            if (-not $ready) {
-              throw "Streamlit did not become healthy within 90 seconds."
-            }
-            Write-Host "Streamlit health endpoint returned HTTP 200."
-          } finally {
-            if (-not $process.HasExited) {
-              Stop-Process -Id $process.Id -Force
-            }
-          }
-
-      - name: Build release manifest, checksums and Windows source package
-        shell: powershell
-        run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
-
-      - name: Verify source package and checksums
-        shell: powershell
-        run: .\.venv\Scripts\python.exe scripts\verify_release_package.py
-
-      - name: Upload Windows acceptance package
-        uses: actions/upload-artifact@v4
-        with:
-          name: MoleculeTrace-Windows-${{ steps.release.outputs.version }}
-          path: |
-            MoleculeTrace-${{ steps.release.outputs.version }}-Windows-Source.zip
-            RELEASE_MANIFEST.json
-            SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-) {
+          if ($version -notmatch "^[0-9]+\\.[0-9]+\\.[0-9]+$") {
             throw "VERSION.txt is not a valid semantic version: $version"
           }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
@@ -112,12 +45,12 @@ jobs:
 
       - name: Run the actual Windows installer
         shell: powershell
-        run: .\INSTALL_MOLECULETRACE.ps1
+        run: .\\INSTALL_MOLECULETRACE.ps1
 
       - name: Start the Streamlit application and check health endpoint
         shell: powershell
         run: |
-          $python = Join-Path $env:GITHUB_WORKSPACE ".venv\Scripts\python.exe"
+          $python = Join-Path $env:GITHUB_WORKSPACE ".venv\\Scripts\\python.exe"
           $process = Start-Process -FilePath $python -ArgumentList @(
             "-m", "streamlit", "run", "app.py",
             "--server.headless", "true",
@@ -152,14 +85,18 @@ jobs:
 
       - name: Build release manifest, checksums and Windows source package
         shell: powershell
-        run: .\.venv\Scripts\python.exe scripts\build_release_manifest.py
+        run: .\\.venv\\Scripts\\python.exe scripts\\build_release_manifest.py
+
+      - name: Verify source package and checksums
+        shell: powershell
+        run: .\\.venv\\Scripts\\python.exe scripts\\verify_release_package.py
 
       - name: Upload Windows acceptance package
         uses: actions/upload-artifact@v4
         with:
-          name: MoleculeTrace-Windows-0.9.8
+          name: MoleculeTrace-Windows-${{ steps.release.outputs.version }}
           path: |
-            MoleculeTrace-0.9.8-Windows-Source.zip
+            MoleculeTrace-${{ steps.release.outputs.version }}-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
           if-no-files-found: error
