@@ -106,7 +106,7 @@ jobs:
         with:
           name: MoleculeTrace-Release-Assets
           path: |
-            MoleculeTrace-0.9.8-Windows-Source.zip
+            MoleculeTrace-*-Windows-Source.zip
             RELEASE_MANIFEST.json
             SHA256SUMS.txt
           if-no-files-found: error
@@ -129,7 +129,7 @@ jobs:
 
   publish:
     name: Publish versioned GitHub release
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
