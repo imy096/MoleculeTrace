@@ -53,7 +53,7 @@ Use the separate **Quantitative endpoint regression** expander in Datasets when 
 
 The regression workflow:
 - Rejects invalid SMILES, missing/non-numeric values, non-finite values and non-positive values when log10 transformation is selected.
-- Canonicalizes structures and collapses repeated measurements for the same canonical structure using the median. Replicate count, range and standard deviation are retained in the curated export.
+- Canonicalizes structures and collapses repeated measurements for the same canonical structure using the median in original measurement units; the optional log10 transform is applied to that median. Replicate count, range and standard deviation are retained in the curated export. The CSV also stores `model_scale_target` so the exact transformed target can be validated and restored.
 - Supports the optional log10 transform for positive measurements. The app does not infer or convert units. Metrics are calculated on the modelled scale; predictions and intervals are back-transformed to the original measurement scale when log10 is selected.
 - Compares six regressor families: Random Forest, Extra Trees, Gradient Boosting, HistGradientBoosting, Support Vector Regression and Elastic Net.
 - Tunes compact, predeclared parameter grids using only the development training partition. Auto mode selects by mean cross-validated MAE.
