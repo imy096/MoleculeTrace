@@ -581,7 +581,9 @@ def regression_dataset_csv(prepared: dict[str, Any]) -> bytes:
 def regression_prediction_csv(results: list[dict[str, Any]]) -> bytes:
     fields = [
         "input_smiles", "canonical_smiles", "predicted_value", "units",
-        "interval_lower", "interval_upper", "nearest_training_similarity", "similarity_screen", "warning",
+        "interval_lower", "interval_upper", "nearest_training_similarity",
+        "training_similarity_reference_p05", "applicability_domain_screen",
+        "similarity_screen", "warning",
     ]
     output = io.StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
