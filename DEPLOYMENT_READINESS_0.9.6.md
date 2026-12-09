@@ -39,7 +39,7 @@ The intended hosted release is a **public anonymous research tool**. Researchers
 | Persistent database | None |
 | Secrets | None required by the current application |
 
-## Latest automated validation on the hardening branch
+## Last fully completed automated validation before the latest XLSX/OCR refinements
 
 The GitHub Actions run for commit `988c10502f62e17ef37156cceed2675a549ad659` completed successfully:
 
