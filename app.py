@@ -29,13 +29,11 @@ from engine.extraction.procedure_extractor import (
 # PDF reporting is optional at import time so the rest of the application can
 # still open if ReportLab has not yet been installed in an existing environment.
 try:
-    from engine.reports import build_evidence_csv, build_external_validation_pdf_report, build_pdf_report, build_toxicity_pdf_report
+    from engine.reports import build_evidence_csv, build_pdf_report
     PDF_REPORT_IMPORT_ERROR = None
 except Exception as _pdf_import_exc:  # pragma: no cover - depends on local installation
     build_evidence_csv = None
     build_pdf_report = None
-    build_toxicity_pdf_report = None
-    build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
 APP_VERSION = "0.9.12"
