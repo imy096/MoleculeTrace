@@ -58,7 +58,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.6"
+APP_VERSION = "0.9.7"
 
 
 st.set_page_config(
@@ -2002,7 +2002,19 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                                 placeholder="e.g. Zenodo DOI: 10.5281/zenodo.18937797",
                             )
                         with form_col2:
-                            model_type = st.selectbox("Model", ["Random Forest", "Extra Trees"])
+                            model_type = st.selectbox(
+                                "Model selection",
+                                [
+                                    "Auto (compare & tune all)",
+                                    "Random Forest",
+                                    "Extra Trees",
+                                    "Logistic Regression",
+                                    "Support Vector Machine",
+                                    "HistGradientBoosting",
+                                    "Gradient Boosting",
+                                ],
+                                help="Auto compares six classifier families using training-only cross-validation, tunes each candidate, and selects by mean ROC-AUC. The held-out test set remains untouched.",
+                            )
                             split_strategy_label = st.selectbox(
                                 "Evaluation split",
                                 ["Bemis–Murcko scaffold split", "Random stratified split"],
@@ -2021,7 +2033,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
 
                     if train_model_button:
                         try:
-                            with st.spinner("Standardizing structures, checking labels and training the model..."):
+                            with st.spinner("Standardizing structures, comparing algorithms, tuning parameters and calibrating the selected model..."):
                                 dataset_rows = parse_csv_bytes(
                                     dataset_bytes,
                                     selected_columns={smiles_column, label_column},
@@ -2048,7 +2060,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             st.session_state["moleculetrace_toxicity_model_v090"] = model_bundle
                             st.session_state["moleculetrace_toxicity_prepared_v090"] = prepared_dataset
                             clear_model_dependent_session_results(st.session_state)
-                            st.success("Model training and held-out evaluation completed.")
+                            st.success(f"Training and held-out evaluation completed. Selected algorithm: {model_bundle['model_type']}.")
                         except Exception as training_exc:
                             st.error(f"Dataset preparation or model training failed: {training_exc}")
             except Exception as dataset_exc:
@@ -2148,6 +2160,41 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
 
             metrics = model_bundle["metrics"]
             baseline = model_bundle["baseline_metrics"]
+            selection = model_bundle.get("model_selection") or {}
+            if selection.get("candidate_results"):
+                st.markdown("**Cross-validated algorithm comparison and hyperparameter tuning**")
+                st.caption(
+                    f"Selection used {selection.get('cv_folds')} folds of "
+                    f"{selection.get('cv_strategy')} on the development training partition only. "
+                    "The calibration and held-out test partitions were excluded."
+                )
+                st.dataframe(
+                    [
+                        {
+                            "Algorithm": item["model"],
+                            "CV ROC-AUC (mean)": round(item["cv_roc_auc_mean"], 4),
+                            "CV ROC-AUC (SD)": round(item["cv_roc_auc_std"], 4),
+                            "CV balanced accuracy": round(item["cv_balanced_accuracy_mean"], 4),
+                            "CV average precision": round(item["cv_average_precision_mean"], 4),
+                            "Selected": item["model"] == selection.get("selected_model"),
+                            "Best parameters": item["best_params"],
+                        }
+                        for item in selection["candidate_results"]
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+                if selection.get("failed_candidates"):
+                    st.warning(
+                        "Some candidate algorithms could not be fitted: "
+                        + "; ".join(
+                            f"{item['model']}: {item['reason']}"
+                            for item in selection["failed_candidates"]
+                        )
+                    )
+                st.caption(selection.get("interpretation_note", ""))
+                st.caption("Probability calibration: " + model_bundle.get("probability_calibration", "Not recorded."))
+
             metric_columns = st.columns(4)
             metric_columns[0].metric("ROC-AUC", f"{metrics['roc_auc']:.3f}" if metrics["roc_auc"] is not None else "N/A")
             metric_columns[1].metric("Balanced accuracy", f"{metrics['balanced_accuracy']:.3f}")
@@ -2249,7 +2296,8 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             report_payload = {
                 key: model_bundle[key]
                 for key in [
-                    "model_type", "endpoint_name", "endpoint_definition", "data_source",
+                    "model_type", "requested_model_type", "model_selection", "probability_calibration",
+                    "endpoint_name", "endpoint_definition", "data_source",
                     "model_parameters", "positive_label", "negative_label", "smiles_column", "label_column",
                     "split_strategy", "test_size_requested", "calibration_size_requested", "calibration_size",
                     "calibration_class_counts", "conformal_alpha", "conformal_thresholds", "conformal_metrics",
@@ -2267,7 +2315,7 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
             )
             if build_toxicity_pdf_report is not None:
                 try:
-                    toxicity_pdf = build_toxicity_pdf_report(model_bundle)
+                    toxicity_pdf = build_toxicity_pdf_report(model_bundle, application_version=APP_VERSION)
                     st.download_button(
                         "📄 Download toxicity model evaluation report (PDF)",
                         data=toxicity_pdf,

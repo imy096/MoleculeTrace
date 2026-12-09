@@ -20,8 +20,8 @@ from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
 
 try:
+    from engine.chemistry.model_selection import select_classifier
     from sklearn.dummy import DummyClassifier
-    from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
     from sklearn.metrics import (
         accuracy_score,
         average_precision_score,
@@ -489,28 +489,16 @@ def train_toxicity_model(
         y, groups, split_strategy, test_size, calibration_size, random_state
     )
 
-    if model_type == "Random Forest":
-        model = RandomForestClassifier(
-            n_estimators=350,
-            max_features="sqrt",
-            min_samples_leaf=1,
-            class_weight="balanced_subsample",
-            random_state=random_state,
-            n_jobs=-1,
-        )
-    elif model_type == "Extra Trees":
-        model = ExtraTreesClassifier(
-            n_estimators=350,
-            max_features="sqrt",
-            min_samples_leaf=1,
-            class_weight="balanced",
-            random_state=random_state,
-            n_jobs=-1,
-        )
-    else:
-        raise ValueError("Model type must be 'Random Forest' or 'Extra Trees'.")
-
-    model.fit(X[train_idx], y[train_idx])
+    requested_model_type = model_type
+    model, base_estimator, model_selection = select_classifier(
+        requested_model_type,
+        X[train_idx],
+        y[train_idx],
+        groups=(groups[train_idx] if split_strategy == "scaffold" else None),
+        split_strategy=split_strategy,
+        random_state=random_state,
+    )
+    model_type = model_selection["selected_model"]
     positive_index = list(model.classes_).index(1)
     test_probability_matrix = model.predict_proba(X[test_idx])
     test_probabilities = test_probability_matrix[:, positive_index]
@@ -531,7 +519,7 @@ def train_toxicity_model(
 
     # Model-agnostic permutation drops for a compact set of training-selected
     # candidate features. This is global test-set evidence, not causal attribution.
-    importances = getattr(model, "feature_importances_", np.zeros(X.shape[1]))
+    importances = getattr(base_estimator, "feature_importances_", np.zeros(X.shape[1]))
     candidate_indices = np.argsort(importances)[::-1][: min(30, len(importances))]
     baseline_score = balanced_accuracy_score(y[test_idx], model.predict(X[test_idx]))
     rng = np.random.default_rng(random_state)
@@ -560,14 +548,12 @@ def train_toxicity_model(
 
     return {
         "model": model,
+        "base_estimator": base_estimator,
         "model_type": model_type,
-        "model_parameters": {
-            "n_estimators": 350,
-            "max_features": "sqrt",
-            "min_samples_leaf": 1,
-            "class_weight": "balanced_subsample" if model_type == "Random Forest" else "balanced",
-            "random_state": int(random_state),
-        },
+        "requested_model_type": requested_model_type,
+        "model_parameters": dict(model_selection["best_params"]),
+        "model_selection": model_selection,
+        "probability_calibration": model_selection["probability_calibration"],
         "endpoint_name": endpoint_name.strip() or "Unspecified endpoint",
         "endpoint_definition": endpoint_definition.strip(),
         "data_source": data_source.strip(),
@@ -586,9 +572,10 @@ def train_toxicity_model(
         "baseline_metrics": baseline_metrics,
         "feature_importance": permutation_rows[:15],
         "feature_method_note": (
-            "Permutation drops were calculated on held-out test data for the 30 features "
-            "first selected by training-set tree importance. They are global model-behaviour "
-            "summaries, not causal explanations."
+            "Permutation drops were calculated on held-out test data for a compact feature set. "
+            "For tree estimators, candidate features are ranked by training-set impurity importance; "
+            "for non-tree estimators, the available feature slots are used. These are global model-"
+            "behaviour summaries, not causal explanations."
         ),
         "dataset_counts": prepared["counts"],
         "train_size": int(len(train_idx)),
@@ -862,11 +849,15 @@ def predict_smiles(
         1: model_bundle.get("positive_label", "Positive endpoint"),
     }
     tree_scores = []
-    for estimator in getattr(model, "estimators_", []):
+    base_estimator = model_bundle.get("base_estimator", model)
+    if hasattr(base_estimator, "named_steps"):
+        base_estimator = base_estimator.named_steps.get("classifier", base_estimator)
+    for estimator in np.asarray(getattr(base_estimator, "estimators_", []), dtype=object).ravel():
+        if not hasattr(estimator, "predict_proba") or not hasattr(estimator, "classes_"):
+            continue
         classes = list(estimator.classes_)
-        tree_scores.append(
-            float(estimator.predict_proba(X)[0, classes.index(1)]) if 1 in classes else 0.0
-        )
+        if 1 in classes:
+            tree_scores.append(float(estimator.predict_proba(X)[0, classes.index(1)]))
     disagreement = float(np.std(tree_scores)) if tree_scores else None
 
     query_fp = _MORGAN.GetFingerprint(molecule)
@@ -892,6 +883,7 @@ def predict_smiles(
         "input_smiles": smiles,
         "canonical_smiles": canonical,
         "model_score_positive_class": score,
+        "probability_calibration": model_bundle.get("probability_calibration"),
         "predicted_class": (
             model_bundle.get("positive_label", "Positive endpoint")
             if score >= class_threshold else model_bundle.get("negative_label", "Negative endpoint")
@@ -917,7 +909,8 @@ def predict_smiles(
             else "Low similarity to available training compounds"
         ),
         "warning": (
-            "The positive-class model score is not a calibrated probability of harm. The "
+            "The positive-class score is sigmoid-calibrated from out-of-fold training predictions, "
+            "but it is not a probability of real-world harm or a safety determination. The "
             "class-conditional conformal set is calibrated on a separate subset and its "
             "coverage can deteriorate under distribution shift, especially across chemical "
             "scaffolds. Tree disagreement is not a calibrated uncertainty interval. Check "

@@ -1,4 +1,4 @@
-# MoleculeTrace 0.9.6 — Endpoint-specific toxicity workflow guide
+# MoleculeTrace 0.9.7 — Endpoint-specific toxicity workflow guide
 
 ## Purpose
 
@@ -35,11 +35,15 @@ The current workflow supports binary classification using:
 
 - Morgan radius-2 fingerprints (2048 bits).
 - Selected RDKit descriptors: molecular weight, calculated LogP, TPSA, hydrogen-bond donors/acceptors, rotatable bonds, ring count, aromatic ring count, heavy atoms and fraction Csp3.
-- Random Forest or Extra Trees classifiers.
+- Random Forest, Extra Trees, Logistic Regression, Support Vector Machine, HistGradientBoosting and Gradient Boosting classifiers.
+- Auto mode compares all six model families; manual mode tunes the selected family.
+- Compact grid search optimizes a small, predeclared hyperparameter grid using only the development training partition.
+- Scaffold mode uses class-complete StratifiedGroupKFold folds with Bemis–Murcko groups kept separate; random mode uses StratifiedKFold.
+- The selected model is sigmoid-calibrated from out-of-fold training predictions. The separate conformal-calibration and held-out test partitions are not used for model selection or probability calibration.
 
 Choose a Bemis–Murcko scaffold split where possible. It is intended to reduce close-ring-scaffold leakage compared with a random split. Acyclic molecules have an empty Bemis–Murcko scaffold; MoleculeTrace gives each acyclic canonical structure an individual key, so related acyclic analogues may still cross the split. The reported test fraction is approximate for scaffold splits because groups, not individual rows, are assigned.
 
-The held-out test metrics include ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, Matthews correlation coefficient, Brier score and a confusion matrix. A prior-probability dummy classifier is reported as a baseline.
+The algorithm-selection table reports cross-validated ROC-AUC (mean and standard deviation), balanced accuracy and average precision for each candidate. The selected model's held-out test metrics include ROC-AUC, average precision, balanced accuracy, accuracy, precision, sensitivity, specificity, F1, Matthews correlation coefficient, Brier score and a confusion matrix. A prior-probability dummy classifier is reported as a baseline. Cross-validation scores are used for selection and are not unbiased final performance estimates; the untouched test set and independent external validation remain primary.
 
 MoleculeTrace also reserves a separate calibration partition (15% by default) and builds class-conditional split-conformal prediction sets. For a selected error level α, a query may return the positive class, negative class, both classes (ambiguous) or an empty set. The report gives held-out empirical coverage, mean set size and class-conditional coverage. Small calibration classes can produce maximally conservative, uninformative sets; the interface warns when the calibration sample is too small for a useful finite-sample quantile (about 19 examples per class at α=0.10). Coverage is not guaranteed under chemical distribution shift, and scaffold splits can violate the exchangeability assumption behind standard split-conformal guarantees. Internal held-out performance remains distinct from independent external validation.
 
@@ -51,7 +55,7 @@ After training, upload a separate labelled CSV from an independent experiment, p
 
 For each query compound, MoleculeTrace reports:
 
-- Positive-class model score (not a calibrated probability of harm).
+- Sigmoid-calibrated positive-class model score. Calibration is fitted from out-of-fold training predictions; it is not a calibrated probability of real-world harm or a safety determination.
 - Class-conditional conformal prediction set and its calibration error level α.
 - Class decision at the selected threshold.
 - Nearest training compound and Morgan-fingerprint Tanimoto similarity.

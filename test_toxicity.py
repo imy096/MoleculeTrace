@@ -80,19 +80,26 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertFalse(set(bundle["train_scaffolds"]) & set(bundle["calibration_scaffolds"]))
         self.assertFalse(set(bundle["calibration_scaffolds"]) & set(bundle["test_scaffolds"]))
         self.assertIn("empirical_coverage", bundle["conformal_metrics"])
+        self.assertEqual(bundle["requested_model_type"], "Random Forest")
+        self.assertEqual(bundle["model_selection"]["selected_model"], "Random Forest")
+        self.assertTrue(bundle["model_selection"]["candidate_results"])
+        self.assertIn("sigmoid", bundle["probability_calibration"].lower())
         self.assertTrue(all(0.0 <= value <= 1.0 for value in bundle["conformal_thresholds"].values()))
         self.assertTrue(0.0 <= bundle["conformal_metrics"]["empirical_coverage"] <= 1.0)
-        pdf_bytes = build_toxicity_pdf_report(bundle, application_version="0.9.6")
+        pdf_bytes = build_toxicity_pdf_report(bundle, application_version="0.9.7")
         self.assertTrue(pdf_bytes.startswith(b"%PDF"))
         pdf_text = "\n".join(page.get_text() for page in fitz.open(stream=pdf_bytes, filetype="pdf"))
-        self.assertIn("Application version: 0.9.6", pdf_text)
+        self.assertIn("Application version: 0.9.7", pdf_text)
         self.assertIn("Toxicity Model Evaluation", pdf_text)
         self.assertIn("Held-out test metrics", pdf_text)
         self.assertIn("Split-conformal prediction diagnostics", pdf_text)
+        self.assertIn("Cross-validated algorithm comparison", pdf_text)
         result = predict_smiles(bundle, "CCO")
         self.assertTrue(result["valid"])
         self.assertIn("nearest_training_similarity", result)
         self.assertIn("conformal_prediction_set_labels", result)
+        self.assertIsNotNone(result["ensemble_tree_disagreement_sd"])
+        self.assertIn("sigmoid-calibrated", result["warning"])
         self.assertGreaterEqual(result["conformal_set_size"], 0)
         self.assertLessEqual(result["conformal_set_size"], 2)
         batch = predict_batch(bundle, ["CCO", "invalid-smiles"])
@@ -110,6 +117,21 @@ class ToxicityResearchTests(unittest.TestCase):
                 [{"smiles": "CCO", "endpoint": "1"}] * 4,
                 "smiles", "endpoint", "1", "0"
             )
+
+    def test_logistic_regression_pipeline_is_calibrated_and_predicts(self):
+        prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
+        bundle = train_toxicity_model(
+            prepared,
+            endpoint_name="Synthetic software-test endpoint",
+            split_strategy="random_stratified",
+            model_type="Logistic Regression",
+        )
+        self.assertEqual(bundle["model_type"], "Logistic Regression")
+        self.assertEqual(bundle["model_selection"]["selected_model"], "Logistic Regression")
+        prediction = predict_smiles(bundle, "CCO")
+        self.assertTrue(prediction["valid"])
+        self.assertGreaterEqual(prediction["model_score_positive_class"], 0.0)
+        self.assertLessEqual(prediction["model_score_positive_class"], 1.0)
 
     def test_independent_external_validation_excludes_development_overlap(self):
         prepared = prepare_binary_dataset(make_rows(), "smiles", "endpoint", "1", "0")
@@ -151,12 +173,12 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("empirical_coverage", result["conformal_metrics"])
         self.assertIn("fraction_below_threshold", result["similarity_summary"])
         self.assertTrue(external_validation_csv(result).startswith(b"\xef\xbb\xbf"))
-        external_pdf = build_external_validation_pdf_report(result, application_version="0.9.6")
+        external_pdf = build_external_validation_pdf_report(result, application_version="0.9.7")
         self.assertTrue(external_pdf.startswith(b"%PDF"))
         external_pdf_text = "\n".join(
             page.get_text() for page in fitz.open(stream=external_pdf, filetype="pdf")
         )
-        self.assertIn("Application version: 0.9.6", external_pdf_text)
+        self.assertIn("Application version: 0.9.7", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
         self.assertIn("External held-out metrics", external_pdf_text)
 
