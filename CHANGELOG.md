@@ -1,5 +1,16 @@
 # MoleculeTrace Changelog
 
+## 0.10.0 — Curated Molecular Learning Lab
+- Added a sixth workspace for educational molecule exploration while preserving the existing watercolor-and-ink interface.
+- Added SMILES and InChI syntax validation with a curated-library allow-list for detailed analysis.
+- Added interactive 3D conformers using RDKit ETKDGv3 and UFF optimisation where parameters are available.
+- Added atom and bond records, 3D bond distances, functional-group pattern counts, selected calculated descriptors, and JSON export.
+- Added Plotly as a direct dependency for interactive 3D rendering.
+- Added unit tests for the curated library, identifier validation, allow-list boundaries, descriptors, functional groups, 2D images, and 3D geometry.
+- Updated Windows installer checks, version metadata, user documentation, and six-workspace smoke tests.
+- 3D conformers are computed illustrations, not experimental geometries. No toxicity, hazard, safety, or biological-activity prediction is provided.
+
+
 ## 0.9.12 — Research workbench distribution scope
 - Limited application navigation to molecular structure inspection, scientific document intelligence, document reports, and methods.
 - Removed prediction, model-evaluation, model-training, and toxicity-evidence extraction routes from the distributed application interface.
