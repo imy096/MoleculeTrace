@@ -2276,8 +2276,9 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             unit_column=optional_selected["unit"],
                             source_column=optional_selected["source"],
                         )
-                        st.session_state["moleculetrace_research_dataset_audit_v1"] = audit_result
-                    audit_result = st.session_state.get("moleculetrace_research_dataset_audit_v1")
+                        st.session_state["moleculetrace_research_dataset_audit_v1"] = {"digest": audit_digest, "result": audit_result}
+                    audit_state = st.session_state.get("moleculetrace_research_dataset_audit_v1")
+                    audit_result = audit_state.get("result") if audit_state and audit_state.get("digest") == audit_digest else None
                     if audit_result:
                         st.markdown("**Audit summary**")
                         st.caption(f"Status: {audit_result['status']} · Audit version: {audit_result['audit_version']}")
