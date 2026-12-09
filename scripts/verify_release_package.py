@@ -26,6 +26,7 @@ FORBIDDEN_ARCHIVE_PATHS = {
     "engine/chemistry/model_selection.py",
     "engine/chemistry/model_project.py",
     "engine/chemistry/regression_project.py",
+    "engine/chemistry/research_validation.py",
     "engine/reports/toxicity_pdf_report.py",
 }
 
