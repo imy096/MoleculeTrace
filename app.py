@@ -11,6 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 from engine.chemistry.molecular_tools import analyze_smiles, draw_molecule, draw_molecule_highlighted
+from engine.chemistry.research_validation import audit_research_dataset
 from engine.chemistry.toxicity import (
     alert_template_csv,
     csv_headers,
@@ -2192,6 +2193,108 @@ elif active_view in {"Toxicity Prediction", "Model Evaluation", "Datasets"}:
                             st.error(f"Dataset preparation or model training failed: {training_exc}")
             except Exception as dataset_exc:
                 st.error(f"Could not read the dataset: {dataset_exc}")
+
+        with st.expander("Research dataset provenance and consistency audit", expanded=False):
+            st.caption(
+                "Run a separate quality-control screen before modelling. This checks metadata completeness, "
+                "structure duplicates, cross-study compound overlap, conflicting binary labels, assay identifiers "
+                "and measurement units. It does not train a model or certify scientific validity."
+            )
+            audit_upload = st.file_uploader(
+                "Upload a research dataset for audit (CSV)",
+                type=["csv"],
+                key="research_dataset_audit_upload_v1",
+            )
+            if audit_upload is not None:
+                try:
+                    audit_bytes = audit_upload.getvalue()
+                    audit_headers = csv_headers(audit_bytes)
+                    audit_digest = hashlib.sha256(audit_bytes).hexdigest()[:10]
+                    audit_col1, audit_col2 = st.columns(2)
+                    with audit_col1:
+                        audit_endpoint_type = st.selectbox(
+                            "Endpoint data type",
+                            ["binary", "continuous"],
+                            key=f"audit_endpoint_type_{audit_digest}",
+                            help="Binary values are compared as labels; continuous values are checked as finite numeric measurements.",
+                        )
+                        audit_smiles_column = st.selectbox(
+                            "Molecular structure column",
+                            audit_headers,
+                            index=next((i for i, h in enumerate(audit_headers) if h.casefold() in {"smiles", "canonical_smiles", "isomeric_smiles", "structure", "mol"}), 0),
+                            key=f"audit_smiles_column_{audit_digest}",
+                        )
+                    with audit_col2:
+                        audit_endpoint_candidates = [
+                            h for h in audit_headers
+                            if h.casefold() in ({"label", "endpoint", "endpoint_label", "toxicity", "class", "outcome", "ames"} if audit_endpoint_type == "binary" else {"value", "measurement", "endpoint_value", "result", "ic50", "ec50", "lc50", "ld50", "target"})
+                        ]
+                        audit_endpoint_default = audit_endpoint_candidates[0] if audit_endpoint_candidates else audit_headers[-1]
+                        audit_endpoint_column = st.selectbox(
+                            "Endpoint label / measurement column",
+                            audit_headers,
+                            index=audit_headers.index(audit_endpoint_default),
+                            key=f"audit_endpoint_column_{audit_digest}_{audit_endpoint_type}",
+                        )
+                    optional_candidates = {
+                        "Study / source grouping column": [None, *audit_headers],
+                        "Assay / protocol column": [None, *audit_headers],
+                        "Measurement unit column": [None, *audit_headers],
+                        "Publication / dataset reference column": [None, *audit_headers],
+                    }
+                    optional_selected = {}
+                    optional_keys = [
+                        ("study", "Study / source grouping column"),
+                        ("assay", "Assay / protocol column"),
+                        ("unit", "Measurement unit column"),
+                        ("source", "Publication / dataset reference column"),
+                    ]
+                    optional_cols = st.columns(2)
+                    for index, (key_name, label) in enumerate(optional_keys):
+                        with optional_cols[index % 2]:
+                            optional_selected[key_name] = st.selectbox(
+                                label,
+                                optional_candidates[label],
+                                format_func=lambda value: "Not supplied" if value is None else value,
+                                key=f"audit_{key_name}_{audit_digest}",
+                            )
+                    if st.button(
+                        "Audit dataset provenance and consistency",
+                        key=f"run_research_audit_{audit_digest}",
+                        use_container_width=True,
+                    ):
+                        selected = {audit_smiles_column, audit_endpoint_column}
+                        selected.update(value for value in optional_selected.values() if value)
+                        _, audit_rows = parse_csv_bytes(audit_bytes, selected_columns=selected)
+                        audit_result = audit_research_dataset(
+                            audit_rows,
+                            audit_smiles_column,
+                            audit_endpoint_column,
+                            endpoint_type=audit_endpoint_type,
+                            study_column=optional_selected["study"],
+                            assay_column=optional_selected["assay"],
+                            unit_column=optional_selected["unit"],
+                            source_column=optional_selected["source"],
+                        )
+                        st.session_state["moleculetrace_research_dataset_audit_v1"] = audit_result
+                    audit_result = st.session_state.get("moleculetrace_research_dataset_audit_v1")
+                    if audit_result:
+                        st.markdown("**Audit summary**")
+                        st.caption(f"Status: {audit_result['status']} · Audit version: {audit_result['audit_version']}")
+                        st.dataframe(
+                            [{"Quality-control item": key.replace("_", " "), "Count": value}
+                             for key, value in audit_result["counts"].items()],
+                            hide_index=True,
+                            use_container_width=True,
+                        )
+                        if audit_result["warnings"]:
+                            for warning in audit_result["warnings"]:
+                                st.warning(warning)
+                        else:
+                            st.success("No obvious metadata or structure flags were detected. This is not scientific validation.")
+                        st.info(audit_result["interpretation"])
+                except Exception as audit_exc:
+                    st.error(f"Research dataset audit failed: {audit_exc}")
 
         with st.expander("Restore a quantitative regression project", expanded=False):
             st.caption("A .mtregproject archive contains curated numeric measurements and settings, not executable Python objects. Restore validates it and retrains the model.")
