@@ -70,7 +70,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_external_validation_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.9.10"
+APP_VERSION = "0.9.11"
 
 
 st.set_page_config(
