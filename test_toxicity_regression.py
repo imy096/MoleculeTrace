@@ -4,6 +4,7 @@ import numpy as np
 
 from engine.chemistry.toxicity_regression import (
     REGRESSION_MODEL_NAMES,
+    _cv_splits,
     _make_three_way_split,
     evaluate_external_regression_dataset,
     predict_regression,
@@ -134,6 +135,16 @@ class QuantitativeRegressionTests(unittest.TestCase):
         self.assertFalse(train_groups & calibration_groups)
         self.assertFalse(train_groups & test_groups)
         self.assertFalse(calibration_groups & test_groups)
+        train_cv, cv_name, folds = _cv_splits(
+            y[train], synthetic_groups[train], "similarity_cluster", random_state=31
+        )
+        self.assertIn("Morgan similarity clusters", cv_name)
+        self.assertEqual(folds, 3)
+        for cv_train, cv_valid in train_cv:
+            self.assertFalse(
+                set(synthetic_groups[train][cv_train])
+                & set(synthetic_groups[train][cv_valid])
+            )
 
     def test_invalid_structure_and_invalid_units_are_rejected(self):
         prepared = prepare_regression_dataset(make_rows(), "smiles", "measurement")
