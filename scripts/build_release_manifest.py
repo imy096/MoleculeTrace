@@ -75,8 +75,8 @@ def main() -> None:
         "target_platform": "Windows 10/11 x64",
         "validated_python": "3.12 (GitHub Actions Windows acceptance)",
         "entrypoint": "app.py",
-        "model_project_format": ".mtproject (JSON metadata + curated CSV; retrains on restore; no executable pickle/joblib)",
-        "scientific_scope": "Endpoint-specific binary classification using researcher-supplied experimental labels; model outputs require independent scientific validation.",
+        "model_project_format": ".mtproject and .mtregproject (JSON metadata + curated CSV; retrain on restore; no executable pickle/joblib)",
+        "scientific_scope": "Endpoint-specific binary classification and quantitative regression using researcher-supplied experimental measurements; model outputs require independent scientific validation.",
         "validation_note": "Automated software checks are reported by the linked GitHub Actions runs. This manifest does not certify endpoint validity, regulatory suitability, or generalization to new chemical domains.",
         "files": inventory,
     }
