@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title MoleculeTrace - Install Tesseract OCR
+title MoleculeTrace - Install and verify Tesseract OCR
 cd /d "%~dp0"
 
 echo.
@@ -14,7 +14,7 @@ if errorlevel 1 (
     echo Opening the UB Mannheim Windows installer page.
     start "" "https://github.com/UB-Mannheim/tesseract/wiki"
     echo Download and install the 64-bit Tesseract installer.
-    echo Include English language data (eng) and any other languages you need.
+    echo Include English (eng) and, if needed, French (fra), German (deu), Spanish (spa), or Arabic (ara).
     echo MoleculeTrace checks the standard Tesseract installation path automatically.
     pause
     exit /b 0
@@ -35,5 +35,35 @@ echo.
 echo Tesseract installation command completed.
 echo Restart MoleculeTrace, then check the OCR status in Document Intelligence.
 echo If the English language is missing, rerun the Tesseract installer and add English language data.
+goto verify
+
+:verify
+set "TESSERACT_EXE="
+for %%P in ("%ProgramFiles%\Tesseract-OCR\tesseract.exe" "%ProgramFiles(x86)%\Tesseract-OCR\tesseract.exe" "%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe") do if exist "%%~P" set "TESSERACT_EXE=%%~P"
+if not defined TESSERACT_EXE (
+    for /f "delims=" %%P in ('where tesseract 2^>nul') do if not defined TESSERACT_EXE set "TESSERACT_EXE=%%P"
+)
+if not defined TESSERACT_EXE (
+    echo.
+    echo Tesseract was not found in the standard installation paths or PATH.
+    echo Complete the installer manually, then reopen this command file.
+    pause
+    exit /b 0
+)
+echo.
+echo Detected Tesseract:
+"%TESSERACT_EXE%" --version
+echo.
+echo Installed language data:
+"%TESSERACT_EXE%" --list-langs
+echo.
+"%TESSERACT_EXE%" --list-langs | findstr /x /c:"eng" >nul
+if errorlevel 1 (
+    echo WARNING: English language data (eng) is missing. OCR will not be ready for English documents.
+) else (
+    echo English OCR language data is available.
+)
+echo Optional language data: fra, deu, spa, ara.
+echo Restart MoleculeTrace and check OCR status in Document Intelligence.
 pause
 exit /b 0
