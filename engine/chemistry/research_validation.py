@@ -159,17 +159,17 @@ def audit_research_dataset(
         )
     if compounds_multiple_studies:
         warnings.append(
-            f"{compounds_multiple_studies} compound(s) occur in more than one study; "
+            f"{compounds_multiple_studies} compound(s) occur in more than one study. "
             "compound-level random splitting may leak study or compound information."
         )
     if endpoint_type == "binary" and compounds_conflicting_labels:
         warnings.append(
-            f"{compounds_conflicting_labels} compound(s) have conflicting binary labels; "
+            f"{compounds_conflicting_labels} compound(s) have conflicting binary labels. "
             "review endpoint definitions, assay context and duplicate records."
         )
     if endpoint_type == "continuous" and compounds_multiple_measurements:
         warnings.append(
-            f"{compounds_multiple_measurements} compound(s) have multiple numeric measurements; "
+            f"{compounds_multiple_measurements} compound(s) have multiple numeric measurements. "
             "confirm whether they are valid replicates or distinct assay contexts before aggregation."
         )
     if assay_column and counts["rows_missing_assay"]:
