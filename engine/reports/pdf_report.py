@@ -237,6 +237,8 @@ def build_pdf_report(
     extraction_engine_version: str,
     document_summary: dict[str, Any],
     candidate_procedures: list[dict[str, Any]],
+    toxicity_evidence: list[dict[str, Any]] | None = None,
+    input_artifact_sha256: str = "",
     full_text: str = "",
     report_mode: str = "Comprehensive",
     include_evidence: bool = True,
@@ -249,6 +251,8 @@ def build_pdf_report(
     styles = _styles()
     summary = document_summary or {}
     procedures = candidate_procedures or []
+    toxicity_records = toxicity_evidence or []
+    artifact_sha256 = str(input_artifact_sha256 or "").strip()
     report_mode = "Summary" if str(report_mode).lower().startswith("summary") else "Comprehensive"
 
     buffer = io.BytesIO()
@@ -266,6 +270,8 @@ def build_pdf_report(
     story.append(HRFlowable(width="100%", thickness=1.2, color=_TEAL, spaceBefore=1 * mm, spaceAfter=4 * mm))
     story.append(_paragraph(file_name, styles["h1"]))
     story.append(_paragraph(f"Generated: {generated}  |  Report mode: {report_mode}  |  Application: {prototype_version}  |  Extraction engine: {extraction_engine_version}", styles["small"]))
+    if artifact_sha256:
+        story.append(_paragraph(f"Input artifact SHA-256: {artifact_sha256}", styles["small"]))
     story.append(Spacer(1, 4 * mm))
     story.append(_paragraph(
         "IMPORTANT: This report presents candidate information extracted by deterministic, rule-based methods. "
@@ -299,6 +305,54 @@ def build_pdf_report(
                 story.append(_paragraph(f"• {location}: {message}", styles["small"]))
             else:
                 story.append(_paragraph(f"• {warning}", styles["small"]))
+
+    if include_evidence:
+        story.append(_paragraph(
+            f"Toxicology literature evidence candidates ({len(toxicity_records)})",
+            styles["h2"],
+        ))
+        if toxicity_records:
+            story.append(_paragraph(
+                "Candidate-only extraction: same-sentence name or value proximity does not establish "
+                "a verified compound-to-endpoint relationship. Verify every quote, identity, value, "
+                "unit and assay context against the original publication.",
+                styles["notice"],
+            ))
+            evidence_rows = [[
+                Paragraph("Evidence / endpoint", styles["table_header"]),
+                Paragraph("Candidate compound names", styles["table_header"]),
+                Paragraph("Candidate value / unit", styles["table_header"]),
+                Paragraph("Source location", styles["table_header"]),
+                Paragraph("Quoted source sentence", styles["table_header"]),
+            ]]
+            for item in toxicity_records:
+                raw_compounds = item.get("candidate_compounds") or []
+                compounds = raw_compounds if isinstance(raw_compounds, str) else ", ".join(map(str, raw_compounds))
+                evidence_label = " / ".join(
+                    part for part in (
+                        str(item.get("evidence_type") or ""),
+                        str(item.get("endpoint") or ""),
+                    ) if part
+                )
+                source = item.get("source_location") or (
+                    f"Page {item.get('source_page')}" if item.get("source_page") is not None else "Not available"
+                )
+                evidence_rows.append([
+                    _paragraph(evidence_label, styles["table"]),
+                    _paragraph(compounds, styles["table"]),
+                    _paragraph(item.get("candidate_value_and_unit"), styles["table"]),
+                    _paragraph(source, styles["table"]),
+                    _paragraph(item.get("quote"), styles["table"]),
+                ])
+            story.append(_make_table(
+                evidence_rows, [25 * mm, 33 * mm, 25 * mm, 28 * mm, 67 * mm], long=True
+            ))
+        else:
+            story.append(_paragraph(
+                "No supported toxicity endpoint or keyword mentions were detected by the current "
+                "rule-based extractor. This does not establish that the source contains no relevant evidence.",
+                styles["small"],
+            ))
 
     story.append(_paragraph("Candidate procedure overview", styles["h2"]))
     if not procedures:
