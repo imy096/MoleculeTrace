@@ -582,11 +582,21 @@ def _render_literature() -> None:
         export_result = report.get("export_result") or {}
         segments = export_result.get("segments") or report.get("segments") or []
         if segments:
-            evidence = toxicity_evidence_from_segments(segments)
+            evidence = toxicity_evidence_from_segments(
+                segments,
+                input_artifact_name=report.get("file_name") or export_result.get("file_name"),
+                input_artifact_sha256=(
+                    report.get("input_artifact_sha256")
+                    or export_result.get("input_artifact_sha256")
+                ),
+            )
     if not report:
         st.info("Upload a paper in Document Intelligence first. Candidate evidence will appear here with page or source locations.")
         return
     st.caption(f"Source document: {report.get('file_name', 'Current research document')}")
+    artifact_sha256 = report.get("input_artifact_sha256") or (report.get("export_result") or {}).get("input_artifact_sha256")
+    if artifact_sha256:
+        st.caption(f"Input artifact SHA-256: {artifact_sha256}")
     if not evidence:
         st.warning("No supported endpoint terms or toxicity-keyword mentions were detected by the current transparent rule-based extractor.")
         return
