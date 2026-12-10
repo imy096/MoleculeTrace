@@ -56,6 +56,8 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
         self.assertIn("plotly>=6.0,<7", REQUIREMENTS)
         self.assertIn("Molecular Learning Lab", APP)
         self.assertIn("approved_for_learning_lab", APP)
+        self.assertNotIn("use_container_width=True", APP)
+        self.assertIn('width="stretch"', APP)
 
     def test_readme_explains_anonymous_use_and_hosted_privacy(self):
         self.assertIn("does not require researcher accounts", README)
