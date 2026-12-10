@@ -13,7 +13,7 @@ Write-Host "Project folder: $Root"
 Write-Host ""
 
 # Find a supported 64-bit Python interpreter. Python 3.12 is tried first
-# because it is the release's CI-validated runtime; other compatible 3.11–3.15
+# because it is the release's CI-validated runtime. Other compatible 3.11–3.15
 # interpreters are accepted as fallbacks when matching dependency wheels exist.
 $PythonCommand = $null
 $PythonArgs = @()
