@@ -295,6 +295,25 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("50 mg/kg/day", noael["candidate_value_and_unit"])
         self.assertTrue(toxicity_evidence_csv(evidence).startswith(b"\xef\xbb\xbf"))
 
+    def test_toxicity_evidence_preserves_uploaded_artifact_identity(self):
+        digest = "a" * 64
+        evidence = toxicity_evidence_from_segments(
+            [{"page": 3, "text": "Example compound A was mentioned in a cytotoxicity study."}],
+            input_artifact_name="research-paper.pdf",
+            input_artifact_sha256=digest,
+        )
+        self.assertTrue(evidence)
+        self.assertEqual(evidence[0]["input_artifact_name"], "research-paper.pdf")
+        self.assertEqual(evidence[0]["input_artifact_sha256"], digest)
+        csv_text = toxicity_evidence_csv(evidence).decode("utf-8-sig")
+        self.assertIn("input_artifact_name", csv_text.splitlines()[0])
+        self.assertIn("research-paper.pdf", csv_text)
+        self.assertIn(digest, csv_text)
+
+    def test_toxicity_evidence_rejects_malformed_artifact_fingerprint(self):
+        with self.assertRaisesRegex(ValueError, "64-character hexadecimal"):
+            toxicity_evidence_from_segments([], input_artifact_sha256="not-a-sha256")
+
 
 if __name__ == "__main__":
     unittest.main()
