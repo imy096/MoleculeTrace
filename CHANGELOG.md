@@ -40,7 +40,7 @@
 - Preserves study identifiers in curated exports and reproducible .mtproject archives.
 - Added tests for provenance checks, study-component grouping, grouped cross-validation, partition isolation and project round-trip.
 - Synthetic fixtures remain software tests only and do not establish real-world predictive performance.
-- Study-level splitting is currently implemented for binary classification; quantitative regression still supports scaffold, similarity-cluster and random evaluation.
+- Study-level splitting is currently implemented for binary classification. Quantitative regression still supports scaffold, similarity-cluster and random evaluation.
 
 ## 0.9.10 — Analogue-aware validation and measurement-scale consistency
 - Added optional Morgan radius-2 Butina similarity-cluster splits at Tanimoto 0.60 for binary and quantitative endpoint workflows, with grouped cross-validation and explicit 2,000-compound memory limit.
@@ -57,7 +57,7 @@
 - Added six regressor families, training-only cross-validated comparison, compact hyperparameter tuning, and median-baseline evaluation.
 - Added separate training, calibration and held-out test partitions, MAE/RMSE/R²/Spearman metrics, and split-conformal residual intervals where sample size permits.
 - Added numeric endpoint prediction with original-unit back-transformation for optional log10 modelling, nearest-training similarity context, and independent external regression evaluation.
-- Added integrity-checked .mtregproject archives containing curated measurements and JSON settings; restore validates and retrains without loading executable Python objects.
+- Added integrity-checked .mtregproject archives containing curated measurements and JSON settings. Restore validates and retrains without loading executable Python objects.
 - Preserved the existing original interface and binary endpoint-classification workflow.
 - Software fixtures use synthetic values only and do not establish experimental predictive validity.
 
