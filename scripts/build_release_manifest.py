@@ -75,12 +75,12 @@ def main() -> None:
         "application_version": version,
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "source_commit": commit,
-        "distribution": "Windows source bundle with scripted installer; not a standalone executable",
+        "distribution": "Windows source bundle with scripted installer. It is not a standalone executable",
         "target_platform": "Windows 10/11 x64",
         "validated_python": "3.12 (GitHub Actions Windows acceptance)",
         "entrypoint": "app.py",
         "scientific_scope": "Molecular structure inspection, scientific-document toxicity evidence extraction, endpoint-specific binary and quantitative QSAR modelling from researcher-supplied experimental datasets, provenance review, and reproducible reports.",
-        "validation_note": "Automated software checks cover the distributed QSAR and extraction software paths. Predictive validity is endpoint- and dataset-specific and requires independent experimental validation; model scores are not safety determinations.",
+        "validation_note": "Automated software checks cover the distributed QSAR and extraction software paths. Predictive validity is endpoint- and dataset-specific and requires independent experimental validation. Model scores are not safety determinations.",
         "files": inventory,
     }
     MANIFEST_PATH.write_text(
