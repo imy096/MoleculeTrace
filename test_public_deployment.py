@@ -8,6 +8,9 @@ REQUIREMENTS = (ROOT / "requirements.txt").read_text(encoding="utf-8")
 PACKAGES = (ROOT / "packages.txt").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 VERSION = (ROOT / "VERSION.txt").read_text(encoding="utf-8").strip()
+INSTALLER = (ROOT / "INSTALL_MOLECULETRACE.ps1").read_text(encoding="utf-8")
+RUNNER = (ROOT / "RUN_MOLECULETRACE.cmd").read_text(encoding="utf-8")
+DIAGNOSTICS = (ROOT / "diagnostics.py").read_text(encoding="utf-8")
 
 
 class PublicDeploymentConfigurationTests(unittest.TestCase):
@@ -28,14 +31,26 @@ class PublicDeploymentConfigurationTests(unittest.TestCase):
     def test_linux_ocr_dependencies_are_declared(self):
         self.assertIn("tesseract-ocr", PACKAGES)
         self.assertIn("tesseract-ocr-eng", PACKAGES)
+        self.assertIn("tesseract-ocr-ara", PACKAGES)
 
     def test_numpy_is_declared_as_a_direct_dependency(self):
         self.assertIn("numpy>=2.0,<3", REQUIREMENTS)
 
     def test_application_version_is_consistent(self):
-        self.assertEqual(VERSION, "0.10.0")
-        self.assertIn(f'APP_VERSION = "{VERSION}"', APP)
+        self.assertRegex(VERSION, r"^\d+\.\d+\.\d+$")
+        version_loader = 'APP_VERSION = (Path(__file__).resolve().parent / "VERSION.txt")'
+        self.assertIn(version_loader, APP)
+        self.assertIn(version_loader, DIAGNOSTICS)
         self.assertIn(f"# MoleculeTrace {VERSION}", README)
+
+    def test_windows_installer_checks_direct_python_before_launcher(self):
+        self.assertIn("function Invoke-PythonRuntimeProbe", INSTALLER)
+        self.assertIn('$ErrorActionPreference = "Continue"', INSTALLER)
+        self.assertLess(INSTALLER.index("$Candidates = @()"), INSTALLER.index("$PyLauncher = Get-Command"))
+
+    def test_windows_launcher_reads_the_release_version(self):
+        self.assertIn("set /p APP_VERSION=<VERSION.txt", RUNNER)
+        self.assertIn("Starting MoleculeTrace %APP_VERSION%", RUNNER)
 
     def test_plotly_is_declared_for_interactive_3d_visualization(self):
         self.assertIn("plotly>=6.0,<7", REQUIREMENTS)
