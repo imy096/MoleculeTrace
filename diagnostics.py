@@ -1,15 +1,16 @@
-"""Local diagnostics for MoleculeTrace 0.9.2."""
+"""Local diagnostics for the installed MoleculeTrace release."""
 from __future__ import annotations
 
 import importlib.metadata
 import json
 import platform
 import sys
+from pathlib import Path
 
 from engine.extraction.document_loader import SUPPORTED_EXTENSIONS, get_ocr_status
 from engine.extraction.procedure_extractor import ENGINE_VERSION
 
-APP_VERSION = "0.9.2"
+APP_VERSION = (Path(__file__).resolve().parent / "VERSION.txt").read_text(encoding="utf-8").strip()
 
 PACKAGES = {
     "streamlit": "streamlit",
@@ -21,6 +22,8 @@ PACKAGES = {
     "ReportLab": "reportlab",
     "Pillow": "Pillow",
     "scikit-learn": "scikit-learn",
+    "NumPy": "numpy",
+    "Plotly": "plotly",
 }
 
 
