@@ -1057,7 +1057,7 @@ def _make_record(
         "structured_experiment": _structured_experiment(stored, page_ranges, base_offset),
         "candidate_signal_score": score,
         "score_semantics": (
-            "Heuristic candidate-ranking signal only. Not a probability, "
+            "Heuristic candidate-ranking signal only, not a probability, "
             "scientific accuracy score, or reproducibility assessment."
         ),
         # Retained for compatibility with older exports. Explicitly not accuracy.
@@ -1305,7 +1305,7 @@ def _related_general_methods_context(
             continue
         item["context_scope"] = "document_general_methods"
         item["attribution_warning"] = (
-            "Document-level general-method context. Not confirmed as a condition "
+            "Document-level general-method context, not confirmed as a condition "
             "used in this individual procedure."
         )
         results.append(item)
