@@ -164,6 +164,8 @@ def _render_binary(app_version: str) -> None:
     with st.expander("Restore a saved binary QSAR project", expanded=False):
         project_file = st.file_uploader("MoleculeTrace model project (.mtproject)", type=["mtproject"], key="mt_tox_binary_restore")
         if project_file is not None and st.button("Validate and retrain saved project", key="mt_tox_binary_restore_run"):
+            for key in ("mt_tox_binary_bundle", "mt_tox_binary_prepared", "mt_tox_binary_prediction", "mt_tox_binary_batch_results"):
+                st.session_state.pop(key, None)
             try:
                 restored = read_model_project(project_file.getvalue())
                 prepared = restored["prepared_dataset"]
@@ -232,6 +234,8 @@ def _render_binary(app_version: str) -> None:
             elif split_strategy == "study" and not audit_meta["study_column"]:
                 st.warning("Choose a study/publication ID column in the audit section before using a study-level split.")
             elif st.button("Train and evaluate binary QSAR", type="primary", use_container_width=True, key="mt_tox_binary_train"):
+                for key in ("mt_tox_binary_bundle", "mt_tox_binary_prepared", "mt_tox_binary_prediction", "mt_tox_binary_batch_results", "mt_tox_external_validation"):
+                    st.session_state.pop(key, None)
                 try:
                     prepared = prepare_binary_dataset(
                         rows, smiles_column, label_column, positive, negative,
@@ -373,6 +377,10 @@ def _render_binary(app_version: str) -> None:
     with st.expander("Independent external validation", expanded=False):
         external_file = st.file_uploader("Independent labelled external CSV", type=["csv"], key="mt_tox_external_csv")
         if external_file is not None:
+            external_digest = hashlib.sha256(external_file.getvalue()).hexdigest()
+            if st.session_state.get("mt_tox_external_dataset_digest") != external_digest:
+                st.session_state.pop("mt_tox_external_validation", None)
+                st.session_state["mt_tox_external_dataset_digest"] = external_digest
             try:
                 ext_headers, ext_rows = parse_csv_bytes(external_file.getvalue())
                 c1, c2 = st.columns(2)
@@ -418,6 +426,8 @@ def _render_regression(app_version: str) -> None:
     with st.expander("Restore a saved quantitative QSAR project", expanded=False):
         project_file = st.file_uploader("MoleculeTrace regression project (.mtregproject)", type=["mtregproject"], key="mt_tox_reg_restore")
         if project_file is not None and st.button("Validate and retrain saved regression project", key="mt_tox_reg_restore_run"):
+            for key in ("mt_tox_reg_bundle", "mt_tox_reg_prepared", "mt_tox_reg_prediction", "mt_tox_reg_batch"):
+                st.session_state.pop(key, None)
             try:
                 restored = read_regression_project(project_file.getvalue())
                 prepared = restored["prepared_dataset"]
@@ -460,6 +470,8 @@ def _render_regression(app_version: str) -> None:
         if not endpoint_name.strip() or not endpoint_definition.strip() or not units.strip() or not data_source.strip():
             st.warning("Enter the endpoint name, assay definition, measurement units, and primary dataset source before training.")
         elif st.button("Train and evaluate quantitative QSAR", type="primary", use_container_width=True, key="mt_tox_reg_train"):
+            for key in ("mt_tox_reg_bundle", "mt_tox_reg_prepared", "mt_tox_reg_prediction", "mt_tox_reg_batch", "mt_tox_reg_external_result"):
+                st.session_state.pop(key, None)
             try:
                 prepared = prepare_regression_dataset(
                     rows, smiles_column, value_column, target_transform=transform,
@@ -540,6 +552,10 @@ def _render_regression(app_version: str) -> None:
     with st.expander("Independent external regression validation", expanded=False):
         external_file = st.file_uploader("Independent numeric endpoint CSV", type=["csv"], key="mt_tox_reg_external")
         if external_file is not None:
+            external_digest = hashlib.sha256(external_file.getvalue()).hexdigest()
+            if st.session_state.get("mt_tox_reg_external_dataset_digest") != external_digest:
+                st.session_state.pop("mt_tox_reg_external_result", None)
+                st.session_state["mt_tox_reg_external_dataset_digest"] = external_digest
             try:
                 ext_headers, ext_rows = parse_csv_bytes(external_file.getvalue())
                 ext_smiles = _column(ext_headers, "External SMILES", "mt_tox_reg_ext_smiles", bundle.get("smiles_column"))
@@ -617,6 +633,11 @@ def _render_alerts() -> None:
         key="mt_tox_alert_template",
     )
     alert_file = st.file_uploader("Upload source-attributed SMARTS CSV", type=["csv"], key="mt_tox_alert_csv")
+    if alert_file is not None:
+        alert_digest = hashlib.sha256(alert_file.getvalue()).hexdigest()
+        if st.session_state.get("mt_tox_alert_dataset_digest") != alert_digest:
+            st.session_state.pop("mt_tox_alert_results", None)
+            st.session_state["mt_tox_alert_dataset_digest"] = alert_digest
     query = st.text_input("Molecule SMILES", key="mt_tox_alert_query")
     if alert_file is not None and st.button("Review structural alerts", key="mt_tox_alert_run"):
         try:
