@@ -2,7 +2,7 @@
 MoleculeTrace v0.5 — source-linked experimental procedure extraction.
 
 This is a deterministic, evidence-first extraction layer. It identifies candidate
-procedure sections and extracts rule-based evidence; it does not infer reaction
+procedure sections and extracts rule-based evidence. It does not infer reaction
 success, safety, reproducibility, or chemical identity beyond the configured
 alias dictionary. Every extracted item retains a source quote and location.
 """
@@ -294,8 +294,8 @@ CHEMICAL_ALIASES = {
     "NCS": "N-chlorosuccinimide (NCS)",
 }
 CHEMICAL_ROLE_HINTS = {
-    "potassium trifluoro(organo)borates": "organoborate reagent (source-defined class; role requires review)",
-    "potassium trifluoro(organo)borate": "organoborate reagent (source-defined class; role requires review)",
+    "potassium trifluoro(organo)borates": "organoborate reagent (source-defined class. Role requires review)",
+    "potassium trifluoro(organo)borate": "organoborate reagent (source-defined class. Role requires review)",
     "n-thionylaniline": "sulfinylamine reactant (source-defined name)",
     "mes-acr+": "photocatalyst (source-defined abbreviation)",
     "1,2-dichloroethane": "solvent (source-defined chemical name)",
@@ -750,7 +750,7 @@ def _source_quote_excerpt(
     The previous implementation used fixed 25–70 character windows, which often
     ended in the middle of a word or sentence. This helper first tries to retain
     nearby sentence boundaries, then applies a clearly marked length cap for very
-    long passages. The returned text is still source-derived; whitespace is only
+    long passages. The returned text is still source-derived. Whitespace is only
     normalized for display.
     """
     start = max(0, min(len(text), int(start)))
@@ -889,7 +889,7 @@ def _structured_experiment(text: str, page_ranges: list[tuple], base_offset: int
             "eluent_text": eluent,
             "eluent_components": components,
             "ratio": [ratio_match.group(1), ratio_match.group(2)] if ratio_match else None,
-            "ratio_basis": "source-reported order; no normalization applied" if ratio_match else None,
+            "ratio_basis": "source-reported order. No normalization applied" if ratio_match else None,
             "source_quote": purification_quote,
             "source_quote_truncated": purification_quote_truncated,
             **_source_for_offset(base_offset + match.start(), page_ranges),
@@ -959,7 +959,7 @@ def _structured_experiment(text: str, page_ranges: list[tuple], base_offset: int
         "interpretation_rules": [
             "Only immediate parenthetical quantities are linked to a chemical mention.",
             "Unlinked quantities remain visible and are not assigned by guesswork.",
-            "Atmosphere and gas-handling events are shown in source order; no final atmosphere is inferred.",
+            "Atmosphere and gas-handling events are shown in source order. No final atmosphere is inferred.",
             "Chemical roles are contextual hints, not verified identities.",
         ],
     }
@@ -1057,12 +1057,12 @@ def _make_record(
         "structured_experiment": _structured_experiment(stored, page_ranges, base_offset),
         "candidate_signal_score": score,
         "score_semantics": (
-            "Heuristic candidate-ranking signal only; not a probability, "
+            "Heuristic candidate-ranking signal only, not a probability, "
             "scientific accuracy score, or reproducibility assessment."
         ),
-        # Retained for compatibility with older exports; explicitly not accuracy.
+        # Retained for compatibility with older exports. Explicitly not accuracy.
         "quality_score": score,
-        "quality_score_semantics": "Legacy alias of candidate_signal_score; not accuracy.",
+        "quality_score_semantics": "Legacy alias of candidate_signal_score. Not accuracy.",
         "quality_reasons": reasons,
         "reaction_language_cue_count": cues,
         "review_status": "pending_human_review",
@@ -1251,7 +1251,7 @@ def _related_general_methods_context(
 ) -> list[dict]:
     """Collect clearly labelled document-level general-method context.
 
-    General information commonly appears on a preceding page (e.g. glovebox
+    General information commonly appears on a preceding page (e.g. Glovebox
     atmosphere, solvent drying and purification conventions). It is useful
     context, but must never be silently merged into procedure-specific fields.
     Every returned item therefore retains its original page and an explicit
@@ -1305,7 +1305,7 @@ def _related_general_methods_context(
             continue
         item["context_scope"] = "document_general_methods"
         item["attribution_warning"] = (
-            "Document-level general-method context; not confirmed as a condition "
+            "Document-level general-method context, not confirmed as a condition "
             "used in this individual procedure."
         )
         results.append(item)

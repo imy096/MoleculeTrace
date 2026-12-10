@@ -6,6 +6,7 @@ from engine.chemistry.model_selection import (
     AUTO_MODEL,
     CLASSIFIER_NAMES,
     _build_cv_splits,
+    _classifier_search_space,
     select_classifier,
 )
 
@@ -82,6 +83,13 @@ class ClassifierSelectionTests(unittest.TestCase):
             self.assertTrue(0.0 <= row["cv_roc_auc_mean"] <= 1.0)
             self.assertGreaterEqual(row["cv_roc_auc_std"], 0.0)
             self.assertIn("best_params", row)
+
+    def test_logistic_search_grid_uses_a_supported_estimator_parameter(self):
+        estimator, grid = _classifier_search_space("Logistic Regression", 23)
+        parameter_name = next(iter(grid))
+        self.assertIn(parameter_name, estimator.get_params(deep=True))
+        self.assertIn(parameter_name, {"classifier__C", "classifier__alpha"})
+        self.assertEqual(len(grid[parameter_name]), 3)
 
     def test_manual_selection_tunes_only_requested_family(self):
         X, y, groups = self.fixture()

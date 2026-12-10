@@ -1,5 +1,16 @@
 # MoleculeTrace Changelog
 
+## 0.11.0 — Toxicology AI reintegration
+- Restored the previously archived binary QSAR, quantitative endpoint regression, model-selection, research-dataset audit, and reproducible project-archive modules to the distributed release.
+- Added a Toxicology AI workspace with binary and quantitative model training, held-out evaluation, model comparison, single and batch prediction, and independent external validation.
+- Added project save/restore using validated CSV + JSON archives. Restore retrains and never deserializes executable estimator objects.
+- Added literature toxicity evidence extraction with source page/quote provenance and same-sentence candidate chemical-name matching from the curated alias dictionary.
+- Added source-attributed SMARTS alert review, requiring user-supplied definitions and references.
+- Re-enabled the previously excluded toxicology, model-selection, dataset-audit, and project-archive tests in the full regression suite.
+- Added SciPy as a direct dependency, expanded Windows import checks, and included QSAR modules in the Windows release archive and manifest.
+- No universal pre-trained model or fabricated labels are bundled. Model validity remains endpoint- and dataset-specific and requires independent experimental validation.
+
+
 ## 0.10.0 — Curated Molecular Learning Lab
 - Added a sixth workspace for educational molecule exploration while preserving the existing watercolor-and-ink interface.
 - Added SMILES and InChI syntax validation with a curated-library allow-list for detailed analysis.
@@ -25,15 +36,15 @@
 - Added a provenance and consistency audit for researcher-supplied binary and continuous endpoint datasets.
 - Added study/publication-level grouped evaluation for binary classification, keeping study-linked connected components disjoint across training, calibration, held-out test and grouped cross-validation.
 - Conservatively joins studies that share canonical compounds to prevent compound and study leakage.
-- Requires complete study identifiers for study-level splitting; no silent fallback is used.
+- Requires complete study identifiers for study-level splitting. No silent fallback is used.
 - Preserves study identifiers in curated exports and reproducible .mtproject archives.
 - Added tests for provenance checks, study-component grouping, grouped cross-validation, partition isolation and project round-trip.
 - Synthetic fixtures remain software tests only and do not establish real-world predictive performance.
-- Study-level splitting is currently implemented for binary classification; quantitative regression still supports scaffold, similarity-cluster and random evaluation.
+- Study-level splitting is currently implemented for binary classification. Quantitative regression still supports scaffold, similarity-cluster and random evaluation.
 
 ## 0.9.10 — Analogue-aware validation and measurement-scale consistency
 - Added optional Morgan radius-2 Butina similarity-cluster splits at Tanimoto 0.60 for binary and quantitative endpoint workflows, with grouped cross-validation and explicit 2,000-compound memory limit.
-- Preserved Bemis–Murcko and random split options; project archives now retain the similarity-cluster split choice.
+- Preserved Bemis–Murcko and random split options. Project archives now retain the similarity-cluster split choice.
 - Corrected replicate aggregation under log10 modelling so the model target is the transform of the reported original-unit median.
 - Added held-out and external regression metrics in original measurement units alongside model-scale metrics.
 - Added original-unit conformal interval width and external scaffold-overlap / nearest-training similarity diagnostics.
@@ -46,13 +57,13 @@
 - Added six regressor families, training-only cross-validated comparison, compact hyperparameter tuning, and median-baseline evaluation.
 - Added separate training, calibration and held-out test partitions, MAE/RMSE/R²/Spearman metrics, and split-conformal residual intervals where sample size permits.
 - Added numeric endpoint prediction with original-unit back-transformation for optional log10 modelling, nearest-training similarity context, and independent external regression evaluation.
-- Added integrity-checked .mtregproject archives containing curated measurements and JSON settings; restore validates and retrains without loading executable Python objects.
+- Added integrity-checked .mtregproject archives containing curated measurements and JSON settings. Restore validates and retrains without loading executable Python objects.
 - Preserved the existing original interface and binary endpoint-classification workflow.
 - Software fixtures use synthetic values only and do not establish experimental predictive validity.
 
 ## 0.9.8 — Reproducible research model projects and release hardening
 - Added a portable `.mtproject` archive containing the curated canonical dataset, endpoint provenance, and explicit training settings.
-- Added integrity-checked project restoration that revalidates the CSV and retrains the model; archives contain JSON and CSV only, not executable pickle/joblib objects.
+- Added integrity-checked project restoration that revalidates the CSV and retrains the model. Archives contain JSON and CSV only, not executable pickle/joblib objects.
 - Preserved the existing six classifier families, model comparison, tuning, calibration, conformal diagnostics, single/batch prediction, and external validation.
 - Added Windows acceptance CI and CodeQL security analysis.
 - Aligned application, installer, launcher, dependency, and release-manifest versions.

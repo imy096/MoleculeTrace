@@ -1,6 +1,6 @@
-# MoleculeTrace 0.10.0 — Deployment guide
+# MoleculeTrace 0.11.0 — Deployment guide
 
-This guide deploys the limited public workbench for molecular structure inspection and scientific document intelligence. It does not expose predictive toxicity modelling or harmful-substance ranking.
+This guide deploys the MoleculeTrace research workbench, including literature toxicity evidence extraction and endpoint-specific QSAR workflows that use researcher-supplied experimental datasets.
 
 ## 1. Owner deployment
 
@@ -26,14 +26,16 @@ This guide deploys the limited public workbench for molecular structure inspecti
 Use non-sensitive sample material only.
 
 1. Confirm the Workspace page loads without a Python import error.
-2. Visit all six workspaces: Workspace, Molecular Analyzer, Molecular Learning Lab, Document Intelligence, Reports & Export, and About & Methods.
+2. Visit all seven workspaces: Workspace, Molecular Analyzer, Molecular Learning Lab, Toxicology AI, Document Intelligence, Reports & Export, and About & Methods.
 3. In Molecular Learning Lab, select Water and Glycine, rotate their interactive 3D views, inspect atom/bond and functional-group tables, and download an educational JSON record.
 4. Validate the Water SMILES `O` and its InChI. Confirm a valid structure outside the curated library is syntax-checked but not analysed in this lab.
-5. In Document Intelligence, upload a small non-confidential PDF or DOCX and inspect extracted text, source locations, diagnostics, and candidate procedures.
-6. Upload a non-sensitive scanned page and confirm OCR status and language support.
-7. Generate PDF, CSV, and JSON document-review exports.
-8. Open two separate browser sessions and verify that each session shows only its own working document.
-9. Close one session and confirm a fresh session starts without the prior session's working results.
+5. In Toxicology AI, open the Binary QSAR and Quantitative QSAR tabs. Confirm that the dataset templates download and that the restore-project uploaders are visible. Do not train on fabricated or synthetic labels as evidence of scientific performance.
+6. In Toxicology AI, open Literature evidence and Structural alerts. Confirm the literature tab explains that it uses a curated chemical-name alias list and the alert tab requires a source-attributed SMARTS CSV.
+7. In Document Intelligence, upload a small non-confidential PDF or DOCX and inspect extracted text, source locations, diagnostics, candidate procedures, and toxicity-related evidence candidates.
+8. Upload a non-sensitive scanned page and confirm OCR status and language support.
+9. Generate PDF, CSV, and JSON document-review exports.
+10. Open two separate browser sessions and verify that each session shows only its own working document.
+11. Close one session and confirm a fresh session starts without the prior session's working results.
 
 ## 4. Privacy — read before sharing
 

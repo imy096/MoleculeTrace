@@ -2,7 +2,7 @@
 
 Supports heterogeneous, text-bearing research documents and page-wise PDF
 extraction. OCR for scanned/hybrid PDF pages is optional and requires an
-external Tesseract installation; the Python package does not bundle it.
+external Tesseract installation. The Python package does not bundle it.
 """
 from __future__ import annotations
 
@@ -284,7 +284,7 @@ def load_pdf_pages(
 
             native_count = _useful_chars(native)
             # Image-heavy pages with a small amount of selectable text are
-            # often hybrid scans; attempt OCR rather than assuming they are done.
+            # often hybrid scans. Attempt OCR rather than assuming they are done.
             should_ocr = (
                 native_count < min_native_characters
                 or (image_count > 0 and native_count < 300)
@@ -796,7 +796,7 @@ def _load_zip_archive(data: bytes, *, ocr_fallback: bool, ocr_languages: str, oc
     with archive:
         members = [info for info in archive.infolist() if not info.is_dir()]
         if len(members) > max_entries:
-            raise ValueError(f"ZIP archive contains {len(members)} files; the safety limit is {max_entries}.")
+            raise ValueError(f"ZIP archive contains {len(members)} files. The safety limit is {max_entries}.")
         for info in members:
             member_path = PurePosixPath(info.filename)
             if member_path.is_absolute() or ".." in member_path.parts or "\\" in info.filename:
@@ -805,7 +805,7 @@ def _load_zip_archive(data: bytes, *, ocr_fallback: bool, ocr_languages: str, oc
                 continue
             total_size += info.file_size
             if info.file_size > max_member_size or total_size > max_total_uncompressed:
-                raise ValueError("ZIP archive exceeds MoleculeTrace safety limits (25 MB per file; 100 MB total).")
+                raise ValueError("ZIP archive exceeds MoleculeTrace safety limits (25 MB per file and 100 MB total).")
             extension = member_path.suffix.lower().lstrip(".")
             if extension not in SUPPORTED_EXTENSIONS or extension == "zip":
                 continue

@@ -37,7 +37,7 @@ SMILES = [
 
 
 def make_rows():
-    # Synthetic labels are used only to exercise software paths; they are not
+    # Synthetic labels are used only to exercise software paths. They are not
     # a toxicology dataset and must never be presented as scientific evidence.
     return [{"smiles": smiles, "endpoint": str(index % 2)} for index, smiles in enumerate(SMILES)]
 
@@ -72,7 +72,7 @@ class ToxicityResearchTests(unittest.TestCase):
             prepared,
             endpoint_name="Synthetic software-test endpoint",
             endpoint_definition="Synthetic labels for unit tests only",
-            data_source="Unit-test fixture; not experimental data",
+            data_source="Unit-test fixture, not experimental data",
             split_strategy="scaffold",
             model_type="Random Forest",
         )
@@ -202,7 +202,7 @@ class ToxicityResearchTests(unittest.TestCase):
             prepared,
             endpoint_name="Synthetic software-test endpoint",
             endpoint_definition="Synthetic labels for unit tests only",
-            data_source="Unit-test fixture; not experimental data",
+            data_source="Unit-test fixture, not experimental data",
             split_strategy="random_stratified",
             model_type="Random Forest",
         )
@@ -261,6 +261,8 @@ class ToxicityResearchTests(unittest.TestCase):
             )
 
     def test_source_attributed_smarts_alerts(self):
+        with self.assertRaisesRegex(ValueError, "non-empty fields: source"):
+            parse_alert_csv(b"alert_name,smarts,source\nAlcohol,[OX2H],\n")
         rows = [{
             "alert_name": "Alcohol group",
             "smarts": "[OX2H]",
@@ -283,9 +285,34 @@ class ToxicityResearchTests(unittest.TestCase):
         self.assertIn("2.5 µM", endpoint["candidate_value_and_unit"])
         self.assertEqual(endpoint["source_location"], "Page 4")
         self.assertIn("IC50", endpoint["quote"])
+        named = toxicity_evidence_from_segments([{
+            "page": 7,
+            "text": "1,2-dichloroethane showed cytotoxicity in the reported assay.",
+        }])
+        self.assertIn("1,2-dichloroethane", named[0]["candidate_compounds"])
+        self.assertEqual(named[0]["compound_association"], "same_sentence_candidate_only")
         noael = next(item for item in evidence if item.get("endpoint") == "NOAEL")
         self.assertIn("50 mg/kg/day", noael["candidate_value_and_unit"])
         self.assertTrue(toxicity_evidence_csv(evidence).startswith(b"\xef\xbb\xbf"))
+
+    def test_toxicity_evidence_preserves_uploaded_artifact_identity(self):
+        digest = "a" * 64
+        evidence = toxicity_evidence_from_segments(
+            [{"page": 3, "text": "Example compound A was mentioned in a cytotoxicity study."}],
+            input_artifact_name="research-paper.pdf",
+            input_artifact_sha256=digest,
+        )
+        self.assertTrue(evidence)
+        self.assertEqual(evidence[0]["input_artifact_name"], "research-paper.pdf")
+        self.assertEqual(evidence[0]["input_artifact_sha256"], digest)
+        csv_text = toxicity_evidence_csv(evidence).decode("utf-8-sig")
+        self.assertIn("input_artifact_name", csv_text.splitlines()[0])
+        self.assertIn("research-paper.pdf", csv_text)
+        self.assertIn(digest, csv_text)
+
+    def test_toxicity_evidence_rejects_malformed_artifact_fingerprint(self):
+        with self.assertRaisesRegex(ValueError, "64-character hexadecimal"):
+            toxicity_evidence_from_segments([], input_artifact_sha256="not-a-sha256")
 
 
 if __name__ == "__main__":

@@ -3,11 +3,12 @@
 All algorithm selection and hyperparameter search occur inside the development
 training partition. Calibration and held-out test partitions are never passed
 to this module. The returned probability calibrator is fitted from out-of-fold
-training predictions; the separate conformal-calibration partition remains
+training predictions. The separate conformal-calibration partition remains
 reserved for conformal thresholds.
 """
 from __future__ import annotations
 
+import inspect
 from typing import Any
 
 import numpy as np
@@ -35,6 +36,14 @@ CLASSIFIER_NAMES = (
     "HistGradientBoosting",
     "Gradient Boosting",
 )
+
+
+def _logistic_regularization_grid() -> dict[str, list[float]]:
+    """Use the supported LogisticRegression regularization API across versions."""
+    if "alpha" in inspect.signature(LogisticRegression).parameters:
+        # scikit-learn maps alpha = 1 / C.
+        return {"classifier__alpha": [10.0, 1.0, 0.1]}
+    return {"classifier__C": [0.1, 1.0, 10.0]}
 
 
 def _classifier_search_space(name: str, random_state: int):
@@ -70,7 +79,7 @@ def _classifier_search_space(name: str, random_state: int):
                     random_state=random_state,
                 )),
             ]),
-            {"classifier__C": [0.1, 1.0, 10.0]},
+            _logistic_regularization_grid(),
         )
     if name == "Support Vector Machine":
         return (
@@ -167,7 +176,7 @@ def _build_cv_splits(
         raise ValueError(
             "Could not create class-complete, group-disjoint cross-validation folds. "
             "The endpoint labels may be concentrated in too few chemical groups. Add data "
-            "from more independent groups; do not silently fall back to random CV."
+            "from more independent groups. Do not silently fall back to random CV."
         )
 
     if split_strategy != "random_stratified":
@@ -193,7 +202,7 @@ def select_classifier(
     """Compare/tune classifiers and calibrate the selected model without test leakage.
 
     Returns (calibrated_model, uncalibrated_best_estimator, selection_report).
-    Auto mode tunes every supported family; a named mode tunes only that family.
+    Auto mode tunes every supported family. A named mode tunes only that family.
     """
     X = np.asarray(X, dtype=np.float32)
     y = np.asarray(y, dtype=np.int8)
@@ -250,7 +259,7 @@ def select_classifier(
         fitted_searches[name] = search
 
     if not candidate_results:
-        details = "; ".join(f"{item['model']}: {item['reason']}" for item in failures)
+        details = " | ".join(f"{item['model']}: {item['reason']}" for item in failures)
         raise RuntimeError(f"No classifier completed cross-validated tuning. {details}")
 
     candidate_results.sort(
@@ -285,7 +294,7 @@ def select_classifier(
         "best_params": dict(selected["best_params"]),
         "probability_calibration": (
             "Sigmoid calibration from out-of-fold predictions within the development "
-            "training partition; the separate conformal-calibration and held-out test "
+            "training partition. The separate conformal-calibration and held-out test "
             "partitions are not used for model selection or probability calibration."
         ),
         "interpretation_note": (

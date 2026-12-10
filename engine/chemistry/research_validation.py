@@ -151,7 +151,7 @@ def audit_research_dataset(
         warnings.append("No rows passed the basic structure and endpoint checks.")
     if not study_column:
         warnings.append(
-            "No study/source grouping column was selected; study-level overlap cannot be assessed."
+            "No study/source grouping column was selected. Study-level overlap cannot be assessed."
         )
     elif counts["rows_missing_study_id"]:
         warnings.append(
@@ -159,17 +159,17 @@ def audit_research_dataset(
         )
     if compounds_multiple_studies:
         warnings.append(
-            f"{compounds_multiple_studies} compound(s) occur in more than one study; "
+            f"{compounds_multiple_studies} compound(s) occur in more than one study. "
             "compound-level random splitting may leak study or compound information."
         )
     if endpoint_type == "binary" and compounds_conflicting_labels:
         warnings.append(
-            f"{compounds_conflicting_labels} compound(s) have conflicting binary labels; "
+            f"{compounds_conflicting_labels} compound(s) have conflicting binary labels. "
             "review endpoint definitions, assay context and duplicate records."
         )
     if endpoint_type == "continuous" and compounds_multiple_measurements:
         warnings.append(
-            f"{compounds_multiple_measurements} compound(s) have multiple numeric measurements; "
+            f"{compounds_multiple_measurements} compound(s) have multiple numeric measurements. "
             "confirm whether they are valid replicates or distinct assay contexts before aggregation."
         )
     if assay_column and counts["rows_missing_assay"]:
@@ -178,7 +178,7 @@ def audit_research_dataset(
         )
     if len(assays) > 1:
         warnings.append(
-            f"The dataset contains {len(assays)} assay identifiers; verify that they are harmonized."
+            f"The dataset contains {len(assays)} assay identifiers. Verify that they are harmonized."
         )
     if unit_column and counts["rows_missing_unit"]:
         warnings.append(
@@ -186,11 +186,11 @@ def audit_research_dataset(
         )
     if len(units) > 1:
         warnings.append(
-            f"The dataset contains {len(units)} units; convert and document units before combining measurements."
+            f"The dataset contains {len(units)} units. The warning indicates the need to convert and document units before combining measurements."
         )
     if not source_column:
         warnings.append(
-            "No publication/dataset source column was selected; row-level source traceability is limited."
+            "No publication/dataset source column was selected. Row-level source traceability is limited."
         )
     elif counts["rows_missing_source"]:
         warnings.append(

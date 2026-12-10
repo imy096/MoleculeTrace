@@ -21,6 +21,8 @@ from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
 from rdkit.ML.Cluster import Butina
 
+from engine.extraction.procedure_extractor import CHEMICAL_ALIASES, CHEMICAL_ALIAS_RE
+
 try:
     from engine.chemistry.model_selection import select_classifier
     from sklearn.dummy import DummyClassifier
@@ -236,7 +238,7 @@ def prepare_binary_dataset(
     if len(clean) < 8:
         raise ValueError(
             f"Only {len(clean)} valid unique compounds remain. At least 8 are required "
-            "for a development run; larger, endpoint-consistent datasets are strongly preferred."
+            "for a development run. Larger, endpoint-consistent datasets are strongly preferred."
         )
     if counts["positive_compounds"] < 4 or counts["negative_compounds"] < 4:
         raise ValueError(
@@ -304,7 +306,7 @@ def morgan_similarity_cluster_groups(
     """Create deterministic Butina groups from Morgan radius-2 Tanimoto distances.
 
     This is an optional analogue-aware split aid, not a chemical equivalence
-    definition. Butina uses leader-centred clusters; inspect cross-partition
+    definition. Butina uses leader-centred clusters. Inspect cross-partition
     similarities and retain endpoint-specific scientific judgement.
     """
     molecule_list = list(molecules)
@@ -504,7 +506,7 @@ def _conformal_thresholds(
             raise ValueError(f"The calibration partition contains no examples for class {class_label}.")
         rank = int(math.ceil((n_calibration + 1) * (1.0 - alpha)))
         # The finite-sample correction gives q=1 when the requested quantile
-        # lies beyond the available calibration sample; the resulting set may
+        # lies beyond the available calibration sample. The resulting set may
         # be uninformative, but it is preferable to pretending precision.
         thresholds[class_label] = (
             1.0 if rank > n_calibration else float(nonconformity[rank - 1])
@@ -714,7 +716,7 @@ def train_toxicity_model(
         "feature_importance": permutation_rows[:15],
         "feature_method_note": (
             "Permutation drops were calculated on held-out test data for a compact feature set. "
-            "For tree estimators, candidate features are ranked by training-set impurity importance; "
+            "For tree estimators, candidate features are ranked by training-set impurity importance. "
             "for non-tree estimators, the available feature slots are used. These are global model-"
             "behaviour summaries, not causal explanations."
         ),
@@ -963,7 +965,7 @@ def evaluate_external_dataset(
         "results": result_rows,
         "interpretation_note": (
             "This evaluation uses compounds not present by canonical SMILES in the model's "
-            "development dataset. Similar scaffolds may still occur; inspect nearest-training "
+            "development dataset. Similar scaffolds may still occur. Inspect nearest-training "
             "similarities and the external dataset's provenance. Results are only as reliable "
             "as endpoint harmonization, assay comparability and the external labels."
         ),
@@ -1124,22 +1126,37 @@ def parse_alert_csv(data: bytes) -> list[dict[str, str]]:
     required = {"alert_name", "smarts", "source"}
     if not required.issubset(set(headers)):
         raise ValueError("Alert CSV must contain: alert_name, smarts, source. Optional: notes.")
+    for row_number, row in enumerate(rows, start=2):
+        missing_values = [field for field in ("alert_name", "smarts", "source") if not str(row.get(field) or "").strip()]
+        if missing_values:
+            message = ", ".join(missing_values)
+            raise ValueError("Structural alert row " + str(row_number) + " must include non-empty fields: " + message + ".")
     return rows
 
 
-def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def toxicity_evidence_from_segments(
+    segments: list[dict[str, Any]],
+    *,
+    input_artifact_name: str | None = None,
+    input_artifact_sha256: str | None = None,
+) -> list[dict[str, Any]]:
     """Extract candidate endpoint/keyword mentions with exact sentence provenance.
 
     This is a transparent regex-based evidence finder. It does not resolve compound
     identity, assay context, endpoint semantics or whether a reported value is toxic.
     """
+    artifact_name = str(input_artifact_name or "").strip()
+    artifact_sha256 = str(input_artifact_sha256 or "").strip().lower()
+    if artifact_sha256 and not re.fullmatch(r"[0-9a-f]{64}", artifact_sha256):
+        raise ValueError("Input artifact SHA-256 must be a 64-character hexadecimal digest.")
     evidence = []
     seen = set()
+    alias_by_fold = {key.casefold(): value for key, value in CHEMICAL_ALIASES.items()}
     for segment_index, segment in enumerate(segments):
         text = str(segment.get("text") or "")
         if not text.strip():
             continue
-        # Sentence boundaries are deliberately conservative; source line breaks are kept
+        # Sentence boundaries are deliberately conservative. Source line breaks are kept
         # as whitespace for matching but the original sentence substring is retained.
         sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9(])", text.replace("\r", "\n"))
         for sentence_index, sentence in enumerate(sentences):
@@ -1150,6 +1167,11 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
             keyword_matches = list(_KEYWORD_RE.finditer(sentence))
             if not endpoint_matches and not keyword_matches:
                 continue
+            compound_matches = list(CHEMICAL_ALIAS_RE.finditer(sentence))
+            candidate_compounds = sorted({
+                alias_by_fold.get(match.group(0).casefold(), match.group(0))
+                for match in compound_matches
+            })
             for match in endpoint_matches:
                 # A nearby number/unit is reported only as a same-sentence candidate.
                 tail = sentence[match.end(): match.end() + 100]
@@ -1168,7 +1190,11 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "endpoint": re.sub(r"\s+", "", match.group(0)).upper(),
                     "candidate_value_and_unit": value_text or None,
                     "value_association": "same_sentence_candidate_only" if value_text else "not_resolved",
+                    "candidate_compounds": candidate_compounds,
+                    "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
+                    "input_artifact_name": artifact_name or str(segment.get("input_artifact_name") or ""),
+                    "input_artifact_sha256": artifact_sha256 or str(segment.get("input_artifact_sha256") or ""),
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
                     "segment_index": segment_index,
@@ -1187,7 +1213,11 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "endpoint": match.group(0),
                     "candidate_value_and_unit": None,
                     "value_association": "not_resolved",
+                    "candidate_compounds": candidate_compounds,
+                    "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
+                    "input_artifact_name": artifact_name or str(segment.get("input_artifact_name") or ""),
+                    "input_artifact_sha256": artifact_sha256 or str(segment.get("input_artifact_sha256") or ""),
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
                     "segment_index": segment_index,
@@ -1197,7 +1227,7 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
 
 
 def dataset_template_csv() -> bytes:
-    """Return a blank, non-labelled dataset template; no example outcomes are fabricated."""
+    """Return a blank, non-labelled dataset template. No example outcomes are fabricated."""
     content = (
         "compound_id,smiles,endpoint_label,assay,concentration,unit,source,doi\n"
         ",,,,,,,\n"
@@ -1235,13 +1265,18 @@ def prepared_dataset_csv(prepared: dict[str, Any]) -> bytes:
 def toxicity_evidence_csv(evidence: list[dict[str, Any]]) -> bytes:
     """Export literature-derived endpoint candidates with their provenance."""
     fields = [
-        "evidence_type", "endpoint", "candidate_value_and_unit", "value_association",
-        "quote", "source_location", "source_page", "segment_index", "sentence_index",
+        "input_artifact_name", "input_artifact_sha256", "evidence_type", "endpoint",
+        "candidate_value_and_unit", "value_association", "candidate_compounds",
+        "compound_association", "quote", "source_location", "source_page",
+        "segment_index", "sentence_index",
     ]
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
-    writer.writerows(evidence)
+    for item in evidence:
+        row = dict(item)
+        row["candidate_compounds"] = json.dumps(row.get("candidate_compounds") or [], ensure_ascii=False)
+        writer.writerow(row)
     return output.getvalue().encode("utf-8-sig")
 
 

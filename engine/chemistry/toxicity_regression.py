@@ -76,7 +76,7 @@ def prepare_regression_dataset(
     minimum_compounds: int = 24,
     minimum_scaffolds: int = 4,
 ) -> dict[str, Any]:
-    """Curate one continuous endpoint; same-structure replicates are summarized by median."""
+    """Curate one continuous endpoint. Same-structure replicates are summarized by median."""
     if not rows:
         raise ValueError("No regression dataset rows were supplied.")
     if smiles_column == value_column:
@@ -271,7 +271,7 @@ def _training_similarity_reference(fingerprints, *, random_state: int = 42) -> d
         "p05": float(np.quantile(nearest, 0.05)),
         "median": float(np.median(nearest)),
         "method": "leave-one-out nearest Morgan radius-2 Tanimoto similarity within the training partition",
-        "interpretation": "Dataset-specific screening reference only; not a validated applicability-domain boundary.",
+        "interpretation": "Dataset-specific screening reference only. Not a validated applicability-domain boundary.",
     }
 
 
@@ -357,7 +357,7 @@ def train_regression_model(
     if model_type != REGRESSION_AUTO_MODEL and model_type not in REGRESSION_MODEL_NAMES:
         raise ValueError("Choose Auto or one of the supported regression algorithms.")
     if not str(units).strip():
-        raise ValueError("Specify the measurement units; values are never unit-converted automatically.")
+        raise ValueError("Specify the measurement units. Values are never unit-converted automatically.")
     records = prepared["records"]
     y = np.asarray([item["target"] for item in records], dtype=float)
     scaffold_groups = np.asarray([item["scaffold"] for item in records], dtype=object)
@@ -402,7 +402,7 @@ def train_regression_model(
         })
         fitted[name] = search
     if not rows:
-        details = "; ".join(f"{item['model']}: {item['reason']}" for item in failures)
+        details = " | ".join(f"{item['model']}: {item['reason']}" for item in failures)
         raise RuntimeError(f"No regression algorithm completed cross-validated tuning. {details}")
     rows.sort(key=lambda item: (item["cv_mae_mean"], -item["cv_r2_mean"]))
     selected = rows[0]
@@ -583,16 +583,16 @@ def predict_regression(model_bundle: dict[str, Any], smiles: str, similarity_thr
         "nearest_training_smiles": nearest_smiles,
         "training_similarity_reference_p05": domain_p05,
         "applicability_domain_screen": (
-            "Below the training-set leave-one-out 5th-percentile similarity reference; extrapolation caution"
+            "Below the training-set leave-one-out 5th-percentile similarity reference. Extrapolation caution"
             if nearest_similarity is not None and domain_p05 is not None and nearest_similarity < domain_p05
-            else "At or above the training-set similarity reference; this is not a guarantee of validity"
+            else "At or above the training-set similarity reference. This is not a guarantee of validity"
             if nearest_similarity is not None and domain_p05 is not None
             else "Applicability-domain reference unavailable"
         ),
         "similarity_screen": (
             "Within the user-selected similarity screen"
             if nearest_similarity is not None and nearest_similarity >= threshold
-            else "Low similarity to available training compounds; extrapolation risk is elevated"
+            else "Low similarity to available training compounds. Extrapolation risk is elevated"
         ),
         "warning": model_bundle.get("warning"),
     }
@@ -676,7 +676,7 @@ def evaluate_external_regression_dataset(
         "interpretation_note": (
             "Exact canonical structures used during development were excluded. The report separately counts "
             "external compounds sharing a development Bemis–Murcko scaffold and summarizes nearest-training "
-            "Morgan similarity. This does not prove study-, assay- or source-level independence; verify provenance "
+            "Morgan similarity. This does not prove study-, assay- or source-level independence. Verify provenance "
             "and endpoint harmonization."
         ),
     }

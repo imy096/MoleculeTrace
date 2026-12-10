@@ -12,6 +12,8 @@ from pathlib import Path
 import streamlit as st
 
 from engine.chemistry.molecular_tools import analyze_smiles, draw_molecule
+from engine.chemistry.toxicity import toxicity_evidence_csv, toxicity_evidence_from_segments
+from engine.chemistry.toxicology_workspace import render_toxicology_workspace
 from engine.chemistry.educational_molecule_lab import (
     EDUCATIONAL_MOLECULES,
     analyze_educational_molecule,
@@ -45,7 +47,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.10.0"
+APP_VERSION = "0.11.0"
 
 
 st.set_page_config(
@@ -63,7 +65,7 @@ def _cached_ocr_status():
 
 @st.cache_data(show_spinner=False, max_entries=2, ttl=1800, scope="session")
 def _process_uploaded_document(data: bytes, filename: str, ocr_languages: str, ocr_dpi: int):
-    """Load and extract once per file/settings; restore review edits from session JSON."""
+    """Load and extract once per file/settings. Restore review edits from session JSON."""
     segments = load_document(
         data,
         filename,
@@ -75,7 +77,7 @@ def _process_uploaded_document(data: bytes, filename: str, ocr_languages: str, o
     if restored is not None:
         procedures = restored["candidate_procedures"]
         # Reprocess machine-generated structured records from an older engine.
-        # The previous structured object is retained separately; human review fields
+        # The previous structured object is retained separately. Human review fields
         # and manually edited procedure text are not changed.
         refresh_structured_experiments_if_older(
             procedures, segments, restored.get("extraction_engine_version")
@@ -125,6 +127,7 @@ NAV_ITEMS = [
     ("Workspace", "Workspace", "workspace.png"),
     ("Molecular Analysis", "Molecular Analyzer", "molecular_analysis.png"),
     ("Molecular Learning Lab", "Molecular Learning Lab", "datasets.png"),
+    ("Toxicology AI", "Toxicology AI", "toxicity_prediction.png"),
     ("Document Intelligence", "Document Intelligence", "document_intelligence.png"),
     ("Reports & Export", "Reports & Export", "reports_export.png"),
     ("About & Methods", "About & Methods", "about_methods.png"),
@@ -138,6 +141,7 @@ def _set_active_workspace(destination: str) -> None:
     destination_to_nav = {
         "Molecular Analysis": "Molecular Analysis",
         "Molecular Learning Lab": "Molecular Learning Lab",
+        "Toxicology AI": "Toxicology AI",
         "Document Intelligence": "Document Intelligence",
         "Reports & Export": "Reports & Export",
         "About & Methods": "About & Methods",
@@ -760,6 +764,10 @@ hero_meta = {
         "Molecular Learning Lab",
         "Explore a curated collection of educational molecules with interactive 3D geometry, atom and bond records, and calculated descriptors.",
     ),
+    "Toxicology AI": (
+        "Toxicology AI",
+        "Extract source-linked toxicity evidence and train endpoint-specific molecular QSAR models from experimental datasets.",
+    ),
     "Document Intelligence": (
         "Literature & Document Intelligence",
         "Extract experimental procedures and source-linked evidence from scientific documents.",
@@ -803,6 +811,7 @@ if active_view == "Workspace":
     workspace_cards = [
         ("Molecular analysis", "Validate a SMILES structure, calculate selected descriptors, and inspect its 2D depiction.", "Molecular Analysis", "mt_workspace_open_molecular"),
         ("Molecular learning lab", "Explore curated educational molecules in interactive 3D and inspect atoms, bonds, functional groups, and descriptors.", "Molecular Learning Lab", "mt_workspace_open_learning_lab"),
+        ("Toxicology AI", "Extract toxicity evidence from research papers and train endpoint-specific QSAR models from experimental datasets.", "Toxicology AI", "mt_workspace_open_toxicology_ai"),
         ("Document intelligence", "Extract candidate procedures and source-linked evidence from papers, patents, and supporting files.", "Document Intelligence", "mt_workspace_open_documents"),
         ("Reports and export", "Prepare PDF reports and download structured document evidence.", "Reports & Export", "mt_workspace_open_reports"),
     ]
@@ -1169,8 +1178,12 @@ elif active_view == "Molecular Learning Lab":
         "medical suitability, biological activity, or real-world safety."
     )
 
+elif active_view == "Toxicology AI":
+    st.markdown('<div class="mt-page-kicker">03 / TOXICOLOGY AI</div>', unsafe_allow_html=True)
+    render_toxicology_workspace(APP_VERSION)
+
 elif active_view == "Document Intelligence":
-    st.markdown('<div class="mt-page-kicker">03 / SOURCE DOCUMENTS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">04 / SOURCE DOCUMENTS</div>', unsafe_allow_html=True)
     st.subheader("Scientific document intelligence")
     st.write(
         "Upload a research article, patent, supplementary document, or structured "
@@ -1229,7 +1242,8 @@ elif active_view == "Document Intelligence":
     if uploaded is not None:
         try:
             data = uploaded.getvalue()
-            document_digest = hashlib.sha256(data).hexdigest()[:12]
+            input_artifact_sha256 = hashlib.sha256(data).hexdigest()
+            document_digest = input_artifact_sha256[:12]
             if st.session_state.get("moleculetrace_document_report_source_v096") != document_digest:
                 st.session_state.pop("moleculetrace_document_report_v096", None)
                 st.session_state["moleculetrace_document_report_source_v096"] = document_digest
@@ -1237,6 +1251,11 @@ elif active_view == "Document Intelligence":
                 segments, procedures, restored_session, restored_summary = _process_uploaded_document(
                     data, uploaded.name, ocr_languages, 300
                 )
+            toxicity_evidence = toxicity_evidence_from_segments(
+                segments,
+                input_artifact_name=uploaded.name,
+                input_artifact_sha256=input_artifact_sha256,
+            )
 
             full_text = "\n\n".join(
                 f"[{segment.get('location') or ('Page ' + str(segment.get('page')))}]\n"
@@ -1343,8 +1362,30 @@ elif active_view == "Document Intelligence":
                     height=400,
                 )
 
+            st.markdown('<div class="mt-section-label">TOXICOLOGY EVIDENCE CANDIDATES</div>', unsafe_allow_html=True)
+            if toxicity_evidence:
+                recognized_compounds = [item for item in toxicity_evidence if item.get("candidate_compounds")]
+                e1, e2 = st.columns(2)
+                e1.metric("Toxicology evidence candidates", len(toxicity_evidence))
+                e2.metric("Records with recognized chemical names", len(recognized_compounds))
+                if recognized_compounds:
+                    st.dataframe(recognized_compounds, hide_index=True, use_container_width=True)
+                else:
+                    st.warning("No chemical names from the current curated alias dictionary were recognized in toxicity-related sentences. Review the Literature evidence tab for endpoint-only mentions.")
+                st.download_button(
+                    "Download source-linked toxicity evidence CSV",
+                    data=toxicity_evidence_csv(toxicity_evidence),
+                    file_name=f"{Path(uploaded.name).stem}_toxicity_evidence.csv",
+                    mime="text/csv",
+                    key="mt_document_toxicity_evidence_export",
+                )
+                st.caption("The displayed chemical names are same-sentence candidates from a curated alias list. This is not comprehensive chemical named-entity recognition, confirmed compound-to-assay linkage, or a toxicity determination.")
+            else:
+                st.caption("No supported endpoint terms or toxicity-keyword mentions were detected in the extracted text.")
+
             export_result = {
                 "file_name": uploaded.name,
+                "input_artifact_sha256": input_artifact_sha256,
                 "prototype_version": APP_VERSION,
                 "export_type": "moleculetrace_session",
                 "schema_version": SESSION_SCHEMA_VERSION,
@@ -1369,11 +1410,14 @@ elif active_view == "Document Intelligence":
                 },
                 "segments": segments,
                 "candidate_procedures": procedures,
+                "toxicity_evidence": toxicity_evidence,
             }
             st.session_state["moleculetrace_document_report_v096"] = {
                 "file_name": uploaded.name,
+                "input_artifact_sha256": input_artifact_sha256,
                 "document_summary": export_result["document_summary"],
                 "candidate_procedures": procedures,
+                "toxicity_evidence": toxicity_evidence,
                 "full_text": full_text,
                 "export_result": export_result,
             }
@@ -1389,7 +1433,7 @@ elif active_view == "Document Intelligence":
 
 
 elif active_view == "Reports & Export":
-    st.markdown('<div class="mt-page-kicker">04 / RESEARCH OUTPUTS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">05 / RESEARCH OUTPUTS</div>', unsafe_allow_html=True)
     st.subheader("Reports and export centre")
     st.write(
         "Download document-review outputs created during this browser session. "
@@ -1404,6 +1448,7 @@ elif active_view == "Reports & Export":
         st.info("No document report is available yet. Upload and review a file in Document Intelligence first.")
     else:
         st.caption(f"Source document: {document_report['file_name']}")
+        st.caption(f"Input artifact SHA-256: {document_report.get('input_artifact_sha256') or 'Not recorded'}")
         pending_review_count = sum(
             procedure.get("review_status", "pending_human_review") != "verified_against_source"
             for procedure in document_report["candidate_procedures"]
@@ -1448,6 +1493,8 @@ elif active_view == "Reports & Export":
                     file_name=document_report["file_name"], prototype_version=APP_VERSION,
                     extraction_engine_version=ENGINE_VERSION, document_summary=summary,
                     candidate_procedures=document_report["candidate_procedures"],
+                    toxicity_evidence=document_report.get("toxicity_evidence") or [],
+                    input_artifact_sha256=document_report.get("input_artifact_sha256") or "",
                     full_text=document_report["full_text"], report_mode=report_mode,
                     include_evidence=include_evidence, include_characterization=include_characterization,
                     include_related_context=include_related_context,
@@ -1477,18 +1524,18 @@ elif active_view == "Reports & Export":
         )
 
 elif active_view == "About & Methods":
-    st.markdown('<div class="mt-page-kicker">05 / PROJECT SCOPE & METHODS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="mt-page-kicker">06 / PROJECT SCOPE & METHODS</div>', unsafe_allow_html=True)
     st.subheader("About MoleculeTrace")
     st.write(
-        "MoleculeTrace is a research workbench for examining molecular structures and extracting "
-        "experimental information from scientific documents. It keeps source material and review status visible."
+        "MoleculeTrace is a research workbench for examining molecular structures, extracting toxicity-related "
+        "evidence from scientific documents, and developing endpoint-specific QSAR models from experimental data."
     )
     st.write(
         "The application is designed for individual research sessions. It does not require an account, "
         "and it does not replace laboratory records, published evidence, specialist judgement, or independent review."
     )
     st.markdown("### The workbench")
-    capability_columns = st.columns(3, gap="large")
+    capability_columns = st.columns(4, gap="large")
     with capability_columns[0]:
         with st.container(border=True):
             st.markdown("#### Molecular analysis")
@@ -1504,10 +1551,17 @@ elif active_view == "About & Methods":
             )
     with capability_columns[2]:
         with st.container(border=True):
+            st.markdown("#### Toxicology AI")
+            st.write(
+                "Audit experimental endpoint datasets, train binary and quantitative QSAR models, compare algorithms, "
+                "and inspect source-linked literature evidence."
+            )
+    with capability_columns[3]:
+        with st.container(border=True):
             st.markdown("#### Scientific document intelligence")
             st.write(
                 "Upload a paper, patent, or supporting file. MoleculeTrace identifies candidate procedures "
-                "and experimental details, then retains quotations and source locations where available."
+                "and toxicity-related endpoint mentions, retaining quotations and source locations where available."
             )
     st.divider()
     st.markdown("### A typical research session")
@@ -1525,10 +1579,9 @@ elif active_view == "About & Methods":
     st.divider()
     st.markdown("### Scientific interpretation")
     st.info(
-        "MoleculeTrace reports calculated descriptors and extraction candidates. Document extraction uses "
-        "deterministic, rule-based patterns. It proposes candidates and source-linked matches, but it does not "
-        "independently verify the scientific meaning of each claim. These outputs are not interchangeable with "
-        "experimental observations. Every extracted procedure must be checked against its source."
+        "MoleculeTrace reports calculated descriptors, source-linked extraction candidates, and endpoint-specific "
+        "QSAR estimates trained from researcher-supplied experimental data. Document extraction uses deterministic, rule-based patterns. QSAR validity depends on endpoint definition, dataset quality, split design and independent "
+        "validation. Neither output replaces experimental observations or expert review."
     )
     st.markdown("### Known boundaries")
     with st.expander("Chemical structures and descriptors"):
@@ -1536,6 +1589,14 @@ elif active_view == "About & Methods":
             "RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, "
             "or stereochemical standardization. QED is a heuristic drug-likeness measure. It is not a prediction "
             "of efficacy or safety."
+        )
+    with st.expander("Toxicology AI and QSAR"):
+        st.write(
+            "No universal pre-trained toxicity model is bundled. Binary and quantitative QSAR workflows require "
+            "researcher-supplied experimental labels or measurements for one defined endpoint and assay. "
+            "Training, calibration and held-out test partitions are kept separate. External validation is a separate step. "
+            "Model scores are endpoint-specific research estimates, not probabilities of real-world harm, safety "
+            "determinations, or regulatory classifications. Dataset audits identify metadata issues but do not certify validity."
         )
     with st.expander("Molecular Learning Lab"):
         st.write(
