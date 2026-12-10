@@ -1,8 +1,8 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 set /p APP_VERSION=<VERSION.txt
 title MoleculeTrace %APP_VERSION%
-cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
     echo MoleculeTrace is not installed yet. Starting the installer...
