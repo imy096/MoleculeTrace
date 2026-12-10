@@ -716,7 +716,7 @@ def train_toxicity_model(
         "feature_importance": permutation_rows[:15],
         "feature_method_note": (
             "Permutation drops were calculated on held-out test data for a compact feature set. "
-            "For tree estimators, candidate features are ranked by training-set impurity importance; "
+            "For tree estimators, candidate features are ranked by training-set impurity importance. "
             "for non-tree estimators, the available feature slots are used. These are global model-"
             "behaviour summaries, not causal explanations."
         ),
