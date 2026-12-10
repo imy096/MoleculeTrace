@@ -277,7 +277,7 @@ def build_pdf_report(
         "IMPORTANT: This report presents candidate information extracted by deterministic, rule-based methods. "
         "A detected match is not proof that the interpretation is correct. A field marked 'Not detected' "
         "is not proof that the experiment did not use it. Verify every value, chemical identity, role, "
-        "condition and source location against the original document. Human edits are labeled separately; "
+        "condition and source location against the original document. Human edits are labeled separately. "
         "the original machine extraction and source evidence are preserved. This report does not establish safety, "
         "experimental success, yield validity or reproducibility.", styles["notice"]
     ))
@@ -523,7 +523,7 @@ def build_pdf_report(
             if structured.get("light_conditions"):
                 light = structured["light_conditions"]
                 story.append(_paragraph(
-                    f"Combined light condition: {_text(light.get('power_w'))} W; {_text(light.get('source'))}. Source: {_text(light.get('source_location') or light.get('source_page'))}.",
+                    f"Combined light condition: {_text(light.get('power_w'))} W, {_text(light.get('source'))}. Source: {_text(light.get('source_location') or light.get('source_page'))}.",
                     styles["body"],
                 ))
                 if light.get("source_quote"):
