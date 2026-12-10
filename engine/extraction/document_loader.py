@@ -805,7 +805,7 @@ def _load_zip_archive(data: bytes, *, ocr_fallback: bool, ocr_languages: str, oc
                 continue
             total_size += info.file_size
             if info.file_size > max_member_size or total_size > max_total_uncompressed:
-                raise ValueError("ZIP archive exceeds MoleculeTrace safety limits (25 MB per file; 100 MB total).")
+                raise ValueError("ZIP archive exceeds MoleculeTrace safety limits (25 MB per file and 100 MB total).")
             extension = member_path.suffix.lower().lstrip(".")
             if extension not in SUPPORTED_EXTENSIONS or extension == "zip":
                 continue
