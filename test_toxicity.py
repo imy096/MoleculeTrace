@@ -37,7 +37,7 @@ SMILES = [
 
 
 def make_rows():
-    # Synthetic labels are used only to exercise software paths; they are not
+    # Synthetic labels are used only to exercise software paths. They are not
     # a toxicology dataset and must never be presented as scientific evidence.
     return [{"smiles": smiles, "endpoint": str(index % 2)} for index, smiles in enumerate(SMILES)]
 
@@ -72,7 +72,7 @@ class ToxicityResearchTests(unittest.TestCase):
             prepared,
             endpoint_name="Synthetic software-test endpoint",
             endpoint_definition="Synthetic labels for unit tests only",
-            data_source="Unit-test fixture; not experimental data",
+            data_source="Unit-test fixture, not experimental data",
             split_strategy="scaffold",
             model_type="Random Forest",
         )
