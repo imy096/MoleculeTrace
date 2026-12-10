@@ -1134,12 +1134,21 @@ def parse_alert_csv(data: bytes) -> list[dict[str, str]]:
     return rows
 
 
-def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def toxicity_evidence_from_segments(
+    segments: list[dict[str, Any]],
+    *,
+    input_artifact_name: str | None = None,
+    input_artifact_sha256: str | None = None,
+) -> list[dict[str, Any]]:
     """Extract candidate endpoint/keyword mentions with exact sentence provenance.
 
     This is a transparent regex-based evidence finder. It does not resolve compound
     identity, assay context, endpoint semantics or whether a reported value is toxic.
     """
+    artifact_name = str(input_artifact_name or "").strip()
+    artifact_sha256 = str(input_artifact_sha256 or "").strip().lower()
+    if artifact_sha256 and not re.fullmatch(r"[0-9a-f]{64}", artifact_sha256):
+        raise ValueError("Input artifact SHA-256 must be a 64-character hexadecimal digest.")
     evidence = []
     seen = set()
     alias_by_fold = {key.casefold(): value for key, value in CHEMICAL_ALIASES.items()}
@@ -1184,6 +1193,8 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "candidate_compounds": candidate_compounds,
                     "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
+                    "input_artifact_name": artifact_name or str(segment.get("input_artifact_name") or ""),
+                    "input_artifact_sha256": artifact_sha256 or str(segment.get("input_artifact_sha256") or ""),
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
                     "segment_index": segment_index,
@@ -1205,6 +1216,8 @@ def toxicity_evidence_from_segments(segments: list[dict[str, Any]]) -> list[dict
                     "candidate_compounds": candidate_compounds,
                     "compound_association": "same_sentence_candidate_only" if candidate_compounds else "not_resolved",
                     "quote": sentence,
+                    "input_artifact_name": artifact_name or str(segment.get("input_artifact_name") or ""),
+                    "input_artifact_sha256": artifact_sha256 or str(segment.get("input_artifact_sha256") or ""),
                     "source_location": location or segment.get("member") or "Document location unavailable",
                     "source_page": segment.get("page"),
                     "segment_index": segment_index,
@@ -1252,8 +1265,10 @@ def prepared_dataset_csv(prepared: dict[str, Any]) -> bytes:
 def toxicity_evidence_csv(evidence: list[dict[str, Any]]) -> bytes:
     """Export literature-derived endpoint candidates with their provenance."""
     fields = [
-        "evidence_type", "endpoint", "candidate_value_and_unit", "value_association",
-        "candidate_compounds", "compound_association", "quote", "source_location", "source_page", "segment_index", "sentence_index",
+        "input_artifact_name", "input_artifact_sha256", "evidence_type", "endpoint",
+        "candidate_value_and_unit", "value_association", "candidate_compounds",
+        "compound_association", "quote", "source_location", "source_page",
+        "segment_index", "sentence_index",
     ]
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
