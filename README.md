@@ -1,4 +1,4 @@
-# MoleculeTrace 0.10.0
+# MoleculeTrace 0.10.1
 
 MoleculeTrace is a local-first research workbench for **molecular structure inspection and scientific document intelligence**. It combines RDKit structure parsing and descriptor reporting with multi-format scientific-document ingestion, OCR-assisted extraction, source-linked procedure review, and reproducible document exports.
 
@@ -41,7 +41,7 @@ Use the illustrated navigation, session-level workspace, method notes, and docum
 
 ## Quick start — Windows 10/11
 
-Requirements: 64-bit Windows 10 or Windows 11; Python 3.12 (recommended and CI-validated), 64-bit; internet access during initial dependency installation; optional Tesseract OCR for scanned documents.
+Requirements: 64-bit Windows 10 or Windows 11; 64-bit Python 3.12 is the CI-validated baseline. The Windows installer also detects Python 3.11–3.15 when compatible dependency wheels are available; internet access is required during initial dependency installation. Tesseract OCR is optional for scanned documents.
 
 1. Download and extract the Windows source ZIP.
 2. Run `INSTALL_MOLECULETRACE.cmd`.
@@ -62,7 +62,7 @@ python scripts/run_safe_tests.py
 python -m streamlit run app.py
 ~~~
 
-For Linux/macOS, create and activate a Python 3.12 virtual environment, install `requirements.txt` and the system Tesseract packages from `packages.txt`, then run `python scripts/run_safe_tests.py` and `streamlit run app.py`.
+For Linux/macOS, use the CI-validated Python 3.12 runtime, create and activate a virtual environment, install `requirements.txt` and the system Tesseract packages from `packages.txt`, then run `python scripts/run_safe_tests.py` and `streamlit run app.py`.
 
 ## Privacy and session model
 
@@ -97,7 +97,7 @@ The suite covers the distributed application, document ingestion and extraction,
 - Release manifest: `RELEASE_MANIFEST.json`
 - Checksums: `SHA256SUMS.txt`
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.10.0.md](DEPLOYMENT_READINESS_0.10.0.md).
+See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) and [DEPLOYMENT_READINESS_0.10.1.md](DEPLOYMENT_READINESS_0.10.1.md).
 
 ## License and research use
 
