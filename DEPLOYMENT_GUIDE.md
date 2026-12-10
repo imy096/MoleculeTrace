@@ -1,4 +1,4 @@
-# MoleculeTrace 0.10.0 — Deployment guide
+# MoleculeTrace 0.10.1 — Deployment guide
 
 This guide deploys the limited public workbench for molecular structure inspection and scientific document intelligence. It does not expose predictive toxicity modelling or harmful-substance ranking.
 
@@ -8,12 +8,14 @@ This guide deploys the limited public workbench for molecular structure inspecti
 2. Open https://share.streamlit.io/ and sign in with the repository owner's GitHub account.
 3. Choose **Create app**.
 4. Select repository `imy096/MoleculeTrace`, branch `main`, and main file `app.py`.
-5. In Advanced settings, select Python 3.12.
+5. In Advanced settings, select Python 3.12 (the CI-validated hosted runtime). For local Windows installs, the installer detects 64-bit Python 3.11–3.15 when compatible wheels are available.
 6. No Streamlit secrets are required by the included workbench.
 7. Deploy, wait for the build, and open the generated `.streamlit.app` URL.
 8. Complete the smoke tests below before sharing the URL.
 
 ## 2. Included configuration
+
+The release version is read from `VERSION.txt` by the application, installer, launcher, and diagnostics utility to avoid version-label drift.
 
 - `app.py` is the Streamlit entrypoint.
 - `requirements.txt` declares Python dependencies.
