@@ -151,7 +151,7 @@ def audit_research_dataset(
         warnings.append("No rows passed the basic structure and endpoint checks.")
     if not study_column:
         warnings.append(
-            "No study/source grouping column was selected; study-level overlap cannot be assessed."
+            "No study/source grouping column was selected. Study-level overlap cannot be assessed."
         )
     elif counts["rows_missing_study_id"]:
         warnings.append(
@@ -178,7 +178,7 @@ def audit_research_dataset(
         )
     if len(assays) > 1:
         warnings.append(
-            f"The dataset contains {len(assays)} assay identifiers; verify that they are harmonized."
+            f"The dataset contains {len(assays)} assay identifiers. Verify that they are harmonized."
         )
     if unit_column and counts["rows_missing_unit"]:
         warnings.append(
@@ -186,11 +186,11 @@ def audit_research_dataset(
         )
     if len(units) > 1:
         warnings.append(
-            f"The dataset contains {len(units)} units; convert and document units before combining measurements."
+            f"The dataset contains {len(units)} units. Convert and document units before combining measurements."
         )
     if not source_column:
         warnings.append(
-            "No publication/dataset source column was selected; row-level source traceability is limited."
+            "No publication/dataset source column was selected. Row-level source traceability is limited."
         )
     elif counts["rows_missing_source"]:
         warnings.append(
