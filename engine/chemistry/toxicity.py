@@ -238,7 +238,7 @@ def prepare_binary_dataset(
     if len(clean) < 8:
         raise ValueError(
             f"Only {len(clean)} valid unique compounds remain. At least 8 are required "
-            "for a development run; larger, endpoint-consistent datasets are strongly preferred."
+            "for a development run. Larger, endpoint-consistent datasets are strongly preferred."
         )
     if counts["positive_compounds"] < 4 or counts["negative_compounds"] < 4:
         raise ValueError(
@@ -306,7 +306,7 @@ def morgan_similarity_cluster_groups(
     """Create deterministic Butina groups from Morgan radius-2 Tanimoto distances.
 
     This is an optional analogue-aware split aid, not a chemical equivalence
-    definition. Butina uses leader-centred clusters; inspect cross-partition
+    definition. Butina uses leader-centred clusters. Inspect cross-partition
     similarities and retain endpoint-specific scientific judgement.
     """
     molecule_list = list(molecules)
@@ -506,7 +506,7 @@ def _conformal_thresholds(
             raise ValueError(f"The calibration partition contains no examples for class {class_label}.")
         rank = int(math.ceil((n_calibration + 1) * (1.0 - alpha)))
         # The finite-sample correction gives q=1 when the requested quantile
-        # lies beyond the available calibration sample; the resulting set may
+        # lies beyond the available calibration sample. The resulting set may
         # be uninformative, but it is preferable to pretending precision.
         thresholds[class_label] = (
             1.0 if rank > n_calibration else float(nonconformity[rank - 1])
@@ -965,7 +965,7 @@ def evaluate_external_dataset(
         "results": result_rows,
         "interpretation_note": (
             "This evaluation uses compounds not present by canonical SMILES in the model's "
-            "development dataset. Similar scaffolds may still occur; inspect nearest-training "
+            "development dataset. Similar scaffolds may still occur. Inspect nearest-training "
             "similarities and the external dataset's provenance. Results are only as reliable "
             "as endpoint harmonization, assay comparability and the external labels."
         ),
@@ -1156,7 +1156,7 @@ def toxicity_evidence_from_segments(
         text = str(segment.get("text") or "")
         if not text.strip():
             continue
-        # Sentence boundaries are deliberately conservative; source line breaks are kept
+        # Sentence boundaries are deliberately conservative. Source line breaks are kept
         # as whitespace for matching but the original sentence substring is retained.
         sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9(])", text.replace("\r", "\n"))
         for sentence_index, sentence in enumerate(sentences):
@@ -1227,7 +1227,7 @@ def toxicity_evidence_from_segments(
 
 
 def dataset_template_csv() -> bytes:
-    """Return a blank, non-labelled dataset template; no example outcomes are fabricated."""
+    """Return a blank, non-labelled dataset template. No example outcomes are fabricated."""
     content = (
         "compound_id,smiles,endpoint_label,assay,concentration,unit,source,doi\n"
         ",,,,,,,\n"
