@@ -4,52 +4,106 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $Root
 $VenvDir = Join-Path $Root ".venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
+$AppVersion = (Get-Content -LiteralPath (Join-Path $Root "VERSION.txt") -Raw).Trim()
+if (-not $AppVersion) { throw "VERSION.txt is missing or empty." }
 
 Write-Host ""
 Write-Host "==============================================" -ForegroundColor Cyan
-Write-Host " MoleculeTrace 0.10.0 - Windows installation" -ForegroundColor Cyan
+Write-Host " MoleculeTrace $AppVersion - Windows installation" -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "Project folder: $Root"
 Write-Host ""
 
-# Find a supported 64-bit Python interpreter. Python 3.12 is tried first
-# because it is the release's CI-validated runtime; other compatible 3.11–3.15
-# interpreters are accepted as fallbacks when matching dependency wheels exist.
+# Find a supported 64-bit Python interpreter. Prefer direct executable paths
+# before consulting the Python Launcher: some Windows installations expose
+# python.exe correctly while py.exe has no registered runtime.
+function Invoke-PythonRuntimeProbe {
+    param(
+        [Parameter(Mandatory = $true)][string]$Executable,
+        [string[]]$PrefixArguments = @()
+    )
+
+    $PreviousErrorActionPreference = $ErrorActionPreference
+    $ProbeOutput = $null
+    $ProbeExitCode = 1
+    try {
+        # A launcher may write "No suitable Python runtime found" to stderr.
+        # Treat that as a failed probe, not a terminating installer error.
+        $ErrorActionPreference = "Continue"
+        $ProbeOutput = & $Executable @PrefixArguments -c "import sys, struct; print(sys.version_info.major, sys.version_info.minor, struct.calcsize('P') * 8)" 2>&1
+        $ProbeExitCode = $LASTEXITCODE
+    } catch {
+        return $null
+    } finally {
+        $ErrorActionPreference = $PreviousErrorActionPreference
+    }
+
+    if ($ProbeExitCode -ne 0) { return $null }
+    $ProbeLine = @(
+        $ProbeOutput |
+            ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ -match "^\d+\s+\d+\s+64$" } |
+            Select-Object -Last 1
+    )
+    if ($ProbeLine.Count -eq 0) { return $null }
+    return $ProbeLine[0]
+}
+
 $PythonCommand = $null
 $PythonArgs = @()
 $SupportedVersions = @("3.12", "3.13", "3.11", "3.14", "3.15")
-$PyLauncher = Get-Command py -ErrorAction SilentlyContinue
+$Candidates = @()
 
-if ($PyLauncher) {
-    foreach ($Version in $SupportedVersions) {
-        $Probe = & $PyLauncher.Source "-$Version" -c "import sys, struct; print(sys.version_info.major, sys.version_info.minor, struct.calcsize('P') * 8)" 2>$null
-        if ($LASTEXITCODE -eq 0 -and "$Probe".Trim().EndsWith("64")) {
-            $PythonCommand = $PyLauncher.Source
-            $PythonArgs = @("-$Version")
-            Write-Host "Found Python $Version through the Python launcher."
-            break
-        }
+foreach ($Version in @("312", "313", "311", "314", "315")) {
+    $Candidates += "C:\Python$Version\python.exe"
+}
+
+if ($env:LOCALAPPDATA) {
+    $UserPythonRoot = Join-Path $env:LOCALAPPDATA "Programs\Python"
+    if (Test-Path -LiteralPath $UserPythonRoot) {
+        $Candidates += Get-ChildItem -LiteralPath $UserPythonRoot -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match "^Python3\d+$" } |
+            ForEach-Object { Join-Path $_.FullName "python.exe" }
     }
 }
 
-if (-not $PythonCommand) {
-    $Candidates = @()
-    foreach ($Version in @("312", "313", "311", "314", "315")) {
-        $Candidates += "C:\Python$Version\python.exe"
+foreach ($CommandName in @("python", "python3")) {
+    $CommandCandidates = Get-Command -Name $CommandName -All -CommandType Application -ErrorAction SilentlyContinue
+    foreach ($CommandCandidate in $CommandCandidates) {
+        if ($CommandCandidate.Source) { $Candidates += $CommandCandidate.Source }
     }
-    $PythonCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($PythonCmd) { $Candidates += $PythonCmd.Source }
+}
 
-    foreach ($Candidate in $Candidates) {
-        if (-not (Test-Path -LiteralPath $Candidate)) { continue }
-        $VersionOutput = & $Candidate -c "import sys, struct; print(sys.version_info.major, sys.version_info.minor, struct.calcsize('P') * 8)" 2>$null
-        if ($LASTEXITCODE -ne 0) { continue }
-        $Parts = "$VersionOutput".Trim() -split "\s+"
-        if ($Parts.Count -ge 3 -and $Parts[0] -eq "3" -and [int]$Parts[1] -ge 11 -and [int]$Parts[1] -le 15 -and $Parts[2] -eq "64") {
-            $PythonCommand = $Candidate
-            $PythonArgs = @()
-            Write-Host "Found Python $($Parts[0]).$($Parts[1]) at $Candidate."
-            break
+$Candidates = @($Candidates | Where-Object { $_ } | Select-Object -Unique)
+foreach ($Candidate in $Candidates) {
+    if (-not (Test-Path -LiteralPath $Candidate)) { continue }
+    $VersionOutput = Invoke-PythonRuntimeProbe -Executable $Candidate
+    if (-not $VersionOutput) { continue }
+    $Parts = "$VersionOutput".Trim() -split "\s+"
+    if ($Parts.Count -ge 3 -and $Parts[0] -eq "3" -and [int]$Parts[1] -ge 11 -and [int]$Parts[1] -le 15 -and $Parts[2] -eq "64") {
+        $PythonCommand = $Candidate
+        $PythonArgs = @()
+        Write-Host "Found Python $($Parts[0]).$($Parts[1]) at $Candidate."
+        break
+    }
+}
+
+# The launcher remains a fallback for installations not exposed through PATH
+# or the common installation directories. Its stderr is safely captured above.
+if (-not $PythonCommand) {
+    $PyLauncher = Get-Command -Name py -All -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($PyLauncher) {
+        foreach ($Version in $SupportedVersions) {
+            $Probe = Invoke-PythonRuntimeProbe -Executable $PyLauncher.Source -PrefixArguments @("-$Version")
+            if (-not $Probe) { continue }
+            $Parts = "$Probe".Trim() -split "\s+"
+            if ($Parts.Count -ge 3 -and $Parts[0] -eq "3" -and [int]$Parts[1] -ge 11 -and [int]$Parts[1] -le 15 -and $Parts[2] -eq "64") {
+                $PythonCommand = $PyLauncher.Source
+                $PythonArgs = @("-$Version")
+                Write-Host "Found Python $Version through the Python launcher."
+                break
+            }
         }
     }
 }

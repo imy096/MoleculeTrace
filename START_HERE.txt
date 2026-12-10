@@ -1,11 +1,11 @@
-MoleculeTrace 0.10.0 — START HERE
+MoleculeTrace 0.10.1 — START HERE
 
 SCOPE
 This release adds a curated educational Molecular Learning Lab with SMILES/InChI validation, 2D and interactive 3D views, atom/bond records, functional-group screens, calculated descriptors, and JSON export. It also includes molecular structure inspection, scientific document ingestion and OCR, source-linked procedure review, and PDF/CSV/JSON document exports. Predictive toxicity modelling and harmful-substance ranking are not included in this distribution.
 
 WINDOWS QUICK START
-1. Extract the Windows source ZIP into a normal folder, for example C:\MoleculeTrace_0.10.0.
-2. Install 64-bit Python 3.12.
+1. Extract the Windows source ZIP into a normal folder, for example C:\MoleculeTrace_0.10.1.
+2. Install 64-bit Python 3.12 (the CI-validated baseline). The Windows installer also detects Python 3.11–3.15 when compatible dependency wheels are available.
 3. Run INSTALL_MOLECULETRACE.cmd and wait for dependency installation, compilation, safe regression tests, and dependency checks.
 4. Run RUN_MOLECULETRACE.cmd.
 5. Open http://localhost:8501 in your browser.

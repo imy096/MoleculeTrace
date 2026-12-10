@@ -3,3 +3,4 @@ tesseract-ocr-eng
 tesseract-ocr-fra
 tesseract-ocr-deu
 tesseract-ocr-spa
+tesseract-ocr-ara
