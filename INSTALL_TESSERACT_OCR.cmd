@@ -17,7 +17,7 @@ if errorlevel 1 (
     echo Include English (eng) and, if needed, French (fra), German (deu), Spanish (spa), or Arabic (ara).
     echo MoleculeTrace checks the standard Tesseract installation path automatically.
     pause
-    exit /b 0
+    goto verify
 )
 
 echo Installing Tesseract OCR from the UB Mannheim Windows package...
@@ -28,7 +28,7 @@ if errorlevel 1 (
     echo Opening the UB Mannheim installer page as a manual alternative.
     start "" "https://github.com/UB-Mannheim/tesseract/wiki"
     pause
-    exit /b 1
+    goto verify
 )
 
 echo.
