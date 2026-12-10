@@ -261,6 +261,8 @@ class ToxicityResearchTests(unittest.TestCase):
             )
 
     def test_source_attributed_smarts_alerts(self):
+        with self.assertRaisesRegex(ValueError, "non-empty fields: source"):
+            parse_alert_csv(b"alert_name,smarts,source\nAlcohol,[OX2H],\n")
         rows = [{
             "alert_name": "Alcohol group",
             "smarts": "[OX2H]",
