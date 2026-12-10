@@ -1,5 +1,16 @@
 # MoleculeTrace 0.10.1
 
+## Download and install (Windows)
+
+- **Download MoleculeTrace 0.10.1 (Windows ZIP):** [Download the source bundle](https://github.com/imy096/MoleculeTrace/archive/23d6ff53b91e2dc94c22c73d857ab5bd010cfada.zip)
+- **Installation and user instructions:** [MoleculeTrace 0.10.1 User Guide](USER_GUIDE.md)
+- **Full source code:** [GitHub repository](https://github.com/imy096/MoleculeTrace)
+- **Automated Windows build and test results:** [GitHub Actions](https://github.com/imy096/MoleculeTrace/actions/workflows/windows-acceptance.yml)
+
+The Windows download is a source bundle with a scripted installer, not a standalone `.exe`. It requires 64-bit Windows and Python; Python 3.12 is the recommended baseline. Read the User Guide before installation.
+
+---
+
 MoleculeTrace is a local-first research workbench for **molecular structure inspection and scientific document intelligence**. It combines RDKit structure parsing and descriptor reporting with multi-format scientific-document ingestion, OCR-assisted extraction, source-linked procedure review, and reproducible document exports.
 
 This distribution is deliberately limited to structure inspection and document/evidence workflows. Predictive toxicity modelling, harmful-substance ranking, and related model-training interfaces are not included in the application or Windows release bundle.
