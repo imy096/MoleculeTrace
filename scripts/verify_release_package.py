@@ -130,7 +130,7 @@ def main() -> None:
                 missing = sorted(expected_archive_names - set(names))
                 unexpected = sorted(set(names) - expected_archive_names)
                 fail(
-                    "source archive member list does not match the manifest; "
+                    "source archive member list does not match the manifest. "
                     f"missing={missing}, unexpected={unexpected}"
                 )
             forbidden_present = sorted(FORBIDDEN_ARCHIVE_PATHS & set(names))
