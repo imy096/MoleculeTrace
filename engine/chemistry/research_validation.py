@@ -186,7 +186,7 @@ def audit_research_dataset(
         )
     if len(units) > 1:
         warnings.append(
-            f"The dataset contains {len(units)} units. Convert and document units before combining measurements."
+            f"The dataset contains {len(units)} units. The warning indicates the need to convert and document units before combining measurements."
         )
     if not source_column:
         warnings.append(
