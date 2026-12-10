@@ -45,7 +45,7 @@ except Exception as _pdf_import_exc:  # pragma: no cover - depends on local inst
     build_pdf_report = None
     PDF_REPORT_IMPORT_ERROR = str(_pdf_import_exc)
 
-APP_VERSION = "0.10.0"
+APP_VERSION = (Path(__file__).resolve().parent / "VERSION.txt").read_text(encoding="utf-8").strip()
 
 
 st.set_page_config(
