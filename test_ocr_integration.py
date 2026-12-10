@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import os
 import unittest
 
 from PIL import Image, ImageDraw, ImageFont
@@ -13,7 +14,10 @@ class TesseractIntegrationTests(unittest.TestCase):
     def test_tesseract_recognizes_a_generated_image_when_english_data_is_available(self):
         status = get_ocr_status("eng")
         if not status.get("available"):
-            self.skipTest(status.get("message") or "English Tesseract data is not installed.")
+            message = status.get("message") or "English Tesseract data is not installed."
+            if os.environ.get("MTRACE_REQUIRE_TESSERACT") == "1":
+                self.fail(message)
+            self.skipTest(message)
 
         image = Image.new("RGB", (1800, 360), "white")
         draw = ImageDraw.Draw(image)
