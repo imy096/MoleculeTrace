@@ -7,6 +7,7 @@
 - Made the application, installer, Windows launcher, and diagnostics utility read the release version from `VERSION.txt`.
 - Added Python 3.14 to the Windows acceptance matrix alongside the CI-validated Python 3.12 baseline.
 - Expanded Linux OCR language packages to include Arabic and added Windows Tesseract installation verification guidance.
+- Added an end-to-end Tesseract smoke test that recognizes a generated sample image; CI requires OCR to be available.
 - Updated release and deployment documentation. Automated checks and owner-side manual acceptance remain release gates.
 
 
