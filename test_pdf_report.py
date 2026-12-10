@@ -84,6 +84,39 @@ class MoleculeTracePDFReportTests(unittest.TestCase):
         self.assertIn("Duration mentions", extracted)
         document.close()
 
+    def test_pdf_includes_source_linked_toxicology_evidence_and_fingerprint(self):
+        import pymupdf
+
+        digest = "b" * 64
+        result = build_pdf_report(
+            file_name="research.pdf",
+            prototype_version="0.11.0",
+            extraction_engine_version="0.9.0",
+            document_summary={"characters_extracted": 100, "segments": 1},
+            candidate_procedures=[],
+            toxicity_evidence=[{
+                "evidence_type": "endpoint_mention",
+                "endpoint": "IC50",
+                "candidate_value_and_unit": "1.2 mg/L",
+                "candidate_compounds": ["Example compound A"],
+                "value_association": "same_sentence_candidate_only",
+                "compound_association": "same_sentence_candidate_only",
+                "quote": "Example compound A was mentioned in an endpoint sentence.",
+                "source_location": "PDF page 4",
+                "source_page": 4,
+            }],
+            input_artifact_sha256=digest,
+        )
+        document = pymupdf.open(stream=result, filetype="pdf")
+        extracted = "\n".join(page.get_text() for page in document)
+        document.close()
+        self.assertIn("Toxicology literature evidence candidates", extracted)
+        self.assertIn("Example compound A", extracted)
+        self.assertIn("1.2 mg/L", extracted)
+        self.assertIn("PDF page 4", extracted)
+        self.assertIn("Candidate-only extraction", extracted)
+        self.assertIn(digest, extracted)
+
     def test_summary_mode_and_optional_sections_generate_pdf(self):
         result = build_pdf_report(
             file_name="research.pdf",
