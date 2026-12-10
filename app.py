@@ -1242,7 +1242,8 @@ elif active_view == "Document Intelligence":
     if uploaded is not None:
         try:
             data = uploaded.getvalue()
-            document_digest = hashlib.sha256(data).hexdigest()[:12]
+            input_artifact_sha256 = hashlib.sha256(data).hexdigest()
+            document_digest = input_artifact_sha256[:12]
             if st.session_state.get("moleculetrace_document_report_source_v096") != document_digest:
                 st.session_state.pop("moleculetrace_document_report_v096", None)
                 st.session_state["moleculetrace_document_report_source_v096"] = document_digest
@@ -1250,7 +1251,11 @@ elif active_view == "Document Intelligence":
                 segments, procedures, restored_session, restored_summary = _process_uploaded_document(
                     data, uploaded.name, ocr_languages, 300
                 )
-            toxicity_evidence = toxicity_evidence_from_segments(segments)
+            toxicity_evidence = toxicity_evidence_from_segments(
+                segments,
+                input_artifact_name=uploaded.name,
+                input_artifact_sha256=input_artifact_sha256,
+            )
 
             full_text = "\n\n".join(
                 f"[{segment.get('location') or ('Page ' + str(segment.get('page')))}]\n"
@@ -1380,6 +1385,7 @@ elif active_view == "Document Intelligence":
 
             export_result = {
                 "file_name": uploaded.name,
+                "input_artifact_sha256": input_artifact_sha256,
                 "prototype_version": APP_VERSION,
                 "export_type": "moleculetrace_session",
                 "schema_version": SESSION_SCHEMA_VERSION,
@@ -1408,6 +1414,7 @@ elif active_view == "Document Intelligence":
             }
             st.session_state["moleculetrace_document_report_v096"] = {
                 "file_name": uploaded.name,
+                "input_artifact_sha256": input_artifact_sha256,
                 "document_summary": export_result["document_summary"],
                 "candidate_procedures": procedures,
                 "toxicity_evidence": toxicity_evidence,
@@ -1441,6 +1448,7 @@ elif active_view == "Reports & Export":
         st.info("No document report is available yet. Upload and review a file in Document Intelligence first.")
     else:
         st.caption(f"Source document: {document_report['file_name']}")
+        st.caption(f"Input artifact SHA-256: {document_report.get('input_artifact_sha256') or 'Not recorded'}")
         pending_review_count = sum(
             procedure.get("review_status", "pending_human_review") != "verified_against_source"
             for procedure in document_report["candidate_procedures"]
@@ -1485,6 +1493,8 @@ elif active_view == "Reports & Export":
                     file_name=document_report["file_name"], prototype_version=APP_VERSION,
                     extraction_engine_version=ENGINE_VERSION, document_summary=summary,
                     candidate_procedures=document_report["candidate_procedures"],
+                    toxicity_evidence=document_report.get("toxicity_evidence") or [],
+                    input_artifact_sha256=document_report.get("input_artifact_sha256") or "",
                     full_text=document_report["full_text"], report_mode=report_mode,
                     include_evidence=include_evidence, include_characterization=include_characterization,
                     include_related_context=include_related_context,
