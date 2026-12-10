@@ -11,7 +11,7 @@ SAMPLE_PROCEDURES = [{
     "detection_method": "heading_contextual",
     "review_status": "pending_human_review",
     "candidate_signal_score": 73,
-    "score_semantics": "Heuristic candidate-ranking signal only; not a probability or accuracy score.",
+    "score_semantics": "Heuristic candidate-ranking signal only. It is not a probability or accuracy score.",
     "source_pages": [7],
     "source_locations": ["PDF page 7"],
     "procedure_text": "A mixture was stirred at 80 °C for 2 h. The product was purified by column chromatography.",
