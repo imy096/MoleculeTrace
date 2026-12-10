@@ -39,7 +39,9 @@ class MoleculeTraceV060AccuracyRegressionTests(unittest.TestCase):
         expected_version = (Path(__file__).parent / "VERSION.txt").read_text(encoding="utf-8").strip()
         version_loader = 'APP_VERSION = (Path(__file__).resolve().parent / "VERSION.txt")'
         self.assertIn(version_loader, app_source)
-        self.assertRegex(expected_version, r"^\\d+\\.\\d+\\.\\d+$")
+        version_parts = expected_version.split(".")
+        self.assertEqual(len(version_parts), 3)
+        self.assertTrue(all(part.isdigit() for part in version_parts))
 
     def test_unicode_minus_is_preserved_in_temperature_match(self):
         text = "The mixture was maintained at −30 °C."
