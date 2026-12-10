@@ -64,7 +64,7 @@ class HeaderNavigation096Tests(unittest.TestCase):
         self.assertIn("deterministic, rule-based patterns", APP)
         self.assertIn("not marked as verified against the original source", APP)
         about_page = APP.split('elif active_view == "About & Methods":', 1)[1]
-        self.assertNotIn(";", about_page)
+        self.assertNotIn(chr(59), about_page)
 
     def test_reports_page_is_separate_from_document_intelligence(self):
         self.assertIn('elif active_view == "Reports & Export":', APP)
