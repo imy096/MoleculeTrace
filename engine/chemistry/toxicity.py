@@ -1126,6 +1126,11 @@ def parse_alert_csv(data: bytes) -> list[dict[str, str]]:
     required = {"alert_name", "smarts", "source"}
     if not required.issubset(set(headers)):
         raise ValueError("Alert CSV must contain: alert_name, smarts, source. Optional: notes.")
+    for row_number, row in enumerate(rows, start=2):
+        missing_values = [field for field in ("alert_name", "smarts", "source") if not str(row.get(field) or "").strip()]
+        if missing_values:
+            message = ", ".join(missing_values)
+            raise ValueError("Structural alert row " + str(row_number) + " must include non-empty fields: " + message + ".")
     return rows
 
 
