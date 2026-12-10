@@ -8,6 +8,7 @@
 - Added Python 3.14 to the Windows acceptance matrix alongside the CI-validated Python 3.12 baseline.
 - Expanded Linux OCR language packages to include Arabic and added Windows Tesseract installation verification guidance.
 - Added an end-to-end Tesseract smoke test that recognizes a generated sample image; CI requires OCR to be available.
+- Replaced deprecated Streamlit `use_container_width` arguments with the current `width="stretch"` API.
 - Updated release and deployment documentation. Automated checks and owner-side manual acceptance remain release gates.
 
 
