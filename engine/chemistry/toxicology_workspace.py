@@ -146,7 +146,7 @@ def _render_binary(app_version: str) -> None:
     st.markdown("### Binary endpoint QSAR")
     st.write(
         "Train a classifier for one clearly defined, experimentally labelled toxicology endpoint. "
-        "The model learns from the dataset you provide; MoleculeTrace does not invent labels or bundle a universal toxicity model."
+        "The model learns from the dataset you provide. MoleculeTrace does not invent labels or bundle a universal toxicity model."
     )
     st.info(
         "Use one endpoint and one assay definition per model. A model score is an endpoint-specific research estimate, "
