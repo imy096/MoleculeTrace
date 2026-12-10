@@ -17,6 +17,7 @@
 - Windows acceptance CI runs on Python 3.12 and 3.14.
 - Linux hosted OCR dependencies include English, French, German, Spanish, and Arabic language data.
 - The Windows Tesseract helper reports its detected version and installed language data.
+- The regression suite includes a generated-image OCR integration check; CI is configured to fail if English Tesseract OCR is unavailable.
 
 ## Automated release gates
 
