@@ -29,16 +29,16 @@ The 3D conformer is an illustrative computed geometry, not an experimental struc
 - Audit researcher-supplied endpoint datasets for invalid structures, duplicate compounds, conflicting labels, study overlap, assay metadata, source traceability, and mixed units.
 - Train endpoint-specific binary QSAR classifiers using Morgan fingerprints and selected RDKit descriptors, with Random Forest, Extra Trees, Logistic Regression, SVM, HistGradientBoosting, and Gradient Boosting model families.
 - Train endpoint-specific quantitative QSAR regressors using six regression model families, held-out evaluation, and conformal intervals where sample size permits.
-- Use scaffold, similarity-cluster, or study-grouped validation where supported; compare against baselines and run independent external validation.
-- Review source-attributed SMARTS alerts supplied by the researcher; no unvalidated built-in toxicophore list is presented as authoritative.
-- Export evaluation reports, prediction CSVs, and reproducible `.mtproject` / `.mtregproject` archives. Project archives contain curated CSV and JSON settings, not executable model objects; restoring retrains the model.
+- Use scaffold, similarity-cluster, or study-grouped validation where supported. Compare against baselines and run independent external validation.
+- Review source-attributed SMARTS alerts supplied by the researcher. No unvalidated built-in toxicophore list is presented as authoritative.
+- Export evaluation reports, prediction CSVs, and reproducible `.mtproject` / `.mtregproject` archives. Project archives contain curated CSV and JSON settings, not executable model objects. Restoring an archive retrains the model.
 
 A QSAR estimate is specific to its endpoint, assay, training data, and applicability domain. It is not a universal toxicity score, safety determination, or regulatory classification.
 
 ### Document Intelligence
 Upload scientific papers, patents, supplementary files, or structured documents. Supported formats include PDF, DOCX, TXT, Markdown, HTML, XML, RTF, CSV/TSV, XLSX, PPTX, JSON, ODT/ODS/ODP, common image formats, and bounded ZIP archives containing supported files.
 
-The workflow extracts text and available page, slide, sheet, row, paragraph, or segment locations; uses Tesseract OCR for scanned/image-only pages when the required language data is installed; identifies candidate experimental procedures, chemical mentions, quantities, conditions, work-up, and purification details; extracts toxicity-related endpoint and keyword mentions with same-sentence candidate chemical names where the curated alias dictionary recognizes them; presents source quotations and locations for human review; allows candidate text edits, reviewer notes, and review-status tracking; and preserves extraction diagnostics in a session export.
+The workflow extracts text and available page, slide, sheet, row, paragraph, or segment locations. It uses Tesseract OCR for scanned or image-only pages when the required language data is installed. It identifies candidate experimental procedures, chemical mentions, quantities, conditions, work-up, and purification details. It also extracts toxicity-related endpoint and keyword mentions with same-sentence candidate chemical names where the curated alias dictionary recognizes them. Source quotations and locations are presented for human review. Candidate text edits, reviewer notes, and review-status tracking are available, and extraction diagnostics are preserved in a session export.
 
 Extraction is a candidate-finding aid. It can miss or misread tables, diagrams, spectra, handwriting, and complex layouts. Check every important statement against the original source.
 
@@ -53,7 +53,7 @@ Use the illustrated navigation, session-level workspace, method notes, and docum
 
 ## Quick start — Windows 10/11
 
-Requirements: 64-bit Windows 10 or Windows 11; Python 3.12 (recommended and CI-validated), 64-bit; internet access during initial dependency installation; optional Tesseract OCR for scanned documents.
+Requirements: 64-bit Windows 10 or Windows 11; Python 3.12 (recommended and CI-validated), 64-bit, internet access during initial dependency installation, and optional Tesseract OCR for scanned documents.
 
 1. Download and extract the Windows source ZIP.
 2. Run `INSTALL_MOLECULETRACE.cmd`.
@@ -84,7 +84,7 @@ Do not upload confidential, unpublished, personal, regulated, or access-restrict
 
 ## Scientific scope and limitations
 
-RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, or stereochemical standardization. QED is a heuristic drug-likeness measure, not a prediction of efficacy or safety. Document extraction proposes candidates and source-linked matches; it does not independently verify scientific meaning or experimental validity. Source locations depend on the input format. OCR quality depends on scan quality, language data, layout, and Tesseract configuration.
+RDKit parsing and canonicalization do not provide complete salt, tautomer, protonation-state, or stereochemical standardization. QED is a heuristic drug-likeness measure, not a prediction of efficacy or safety. Document extraction proposes candidates and source-linked matches. It does not independently verify scientific meaning or experimental validity. Source locations depend on the input format. OCR quality depends on scan quality, language data, layout, and Tesseract configuration.
 
 MoleculeTrace provides endpoint-specific QSAR research estimates only when a researcher supplies experimental data. It does not bundle a universal pre-trained toxicity model, establish safety or regulatory status, or replace experimental testing and expert toxicological review.
 
