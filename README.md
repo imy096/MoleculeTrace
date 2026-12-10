@@ -53,7 +53,7 @@ Use the illustrated navigation, session-level workspace, method notes, and docum
 
 ## Quick start — Windows 10/11
 
-Requirements: 64-bit Windows 10 or Windows 11; Python 3.12 (recommended and CI-validated), 64-bit, internet access during initial dependency installation, and optional Tesseract OCR for scanned documents.
+Requirements: 64-bit Windows 10 or Windows 11, Python 3.12 (recommended and CI-validated), 64-bit, internet access during initial dependency installation, and optional Tesseract OCR for scanned documents.
 
 1. Download and extract the Windows source ZIP.
 2. Run `INSTALL_MOLECULETRACE.cmd`.
