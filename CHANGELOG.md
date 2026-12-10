@@ -1,5 +1,15 @@
 # MoleculeTrace Changelog
 
+## 0.10.1 — Windows installation and release consistency
+- Fixed Python discovery by checking direct interpreter paths and PATH entries before the Python Launcher.
+- Captured launcher stderr as a failed runtime probe instead of allowing PowerShell native-command errors to terminate installation.
+- Kept the Python Launcher as a safe fallback for installations not exposed through common paths.
+- Made the application, installer, Windows launcher, and diagnostics utility read the release version from `VERSION.txt`.
+- Added Python 3.14 to the Windows acceptance matrix alongside the CI-validated Python 3.12 baseline.
+- Expanded Linux OCR language packages to include Arabic and added Windows Tesseract installation verification guidance.
+- Updated release and deployment documentation. Automated checks and owner-side manual acceptance remain release gates.
+
+
 ## 0.10.0 — Curated Molecular Learning Lab
 - Added a sixth workspace for educational molecule exploration while preserving the existing watercolor-and-ink interface.
 - Added SMILES and InChI syntax validation with a curated-library allow-list for detailed analysis.
