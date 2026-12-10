@@ -189,7 +189,7 @@ def _header_footer(canvas, document, source_name: str, version: str) -> None:
     canvas.line(16 * mm, 12 * mm, width - 16 * mm, 12 * mm)
     canvas.setFont(_register_fonts()[0], 6.8)
     canvas.setFillColor(_MID)
-    canvas.drawString(16 * mm, 8 * mm, f"MoleculeTrace {version}  |  Candidate extraction; human review required")
+    canvas.drawString(16 * mm, 8 * mm, f"MoleculeTrace {version}  |  Candidate extraction. Human review required")
     canvas.drawRightString(width - 16 * mm, 8 * mm, f"Page {document.page}")
     canvas.restoreState()
 
@@ -247,7 +247,7 @@ def build_pdf_report(
     include_chemical_mentions: bool = True,
     include_full_text: bool = False,
 ) -> bytes:
-    """Return a PDF report as bytes; all evidence remains source-linked."""
+    """Return a PDF report as bytes. All evidence remains source-linked."""
     styles = _styles()
     summary = document_summary or {}
     procedures = candidate_procedures or []
@@ -275,7 +275,7 @@ def build_pdf_report(
     story.append(Spacer(1, 4 * mm))
     story.append(_paragraph(
         "IMPORTANT: This report presents candidate information extracted by deterministic, rule-based methods. "
-        "A detected match is not proof that the interpretation is correct; a field marked 'Not detected' "
+        "A detected match is not proof that the interpretation is correct. A field marked 'Not detected' "
         "is not proof that the experiment did not use it. Verify every value, chemical identity, role, "
         "condition and source location against the original document. Human edits are labeled separately; "
         "the original machine extraction and source evidence are preserved. This report does not establish safety, "
@@ -390,7 +390,7 @@ def build_pdf_report(
             styles["small"],
         ))
         score = proc.get("candidate_signal_score", proc.get("quality_score", "not available"))
-        score_note = proc.get("score_semantics") or proc.get("quality_score_semantics") or "Heuristic candidate signal only; not an accuracy score."
+        score_note = proc.get("score_semantics") or proc.get("quality_score_semantics") or "Heuristic candidate signal only. Not an accuracy score."
         story.append(_paragraph(f"Candidate signal: {score} / 100 — {score_note}", styles["notice"]))
 
         original_procedure_text = _text(proc.get("procedure_text", ""))
@@ -499,7 +499,7 @@ def build_pdf_report(
         if structured:
             story.append(_paragraph("Structured experimental information (candidate relationships)", styles["h2"]))
             story.append(_paragraph(
-                "Relationships below are conservative rule-based candidates. Amounts are linked only from immediate parenthetical text; unlinked values remain separate. Verify against the original source.",
+                "Relationships below are conservative rule-based candidates. Amounts are linked only from immediate parenthetical text. Unlinked values remain separate. Verify against the original source.",
                 styles["small"],
             ))
             component_rows = [[
@@ -509,7 +509,7 @@ def build_pdf_report(
                 Paragraph("Source", styles["table_header"]),
             ]]
             for component in structured.get("reagents_and_components", []):
-                amount_text = "; ".join(
+                amount_text = " | ".join(
                     f"{a.get('value')} {a.get('unit')}" for a in component.get("quantities", [])
                 ) or "Not explicitly linked"
                 component_rows.append([
@@ -544,7 +544,7 @@ def build_pdf_report(
                         ))
             if structured.get("unlinked_quantities"):
                 story.append(_paragraph(
-                    "Unlinked quantities (intentionally not assigned): " + "; ".join(x.get("matched_text", "") for x in structured["unlinked_quantities"]),
+                    "Unlinked quantities (intentionally not assigned): " + " | ".join(x.get("matched_text", "") for x in structured["unlinked_quantities"]),
                     styles["small"],
                 ))
 
