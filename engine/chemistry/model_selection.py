@@ -8,6 +8,7 @@ reserved for conformal thresholds.
 """
 from __future__ import annotations
 
+import inspect
 from typing import Any
 
 import numpy as np
@@ -35,6 +36,14 @@ CLASSIFIER_NAMES = (
     "HistGradientBoosting",
     "Gradient Boosting",
 )
+
+
+def _logistic_regularization_grid() -> dict[str, list[float]]:
+    """Use the supported LogisticRegression regularization API across versions."""
+    if "alpha" in inspect.signature(LogisticRegression).parameters:
+        # scikit-learn maps alpha = 1 / C.
+        return {"classifier__alpha": [10.0, 1.0, 0.1]}
+    return {"classifier__C": [0.1, 1.0, 10.0]}
 
 
 def _classifier_search_space(name: str, random_state: int):
@@ -70,7 +79,7 @@ def _classifier_search_space(name: str, random_state: int):
                     random_state=random_state,
                 )),
             ]),
-            {"classifier__C": [0.1, 1.0, 10.0]},
+            _logistic_regularization_grid(),
         )
     if name == "Support Vector Machine":
         return (
